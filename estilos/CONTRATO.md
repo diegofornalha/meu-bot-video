@@ -10,7 +10,7 @@ visual. É montado **uma vez** pelo agente e reutilizado em todos os vídeos des
 | `index.html` | página 1080×1920 (sem `<script>` externo: tudo local), carrega `main.js` como módulo |
 | `main.js` | expõe `window.DUR` (segundos), `window.render(t)` (desenha o instante `t`, função pura de `t`) e `window.READY = true` quando fontes e recursos carregaram. Lê `./roteiro.json` com `fetch` e **funciona sem ele** (usa padrões), porque a conferência roda sem roteiro |
 | `mix.py` | lê `roteiro.json` (se existir) e grava `out/mix.wav` (48 kHz, estéreo, duração = `DUR`): música de `~/.cache/huashu-motion/music/tracks/<id>.mp3` (licença livre) + efeitos sintetizados em numpy, amarrados aos mesmos tempos do `main.js`. Só usa `numpy` e `soundfile` |
-| `estilo.json` | `{ slug, nome, pronto: false, criado, capacidades, roteiroExemplo, duracaoTipica }` (o servidor marca `pronto: true` depois de conferir) |
+| `estilo.json` | `{ slug, nome, pronto: false, criado, capacidades, roteiroExemplo, duracaoTipica, qa? }` (o servidor marca `pronto: true` depois de conferir; `qa` opcional, ver abaixo) |
 | `poster.jpg` | um quadro representativo 540×960 |
 | `CREDITS` | o aviso MIT da LemoLab se você adaptou código de `lemo-opuscar/styles/<slug>/demo/`; fontes e licenças usadas |
 
@@ -57,6 +57,21 @@ Frases permitidas para `textos.ordem`: "Responda quem perguntar preço e horári
 - Tudo local: copie fontes e recursos para dentro da pasta do motor. Nada de rede no render.
 - Movimento: câmera ou elementos se mexem em quase todo quadro, enquadramento novo a cada ≤ 2,2 s, no máximo 2 cortes secos
   (o servidor confere com o `qa_motion.py` do kit ricksclips-style).
+
+## Aprendizados das v13–v15 (siga)
+- **Câmera viva:** use `estilos/lib/camera-viva.js` (copie para a pasta do motor). Ela dá aproximação contínua, deriva,
+  inclinação e um reenquadramento a cada ~1,5 s alternando aberto e close no herói, **sem nunca mostrar a borda** da imagem.
+  Foi o que fez a v14 passar no `qa_motion`.
+- **Metas de verificação do estilo (`qa` no `estilo.json`):** só quando o estilo, por identidade, mede diferente do kit.
+  Ex.: estilos escuros e lisos medem pouca área em movimento → `{"avg moving area %": 18}`; estilos de corte seco →
+  `{"hard cuts": 6}`. Use o nome exato da métrica do kit. Explique o porquê numa linha em `capacidades`. Não afrouxe metas
+  para esconder cena parada: "dead frames %" e "longest dead stretch s" continuam valendo.
+- **Vazamento de luz, brilho e véus por cima da cena:** no máximo ~30% de opacidade (a 100% cobrem tudo, visto na v14).
+- **Tamanho:** os agentes do meu-bot ficam do tamanho de uma criança (~0,6 da altura do dono), nunca maiores que ele;
+  personagem sempre com o rosto dentro do quadro.
+- **Números:** todo número que a história usa (R$ 320, 40 mensagens, 18:00) aparece na cena como contador ou cartão animado.
+- **Cartão final:** nenhum personagem ou elemento em cima dos textos; tudo acima da faixa de 380 px de baixo.
+- **Acabamento:** não faça brilho/grão no motor. O servidor aplica `pagina/acabamento.sh` (brilho em RGB, grão, −14 LUFS).
 
 ## Conferência que você mesmo faz antes de terminar
 ```sh

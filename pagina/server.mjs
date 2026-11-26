@@ -301,7 +301,7 @@ async function conferirMotor(slug, job) {
   job.fase = 'conferindo movimento (render de teste)';
   const teste = path.join(dir, 'out', 'teste.mp4');
   await rodar('node', ['core/render/video.mjs', dir, '--fps', '30', '--workers', '4', '--size', '1080x1920', '--out', teste], { cwd: LEMO }, job);
-  const q = { log: [] }; await rodar(PY, ['-I', path.join(KIT, 'tools/study/qa_motion.py'), teste], {}, q).catch(() => {});
+  const q = { log: [] }; await rodar(PY, ['-I', path.join(RAIZ, 'pagina', 'qa.py'), teste, '--kit', KIT, '--estilo', path.join(dir, 'estilo.json')], {}, q).catch(() => {});
   job.qa = q.log.filter(l => /PASS|FAIL|LOW|ok /.test(l));
   if (!q.log.some(l => /RESULT: PASS/.test(l))) throw new Error('o render de teste não passou no qa_motion: ' + job.qa.filter(l => /FAIL/.test(l)).join(' | '));
   if (!fs.existsSync(path.join(dir, 'poster.jpg'))) await rodar('ffmpeg', ['-loglevel', 'error', '-y', '-ss', '12', '-i', teste, '-frames:v', '1', '-vf', 'scale=540:960', path.join(dir, 'poster.jpg')], {}, job);
@@ -386,7 +386,7 @@ async function gerarVideo(id) {
     await rodar('sh', [path.join(RAIZ, 'pagina', 'acabamento.sh'), path.join(build, 'out', 'video.mp4'), path.join(build, 'out', 'mix.wav'), final, LEMO], { cwd: LEMO }, job);
     job.fase = 'verificação';
     await rodar('ffmpeg', ['-loglevel', 'error', '-y', '-i', final, '-vf', 'fps=0.85,scale=270:480,tile=8x6', '-frames:v', '1', path.join(out, 'folha.jpg')], {}, job);
-    const q = { log: [] }; await rodar(PY, ['-I', path.join(KIT, 'tools/study/qa_motion.py'), final], {}, q).catch(() => {});
+    const q = { log: [] }; await rodar(PY, ['-I', path.join(RAIZ, 'pagina', 'qa.py'), final, '--kit', KIT, '--estilo', path.join(build, 'estilo.json')], {}, q).catch(() => {});   // metas do estilo (estilo.json → qa)
     fs.writeFileSync(path.join(out, 'qa.txt'), q.log.join('\n'));
     const passou = q.log.some(l => /RESULT: PASS/.test(l));
     try { fs.mkdirSync(casa(CFG.entregas), { recursive: true }); fs.copyFileSync(final, path.join(casa(CFG.entregas), `${id}.mp4`)); } catch (e) { job.log.push('não copiei para entregas: ' + e.message); }
