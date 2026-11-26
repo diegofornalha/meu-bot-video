@@ -2,5 +2,6 @@
   "lemo": "~/Desktop/video-mkt-meu-bot/lemo-opuscar",
   "kit": "~/Desktop/video-mkt-meu-bot/ricksclips-style",
   "entregas": "~/Desktop/video-mkt-meu-bot/entregas",
-  "musicas": "~/.cache/huashu-motion/music/library.json"
+  "musicas": "~/.cache/huashu-motion/music/library.json",
+  "viralstick": "~/Desktop/video-mkt-meu-bot/filmes/v15-viralstick"
 }

@@ -15,6 +15,7 @@ const TOKEN = process.env.MODULO_PAGINA_TOKEN && fs.existsSync(process.env.MODUL
 const CFG = JSON.parse(fs.readFileSync(path.join(RAIZ, 'config.json'), 'utf8'));
 const casa = p => p.replace(/^~/, process.env.HOME);
 const LEMO = casa(CFG.lemo), KIT = casa(CFG.kit), PY = path.join(RAIZ, '.venv/bin/python');
+const VIRALSTICK = casa(CFG.viralstick || '~/Desktop/video-mkt-meu-bot/filmes/v15-viralstick');   // gerador de trilha (audio/music.py)
 const log = (...a) => console.log(new Date().toLocaleTimeString('pt-BR'), ...a);
 process.on('uncaughtException', e => log('ERRO FATAL', e.stack || e.message));
 process.on('unhandledRejection', e => log('ERRO PROMESSA', e?.stack || e));
@@ -130,8 +131,23 @@ const CENAS = { emails: 'e-mails entrando pela janela e caixa de entrada transbo
   pilha: 'pilha de processos cresce até desabar', contas: 'contas bagunçadas, boletos voando, café derramando', espera: 'cliente esperando irritado com "!" e almoço intocado',
   vizinha: 'às 18h o vizinho que já usa o meu-bot vai embora feliz' };
 const musicas = () => { try { return JSON.parse(fs.readFileSync(casa(CFG.musicas), 'utf8')).tracks.map(t => ({ id: t.id, mood: t.mood, bpm: t.bpm })); } catch { return []; } };
-const usadas = () => { const u = new Set(['playful-spark', 'bright-step', 'city-groove', 'focus-minimal', 'calm-tech', 'forward-motion', 'grand-reveal']);
-  for (const p of projetos()) { const r = lerProjeto(p.id, 'roteiro.json'); if (r?.musica) Object.values(r.musica).forEach(x => u.add(x)); } return [...u]; };
+// músicas: nunca repetir faixa da biblioteca (gostos/musicas-usadas.jsonl); acabou a biblioteca → trilha gerada em código
+const CLIMAS = ['tension', 'mystery', 'calm', 'dark', 'sad', 'wonder', 'hopeful', 'playful', 'triumph', 'action', 'epic'];
+const usadas = (exceto = null) => { const u = new Set();
+  for (const l of ler('gostos/musicas-usadas.jsonl').trim().split('\n').filter(Boolean)) { try { u.add(JSON.parse(l).faixa); } catch {} }
+  for (const p of projetos()) { if (p.id === exceto) continue; const r = lerProjeto(p.id, 'roteiro.json'); if (r?.musica) Object.values(r.musica).forEach(x => u.add(x)); }
+  return [...u].filter(x => x && !String(x).startsWith('gerada:')); };
+const PREFERE = { dor: ['calm', 'precise', 'minimal', 'focus', 'gentle', 'story', 'tech'], virada: ['bright', 'upbeat', 'friendly', 'driving', 'confident', 'playful', 'warm', 'hopeful'] };
+function faixaLivre(papel, evitar = [], exceto = null) {
+  const u = new Set([...usadas(exceto), ...evitar]), livres = musicas().filter(m => !u.has(m.id));
+  const nota = m => (m.mood || []).filter(x => PREFERE[papel].includes(x)).length;
+  const m = livres.sort((a, b) => nota(b) - nota(a))[0];
+  return m ? m.id : `gerada:${papel === 'dor' ? 'tension' : 'hopeful'}`;
+}
+const musicaOk = (v, papel, evitar, exceto) => (musicas().some(m => m.id === v) && !usadas(exceto).includes(v)) || (/^gerada:([a-z]+)$/.test(v || '') && CLIMAS.includes(v.slice(7))) ? v : faixaLivre(papel, evitar, exceto);
+const escolheMusica = (r = {}, exceto = null) => { const dor = musicaOk(r.dor, 'dor', [], exceto); return { dor, virada: musicaOk(r.virada !== dor ? r.virada : null, 'virada', [dor], exceto) }; };
+const TEXTO_MUSICA = `Se nenhuma faixa livre combinar (ou não sobrar nenhuma), use "gerada:<clima>" — trilha feita em código, sem repetir —
+com <clima> entre: ${CLIMAS.join(', ')}.`;
 const lerProjeto = (id, f) => { try { return JSON.parse(fs.readFileSync(path.join(RAIZ, 'projetos', id, f), 'utf8')); } catch { return null; } };
 function promptRoteiroGenerico(p) {
   const info = motorInfo(p.estilo) || {};
@@ -150,7 +166,8 @@ GOSTOS DA PESSOA:
 ${ler('gostos/GOSTOS.md')}
 
 MÚSICAS DISPONÍVEIS (licença livre): ${JSON.stringify(musicas())}
-JÁ USADAS EM VÍDEOS ANTERIORES (evite repetir): ${JSON.stringify(usadas())}
+JÁ USADAS EM VÍDEOS ANTERIORES (NÃO repita): ${JSON.stringify(usadas(p.id))}
+${TEXTO_MUSICA}
 A frase que o dono digita (textos.ordem) tem que ser EXATAMENTE uma destas (são do site): ${JSON.stringify(ORDENS)}
 
 Responda SÓ com um bloco \`\`\`json no formato deste motor (descrições no lugar dos valores):
@@ -176,7 +193,8 @@ GOSTOS DA PESSOA:
 ${ler('gostos/GOSTOS.md')}
 
 MÚSICAS DISPONÍVEIS (licença livre): ${JSON.stringify(musicas())}
-JÁ USADAS EM VÍDEOS ANTERIORES (evite repetir): ${JSON.stringify(usadas())}
+JÁ USADAS EM VÍDEOS ANTERIORES (NÃO repita): ${JSON.stringify(usadas(p.id))}
+${TEXTO_MUSICA}
 A frase que o dono digita tem que ser EXATAMENTE uma destas (são do site): ${JSON.stringify(ORDENS)}
 
 Responda SÓ com um bloco \`\`\`json neste formato:
@@ -192,8 +210,7 @@ Responda SÓ com um bloco \`\`\`json neste formato:
 const hex = (v, d) => /^#[0-9a-f]{6}$/i.test(v || '') ? v : d;
 const txt = (v, n, d) => typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : d;
 // motores novos: mantém só as chaves do roteiroExemplo, corta textos, confere a frase e as músicas
-function validaGenerico(r, ex) {
-  const ids = musicas().map(m => m.id);
+function validaGenerico(r, ex, id = null) {
   const limpa = (v, e, fundo = 0) => {
     if (fundo > 4) return undefined;
     if (Array.isArray(e)) return Array.isArray(v) ? v.slice(0, 30).map(x => limpa(x, e[0], fundo + 1)).filter(x => x !== undefined) : undefined;
@@ -204,12 +221,12 @@ function validaGenerico(r, ex) {
   };
   const o = limpa(r, ex || {}) || {};
   o.textos = { ...(o.textos || {}), ordem: ORDENS.includes(r.textos?.ordem) ? r.textos.ordem : ORDENS[0] };
-  o.musica = { dor: ids.includes(r.musica?.dor) ? r.musica.dor : 'calm-tech', virada: ids.includes(r.musica?.virada) ? r.musica.virada : 'forward-motion' };
+  o.musica = escolheMusica(r.musica, id);
   o.resumo = (r.resumo || []).slice(0, 30).map(x => txt(x, 200, '')); o.naoDaAinda = (r.naoDaAinda || []).slice(0, 12).map(x => txt(x, 240, ''));
   return o;
 }
-function validaRoteiro(r) {
-  const ids = musicas().map(m => m.id), cenas = {};
+function validaRoteiro(r, id = null) {
+  const cenas = {};
   for (const k of Object.keys(CENAS)) cenas[k] = r.cenas?.[k] !== false;
   const lista = (a, n, max, d) => Array.isArray(a) && a.length >= n ? a.slice(0, n).map(x => txt(x, max, '…')) : d;
   const pessoa = (v = {}, d) => ({ pele: hex(v.pele, d.pele), camisa: hex(v.camisa, d.camisa), gravata: hex(v.gravata, d.gravata), cabelo: hex(v.cabelo, d.cabelo),
@@ -219,7 +236,7 @@ function validaRoteiro(r) {
     textos: { whatsapp: lista(r.textos?.whatsapp, 6, 28, undefined), emails: lista(r.textos?.emails, 8, 28, undefined), ordem: ORDENS.includes(r.textos?.ordem) ? r.textos.ordem : ORDENS[0] },
     placas: { diploma1: txt(r.placas?.diploma1, 10, 'DIPLOMA').toUpperCase(), diploma2: txt(r.placas?.diploma2, 10, 'DIREITO').toUpperCase(), pote: txt(r.placas?.pote, 11, 'HONORÁRIOS').toUpperCase() },
     elenco: { voce: pessoa(r.elenco?.voce, { pele: '#f2c49c', camisa: '#1e3a5f', gravata: '#c0353a', cabelo: '#3a2a20' }), rival: pessoa(r.elenco?.rival, { pele: '#c99067', camisa: '#2f8f8a', gravata: '#f2c230', cabelo: '#2a1a14' }) },
-    musica: { dor: ids.includes(r.musica?.dor) ? r.musica.dor : 'calm-tech', virada: ids.includes(r.musica?.virada) ? r.musica.virada : 'forward-motion' },
+    musica: escolheMusica(r.musica, id),
     resumo: (r.resumo || []).slice(0, 30).map(x => txt(x, 200, '')), naoDaAinda: (r.naoDaAinda || []).slice(0, 12).map(x => txt(x, 240, '')),
   };
 }
@@ -351,19 +368,28 @@ async function gerarVideo(id) {
       job.fase = 'esperando o motor do estilo'; await new Promise(r => setTimeout(r, 5000));
     }
     fs.rmSync(build, { recursive: true, force: true }); fs.cpSync(path.join(MOTORES, estilo), build, { recursive: true, filter: f => !/\/(out|conferencia)(\/|$)/.test(f) }); fs.mkdirSync(out, { recursive: true }); fs.mkdirSync(path.join(build, 'out'), { recursive: true });
-    fs.copyFileSync(path.join(dir, 'roteiro.json'), path.join(build, 'roteiro.json'));
+    const rt = JSON.parse(fs.readFileSync(path.join(dir, 'roteiro.json'), 'utf8'));
+    for (const [papel, v] of Object.entries(rt.musica || {})) if (String(v).startsWith('gerada:')) {   // trilha em código, gravada onde os motores procuram
+      job.fase = 'compondo a trilha'; const nome = `mbv-gerada-${id}-${papel}`, wav = path.join(build, 'out', nome + '.wav');
+      const pasta = path.join(path.dirname(casa(CFG.musicas)), 'tracks');
+      await rodar(PY, [path.join(VIRALSTICK, 'audio', 'music.py'), '--mood', v.slice(7), '--intensity', papel === 'dor' ? '0.45' : '0.65', '--dur', '75', '--seed', String(id.length * 7 + papel.length), '--out', wav], {}, job);
+      await rodar('ffmpeg', ['-loglevel', 'error', '-y', '-i', wav, '-b:a', '192k', path.join(pasta, nome + '.mp3')], {}, job);
+      rt.musica[papel] = nome;
+    }
+    fs.writeFileSync(path.join(build, 'roteiro.json'), JSON.stringify(rt, null, 2));
     job.fase = 'som'; await rodar(PY, [path.join(build, 'mix.py')], { cwd: build }, job);
     job.fase = 'render'; await rodar('node', ['core/render/video.mjs', build, '--fps', '30', '--workers', '4', '--size', '1080x1920', '--out', path.join(build, 'out', 'video.mp4')], { cwd: LEMO }, job);
     job.fase = 'acabamento';
-    await rodar('ffmpeg', ['-loglevel', 'error', '-y', '-i', path.join(build, 'out', 'video.mp4'), '-filter_complex', '[0:v]split[a][b];[b]gblur=sigma=20[g];[a][g]blend=all_mode=screen:all_opacity=0.18,format=yuv420p[v]', '-map', '[v]', '-c:v', 'libx264', '-crf', '15', '-preset', 'medium', path.join(build, 'out', 'glow.mp4')], {}, job);
     const final = path.join(out, `${id}.mp4`);
-    await rodar('sh', [path.join(LEMO, 'core/render/mux.sh'), path.join(build, 'out', 'glow.mp4'), path.join(build, 'out', 'mix.wav'), final, '30', '0'], { cwd: LEMO, env: { LEMO_COLOR: 'bt709' } }, job);
+    await rodar('sh', [path.join(RAIZ, 'pagina', 'acabamento.sh'), path.join(build, 'out', 'video.mp4'), path.join(build, 'out', 'mix.wav'), final, LEMO], { cwd: LEMO }, job);
     job.fase = 'verificação';
     await rodar('ffmpeg', ['-loglevel', 'error', '-y', '-i', final, '-vf', 'fps=0.85,scale=270:480,tile=8x6', '-frames:v', '1', path.join(out, 'folha.jpg')], {}, job);
     const q = { log: [] }; await rodar(PY, ['-I', path.join(KIT, 'tools/study/qa_motion.py'), final], {}, q).catch(() => {});
     fs.writeFileSync(path.join(out, 'qa.txt'), q.log.join('\n'));
     const passou = q.log.some(l => /RESULT: PASS/.test(l));
     try { fs.mkdirSync(casa(CFG.entregas), { recursive: true }); fs.copyFileSync(final, path.join(casa(CFG.entregas), `${id}.mp4`)); } catch (e) { job.log.push('não copiei para entregas: ' + e.message); }
+    for (const [papel, faixa] of Object.entries(lerProjeto(id, 'roteiro.json')?.musica || {}))
+      fs.appendFileSync(path.join(RAIZ, 'gostos/musicas-usadas.jsonl'), JSON.stringify({ em: new Date().toISOString(), faixa, papel, projeto: id }) + '\n');
     const p = JSON.parse(fs.readFileSync(path.join(dir, 'projeto.json'), 'utf8')); p.etapa = 'avaliar'; p.video = `${id}.mp4`; p.qa = passou ? 'PASS' : 'FAIL';
     fs.writeFileSync(path.join(dir, 'projeto.json'), JSON.stringify(p, null, 2));
     Object.assign(job, { fase: 'pronto', pronto: true, qa: q.log.filter(l => /PASS|FAIL|LOW|ok /.test(l)), passou, segundos: Math.round((Date.now() - job.inicio) / 1000) });
@@ -518,7 +544,7 @@ Responda SÓ com um bloco \`\`\`json: {"sugestoes":[{"slug":"…","porque":"uma 
     }
     if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)\/roteiro$/))) {
       const id = m[1], dir = path.join(RAIZ, 'projetos', id); const p = lerProjeto(id, 'projeto.json'); if (!p) return json(res, 404, { erro: 'projeto não existe' });
-      const valida = r => (p.estilo && p.estilo !== 'cartoon-3d') ? validaGenerico(r, motorInfo(p.estilo)?.roteiroExemplo) : validaRoteiro(r);
+      const valida = r => (p.estilo && p.estilo !== 'cartoon-3d') ? validaGenerico(r, motorInfo(p.estilo)?.roteiroExemplo, p.id) : validaRoteiro(r, p.id);
       if (req.method === 'POST') {
         if (p.estilo && p.estilo !== 'cartoon-3d' && !motorPronto(p.estilo)) return json(res, 409, { erro: 'o motor deste estilo ainda está sendo montado; o roteiro sai assim que ele ficar pronto', esperando: true });
         const r = valida(extrairJSON(await agente(promptRoteiro(p)))); fs.writeFileSync(path.join(dir, 'roteiro.json'), JSON.stringify(r, null, 2)); return json(res, 200, { roteiro: r, cenas: (p.estilo || 'cartoon-3d') === 'cartoon-3d' ? CENAS : null }); }
