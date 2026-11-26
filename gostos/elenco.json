@@ -1,0 +1,6 @@
+{
+  "personagens": [
+    { "papel": "voce", "nome": "Dr. Rafael", "descricao": "advogado de cabelo curto e óculos; começa cinza e curvado e ganha cor aos poucos",
+      "cores": { "pele": "#E0B690", "camisa": "#F4F6FA", "gravata": "#B72B35", "cabelo": "#382B21" }, "estilo": "curto", "oculos": true, "bigode": false }
+  ]
+}

@@ -70,6 +70,10 @@ problema-agitação-solução, um dia na vida, contraste com o vizinho, contagem
 Batidas, condensadas para ~50 s e contadas só com imagem:\n${e.batidas.map((b, i) => `${i + 1}. ${b}`).join('\n')}
 As histórias seguem estas batidas (variando personagens, situações e piadas), sempre dentro do que o motor sabe fazer.`;
 }
+// elenco fixo da série (gostos/elenco.json): os mesmos personagens e cores em todos os estilos
+const elenco = () => { try { return JSON.parse(ler('gostos/elenco.json', '{}')).personagens || []; } catch { return []; } };
+const textoElenco = () => { const e = elenco(); return e.length ? `ELENCO FIXO DA SÉRIE (use estes personagens, nomes e cores, salvo se o pedido disser outra coisa):
+${e.map(x => `- ${x.papel}: ${x.nome || ''} — ${x.descricao || ''} · cores ${JSON.stringify(x.cores || {})}`).join('\n')}` : ''; };
 const avaliacoes = (n = 40) => ler('gostos/avaliacoes.jsonl').trim().split('\n').filter(Boolean).slice(-n).join('\n');
 
 const MOTOR_HOJE = `O motor de vídeo hoje sabe montar UM cenário: um escritório (duas salas lado a lado com porta entre elas, janela com a cidade,
@@ -101,6 +105,8 @@ ${avaliacoes() || '(nenhuma ainda)'}
 ${capacidadesDe(estilo)}
 
 ${textoEstrutura(estrutura)}
+
+${textoElenco()}
 
 Proponha 3 histórias DIFERENTES entre si para esse pedido. Cada uma tem: um gancho visual nos primeiros 3 segundos,
 a dor do dono mostrada em ações físicas concretas (cada ação vira uma cena), a virada com os agentes do meu-bot
@@ -136,7 +142,7 @@ const musicas = () => { try { return JSON.parse(fs.readFileSync(casa(CFG.musicas
 // músicas: nunca repetir faixa da biblioteca (gostos/musicas-usadas.jsonl); acabou a biblioteca → trilha gerada em código
 const CLIMAS = ['tension', 'mystery', 'calm', 'dark', 'sad', 'wonder', 'hopeful', 'playful', 'triumph', 'action', 'epic'];
 const usadas = (exceto = null) => { const u = new Set();
-  for (const l of ler('gostos/musicas-usadas.jsonl').trim().split('\n').filter(Boolean)) { try { u.add(JSON.parse(l).faixa); } catch {} }
+  for (const l of ler('gostos/musicas-usadas.jsonl').trim().split('\n').filter(Boolean)) { try { const x = JSON.parse(l); if (x.projeto !== exceto) u.add(x.faixa); } catch {} }
   for (const p of projetos()) { if (p.id === exceto) continue; const r = lerProjeto(p.id, 'roteiro.json'); if (r?.musica) Object.values(r.musica).forEach(x => u.add(x)); }
   return [...u].filter(x => x && !String(x).startsWith('gerada:')); };
 const PREFERE = { dor: ['calm', 'precise', 'minimal', 'focus', 'gentle', 'story', 'tech'], virada: ['bright', 'upbeat', 'friendly', 'driving', 'confident', 'playful', 'warm', 'hopeful'] };
@@ -167,6 +173,8 @@ ${info.capacidades || ''}
 GOSTOS DA PESSOA:
 ${ler('gostos/GOSTOS.md')}
 
+${textoElenco()}
+
 MÚSICAS DISPONÍVEIS (licença livre): ${JSON.stringify(musicas())}
 JÁ USADAS EM VÍDEOS ANTERIORES (NÃO repita): ${JSON.stringify(usadas(p.id))}
 ${TEXTO_MUSICA}
@@ -193,6 +201,8 @@ bagunça; cartão "Aguardando você" (proposta da Ana, R$ 2.400 em 3 vezes) com 
 
 GOSTOS DA PESSOA:
 ${ler('gostos/GOSTOS.md')}
+
+${textoElenco()}
 
 MÚSICAS DISPONÍVEIS (licença livre): ${JSON.stringify(musicas())}
 JÁ USADAS EM VÍDEOS ANTERIORES (NÃO repita): ${JSON.stringify(usadas(p.id))}
@@ -231,13 +241,14 @@ function validaRoteiro(r, id = null) {
   const cenas = {};
   for (const k of Object.keys(CENAS)) cenas[k] = r.cenas?.[k] !== false;
   const lista = (a, n, max, d) => Array.isArray(a) && a.length >= n ? a.slice(0, n).map(x => txt(x, max, '…')) : d;
+  const fixo = papel => { const x = elenco().find(e => e.papel === papel); return x ? { ...x.cores, estilo: x.estilo, oculos: x.oculos, bigode: x.bigode } : {}; };
   const pessoa = (v = {}, d) => ({ pele: hex(v.pele, d.pele), camisa: hex(v.camisa, d.camisa), gravata: hex(v.gravata, d.gravata), cabelo: hex(v.cabelo, d.cabelo),
     estilo: v.estilo === 'longo' ? 'longo' : 'curto', oculos: !!v.oculos, bigode: !!v.bigode, terno: true });
   return {
     cenas,
     textos: { whatsapp: lista(r.textos?.whatsapp, 6, 28, undefined), emails: lista(r.textos?.emails, 8, 28, undefined), ordem: ORDENS.includes(r.textos?.ordem) ? r.textos.ordem : ORDENS[0] },
     placas: { diploma1: txt(r.placas?.diploma1, 10, 'DIPLOMA').toUpperCase(), diploma2: txt(r.placas?.diploma2, 10, 'DIREITO').toUpperCase(), pote: txt(r.placas?.pote, 11, 'HONORÁRIOS').toUpperCase() },
-    elenco: { voce: pessoa(r.elenco?.voce, { pele: '#f2c49c', camisa: '#1e3a5f', gravata: '#c0353a', cabelo: '#3a2a20' }), rival: pessoa(r.elenco?.rival, { pele: '#c99067', camisa: '#2f8f8a', gravata: '#f2c230', cabelo: '#2a1a14' }) },
+    elenco: { voce: pessoa({ ...fixo('voce'), ...(r.elenco?.voce || {}) }, { pele: '#f2c49c', camisa: '#1e3a5f', gravata: '#c0353a', cabelo: '#3a2a20', ...fixo('voce') }), rival: pessoa({ ...fixo('rival'), ...(r.elenco?.rival || {}) }, { pele: '#c99067', camisa: '#2f8f8a', gravata: '#f2c230', cabelo: '#2a1a14', ...fixo('rival') }) },
     musica: escolheMusica(r.musica, id),
     resumo: (r.resumo || []).slice(0, 30).map(x => txt(x, 200, '')), naoDaAinda: (r.naoDaAinda || []).slice(0, 12).map(x => txt(x, 240, '')),
   };
@@ -360,9 +371,10 @@ function rodar(cmd, args, opt, job) {
     p.on('error', falha); p.on('close', c => c === 0 ? ok() : falha(new Error(`${path.basename(cmd)} terminou com código ${c}`)));
   });
 }
-async function gerarVideo(id) {
+// previa = render rápido (12 quadros/s, reduzido para 432×768) para aprovar antes do final: sem acabamento, sem verificação, sem entrega, sem marcar a música como usada
+async function gerarVideo(id, { previa = false } = {}) {
   const dir = path.join(RAIZ, 'projetos', id), build = path.join(dir, 'build'), out = path.join(dir, 'out');
-  const job = JOBS[id] = { fase: 'preparando', log: [], pronto: false, erro: null, inicio: Date.now() }; log('VÍDEO começou', id);
+  const job = JOBS[id] = { fase: 'preparando', log: [], pronto: false, erro: null, inicio: Date.now(), previa }; log(previa ? 'PRÉVIA começou' : 'VÍDEO começou', id);
   try {
     const estilo = lerProjeto(id, 'projeto.json')?.estilo || 'cartoon-3d';
     while (!motorPronto(estilo)) {   // o motor ainda está sendo montado: espera
@@ -380,7 +392,14 @@ async function gerarVideo(id) {
     }
     fs.writeFileSync(path.join(build, 'roteiro.json'), JSON.stringify(rt, null, 2));
     job.fase = 'som'; await rodar(PY, [path.join(build, 'mix.py')], { cwd: build }, job);
-    job.fase = 'render'; await rodar('node', ['core/render/video.mjs', build, '--fps', '30', '--workers', '4', '--size', '1080x1920', '--out', path.join(build, 'out', 'video.mp4')], { cwd: LEMO }, job);
+    job.fase = 'render'; await rodar('node', ['core/render/video.mjs', build, '--fps', previa ? '12' : '30', '--workers', '4', '--size', '1080x1920', '--out', path.join(build, 'out', 'video.mp4')], { cwd: LEMO }, job);   // o motor sempre desenha em 1080×1920: a prévia reduz depois
+    if (previa) {
+      const pv = path.join(out, 'previa.mp4'), peq = path.join(build, 'out', 'previa-peq.mp4'); job.fase = 'junção com o som';
+      await rodar('ffmpeg', ['-loglevel', 'error', '-y', '-i', path.join(build, 'out', 'video.mp4'), '-vf', 'scale=432:768', '-c:v', 'libx264', '-crf', '24', peq], {}, job);
+      await rodar('sh', [path.join(LEMO, 'core/render/mux.sh'), peq, path.join(build, 'out', 'mix.wav'), pv, '12', '0'], { cwd: LEMO, env: { LEMO_COLOR: 'bt709' } }, job);
+      await rodar('ffmpeg', ['-loglevel', 'error', '-y', '-i', pv, '-vf', 'fps=0.85,scale=216:384,tile=8x6', '-frames:v', '1', path.join(out, 'folha-previa.jpg')], {}, job);
+      Object.assign(job, { fase: 'pronto', pronto: true, segundos: Math.round((Date.now() - job.inicio) / 1000) }); log(`PRÉVIA pronta ${id} em ${job.segundos}s`); return;
+    }
     job.fase = 'acabamento';
     const final = path.join(out, `${id}.mp4`);
     await rodar('sh', [path.join(RAIZ, 'pagina', 'acabamento.sh'), path.join(build, 'out', 'video.mp4'), path.join(build, 'out', 'mix.wav'), final, LEMO], { cwd: LEMO }, job);
@@ -488,6 +507,16 @@ http.createServer(async (req, res) => {
         comentario: `editou ${mudou.join(', ')} da história "${antes.titulo}"${p.clonadoDe ? ' (clone de ' + p.clonadoDe + ')' : ''}`, ref: { antes: Object.fromEntries(mudou.map(k => [k, antes[k]])), depois: Object.fromEntries(mudou.map(k => [k, nova[k]])) } }) + '\n');
       return json(res, 200, p);
     }
+    if (u.pathname === '/api/elenco' && req.method === 'GET') return json(res, 200, { personagens: elenco() });
+    if (u.pathname === '/api/elenco' && req.method === 'PUT') {   // salva/atualiza personagens da série por papel (voce, rival, …)
+      const { personagens } = await corpo(req); if (!Array.isArray(personagens) || !personagens.length) return json(res, 400, { erro: 'nenhum personagem' });
+      const atual = elenco(), hexOk = v => /^#[0-9a-f]{6}$/i.test(v || '');
+      for (const p of personagens.slice(0, 8)) { if (!/^[a-z0-9-]{2,20}$/.test(p.papel || '')) continue;
+        const cores = Object.fromEntries(Object.entries(p.cores || {}).filter(([k, v]) => /^[a-z]{2,12}$/.test(k) && hexOk(v)));
+        const novo = { papel: p.papel, nome: txt(p.nome, 60, ''), descricao: txt(p.descricao, 300, ''), cores, estilo: p.estilo === 'longo' ? 'longo' : 'curto', oculos: !!p.oculos, bigode: !!p.bigode };
+        const i = atual.findIndex(x => x.papel === p.papel); if (i >= 0) atual[i] = { ...atual[i], ...novo, nome: novo.nome || atual[i].nome, descricao: novo.descricao || atual[i].descricao }; else atual.push(novo); }
+      fs.writeFileSync(path.join(RAIZ, 'gostos/elenco.json'), JSON.stringify({ personagens: atual }, null, 2) + '\n'); return json(res, 200, { personagens: atual });
+    }
     if (u.pathname === '/api/estruturas' && req.method === 'GET') return json(res, 200, { estruturas: estruturas(), ultimas: ultimasEstruturas(2) });
     if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)\/estrutura$/)) && req.method === 'POST') {
       const p = lerProjeto(m[1], 'projeto.json'); if (!p) return json(res, 404, { erro: 'projeto não existe' });
@@ -556,6 +585,11 @@ Responda SÓ com um bloco \`\`\`json: {"sugestoes":[{"slug":"…","porque":"uma 
       const id = m[1]; if (!lerProjeto(id, 'roteiro.json')) return json(res, 400, { erro: 'aprove o roteiro antes' });
       if (Object.values(JOBS).some(j => !j.pronto && !j.erro)) return json(res, 409, { erro: 'já tem um vídeo sendo gerado' });
       gerarVideo(id); return json(res, 200, { ok: true });
+    }
+    if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)\/previa$/)) && req.method === 'POST') {
+      const id = m[1]; if (!lerProjeto(id, 'roteiro.json')) return json(res, 400, { erro: 'salve o roteiro antes' });
+      if (Object.values(JOBS).some(j => !j.pronto && !j.erro)) return json(res, 409, { erro: 'já tem um vídeo sendo gerado' });
+      gerarVideo(id, { previa: true }); return json(res, 200, { ok: true });
     }
     if ((m = u.pathname.match(/^\/projetos\/([a-z0-9-]+)\/out\/([\w.-]+)$/))) {
       const f = path.join(RAIZ, 'projetos', m[1], 'out', m[2]); if (!fs.existsSync(f)) { res.writeHead(404); return res.end(); }

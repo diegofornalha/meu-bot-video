@@ -100,3 +100,5 @@ textarea.coment { resize: vertical; font: inherit; }
 
 .avaliar-video { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 8px; }
 .avaliar-video .ajustes { margin: 0; padding-left: 18px; font-size: .9em; color: var(--sub, inherit); }
+.previa { margin-top: 12px; display: grid; gap: 8px; }
+.previa-video { max-width: 260px; }

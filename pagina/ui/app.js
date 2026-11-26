@@ -84,7 +84,7 @@ async function abrirProjeto(id, novo = false) {
   if (s.projeto.etapa === 'editar') { $('#p-titulo').textContent = s.projeto.titulo; $('#p-sub').textContent = `Cópia · ${s.estilo?.nome || ''}${s.estrutura ? ' · ' + s.estrutura.nome : ''}`; desenhaEtapas(2, 2); return editarHistoria(id, s.projeto); }
   if (!s.projeto.ideia) return abrirIdeia(s);
   $('#p-titulo').textContent = s.projeto.titulo; $('#p-sub').textContent = `${s.estilo?.nome || ''} · ${s.projeto.ideia.nicho || ''} · pedido: “${s.projeto.frase}”`;
-  if (s.job && !s.job.pronto && !s.job.erro) { desenhaEtapas(4, 4); return acompanhar(id); }
+  if (s.job && !s.job.previa && !s.job.pronto && !s.job.erro) { desenhaEtapas(4, 4); return acompanhar(id); }   // prévia em andamento não é o vídeo final
   if (s.projeto.video) { desenhaEtapas(7, 7); return mostraVideo(id, s.projeto, s.job); }
   if (s.roteiro) { desenhaEtapas(3, 3); return mostraRoteiro(id, s.roteiro, s.cenas); }
   desenhaEtapas(3, 3); montarRoteiro(id);
@@ -119,22 +119,26 @@ function mostraRoteiro(id, r, cenas) {
     el('p', {}, `Placas: ${r.placas.diploma1} · ${r.placas.diploma2} · ${r.placas.pote}`),
     el('p', {}, 'Dono: ', ...cores(r.elenco.voce), r.elenco.voce.estilo === 'longo' ? ' cabelo comprido' : ' cabelo curto', r.elenco.voce.oculos ? ', óculos' : ''),
     el('p', {}, 'Vizinho: ', ...cores(r.elenco.rival)),
+    el('button', { onclick: async ev => { const b = ev.target; b.disabled = true;
+      const pers = ['voce', 'rival'].map(papel => { const x = r.elenco[papel]; return { papel, cores: { pele: x.pele, camisa: x.camisa, gravata: x.gravata, cabelo: x.cabelo }, estilo: x.estilo, oculos: x.oculos, bigode: x.bigode }; });
+      try { await api('/api/elenco', { method: 'PUT', body: { personagens: pers } }); b.textContent = '✓ Elenco salvo para a série'; } catch (e) { b.textContent = e.message; b.disabled = false; } } }, 'Salvar este elenco para a série'),
     el('p', {}, `Música: ${r.musica.dor} (a dor) → ${r.musica.virada} (a virada)`));
   if (r.naoDaAinda?.length) card.append(el('div', { class: 'aviso' }, el('b', {}, 'O motor ainda não faz (fica de fora): '), r.naoDaAinda.join(' · ')));
   const gerar = el('button', { class: 'primario' }, 'Aprovar e gerar vídeo'), refazer = el('button', {}, 'Refazer roteiro');
-  card.append(el('div', { class: 'acoes' }, gerar, refazer, el('small', { class: 'sub' }, 'Leva cerca de 1 minuto neste Mac.')));
+  const coleta = () => ({ ...r, cenas: Object.fromEntries(Object.entries(boxes).map(([k, cb]) => [k, cb.checked])), textos: { ...r.textos, whatsapp: zap.length ? zap.map(i => i.value) : undefined, emails: mails.length ? mails.map(i => i.value) : undefined } });
+  card.append(el('div', { class: 'acoes' }, botaoPrevia(id, coleta, card), gerar, refazer, el('small', { class: 'sub' }, 'Prévia ~30 s · vídeo final ~1 min neste Mac.')));
   corpoP(card);
   refazer.onclick = () => { card.remove(); montarRoteiro(id); };
   gerar.onclick = async () => {
     gerar.disabled = refazer.disabled = true;
-    const novo = { ...r, cenas: Object.fromEntries(Object.entries(boxes).map(([k, cb]) => [k, cb.checked])), textos: { ...r.textos, whatsapp: zap.length ? zap.map(i => i.value) : undefined, emails: mails.length ? mails.map(i => i.value) : undefined } };
+    const novo = coleta();
     try { await api(`/api/projeto/${id}/roteiro`, { method: 'PUT', body: novo }); await api(`/api/projeto/${id}/gerar`, { method: 'POST' });
       card.classList.remove('aguardando'); card.querySelector('.selo').textContent = 'Aprovado'; desenhaEtapas(4, 4); acompanhar(id);
     } catch (e) { corpoP(balao('erro', e.message)); gerar.disabled = refazer.disabled = false; }
   };
 }
 const cores = p => ['pele', 'camisa', 'gravata', 'cabelo'].map(k => el('span', { class: 'cor', title: k, style: `background:${p[k]}` }));
-const FASES = { 'esperando o motor do estilo': 'Esperando o agente terminar o motor do estilo (só na 1ª vez)', preparando: 'Preparando o motor', som: 'Fazendo a trilha e os efeitos', render: 'Renderizando os quadros', acabamento: 'Brilho suave e junção com o som', 'verificação': 'Verificando com o kit (movimento, quadros parados, cortes)' };
+const FASES = { 'compondo a trilha': 'Compondo a trilha (gerada em código, sem repetir música)', 'junção com o som': 'Juntando a prévia com o som', 'esperando o motor do estilo': 'Esperando o agente terminar o motor do estilo (só na 1ª vez)', preparando: 'Preparando o motor', som: 'Fazendo a trilha e os efeitos', render: 'Renderizando os quadros', acabamento: 'Brilho suave e junção com o som', 'verificação': 'Verificando com o kit (movimento, quadros parados, cortes)' };
 function acompanhar(id) {
   const b = balao('agente', el('span', { class: 'pensando', id: 'fase' }, 'Gerando o vídeo'), el('pre', { id: 'log', class: 'log' }));
   corpoP(b);
@@ -180,6 +184,28 @@ function avaliarVideo(id, p, v) {
     el('h5', {}, 'Ajustes num ponto do vídeo'), momento, el('div', { class: 'acoes' }, quando), lista);
 }
 
+// prévia: salva o roteiro, gera um render pequeno (~30 s) e mostra no próprio cartão, antes de aprovar o final
+function botaoPrevia(id, coleta, card) {
+  const b = el('button', {}, '▶ Ver prévia (~30 s)');
+  b.onclick = async () => {
+    b.disabled = true; card.querySelector('.previa')?.remove();
+    const area = el('div', { class: 'previa' }, el('span', { class: 'pensando' }, 'Fazendo a prévia em tamanho pequeno…'), el('pre', { class: 'log' }));
+    card.append(area);
+    try { await api(`/api/projeto/${id}/roteiro`, { method: 'PUT', body: coleta() }); await api(`/api/projeto/${id}/previa`, { method: 'POST' }); }
+    catch (e) { area.replaceChildren(balao('erro', e.message)); b.disabled = false; return; }
+    const t = setInterval(async () => {
+      const s = await api(`/api/projeto/${id}`).catch(() => null); const j = s?.job; if (!j?.previa) return;
+      area.querySelector('pre')?.replaceChildren(document.createTextNode(`${FASES[j.fase] || j.fase}\n${j.log.slice(-4).join('\n')}`));
+      if (j.erro) { clearInterval(t); area.replaceChildren(balao('erro', 'A prévia não saiu: ' + j.erro)); b.disabled = false; }
+      if (j.pronto) { clearInterval(t); b.disabled = false; b.textContent = '▶ Refazer prévia';
+        area.replaceChildren(el('h5', {}, `Prévia (${j.segundos} s para gerar) — confira e, se estiver bom, aprove o vídeo final`),
+          el('video', { src: `/projetos/${id}/out/previa.mp4?v=${Date.now()}`, controls: '', playsinline: '', class: 'video previa-video' }),
+          el('a', { href: `/projetos/${id}/out/folha-previa.jpg?v=${Date.now()}`, target: '_blank' }, 'Ver folha de quadros da prévia')); }
+    }, 1500);
+  };
+  return b;
+}
+
 // ——— roteiro de motores novos: textos editáveis, cenas liga/desliga ———
 function mostraRoteiroGenerico(id, r, card) {
   const edit = []; const texto = (rot, obj, k) => { const i = el('input', { class: 'coment', value: obj[k] }); edit.push(() => { obj[k] = i.value; }); card.append(el('label', { class: 'campo' }, rot, i)); };
@@ -191,7 +217,7 @@ function mostraRoteiroGenerico(id, r, card) {
   card.append(el('p', {}, el('b', {}, 'Frase que o dono digita: '), r.textos?.ordem || ''), el('p', {}, `Música: ${r.musica?.dor} (a dor) → ${r.musica?.virada} (a virada)`));
   if (r.naoDaAinda?.length) card.append(el('div', { class: 'aviso' }, el('b', {}, 'O motor ainda não faz (fica de fora): '), r.naoDaAinda.join(' · ')));
   const gerar = el('button', { class: 'primario' }, 'Aprovar e gerar vídeo'), refazer = el('button', {}, 'Refazer roteiro');
-  card.append(el('div', { class: 'acoes' }, gerar, refazer)); corpoP(card);
+  card.append(el('div', { class: 'acoes' }, botaoPrevia(id, () => { edit.forEach(f => f()); return r; }, card), gerar, refazer)); corpoP(card);
   refazer.onclick = () => { card.remove(); montarRoteiro(id); };
   gerar.onclick = async () => { gerar.disabled = refazer.disabled = true; edit.forEach(f => f());
     try { await api(`/api/projeto/${id}/roteiro`, { method: 'PUT', body: r }); await api(`/api/projeto/${id}/gerar`, { method: 'POST' });
