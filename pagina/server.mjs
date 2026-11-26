@@ -114,6 +114,8 @@ function promptResumo() {
   return `Você cuida da memória de gostos do meu-bot-video. Abaixo está o GOSTOS.md atual e as avaliações que a pessoa deu
 no app. Reescreva o GOSTOS.md incorporando o que as avaliações ensinam (o que repetir, o que evitar), mantendo tudo o que
 continua válido, as regras fixas e o mesmo estilo curto em português. Não invente gostos que as avaliações não mostram.
+Avaliações com alvo "video" julgam o vídeo pronto (estilo em ref.estilo); as de alvo "video-momento" trazem um ajuste preso a um
+segundo do vídeo (ref.t): transforme os que se repetem em regras visuais concretas (tamanho, ritmo, texto, cor), dizendo o estilo quando for de um só.
 
 GOSTOS.md ATUAL:
 ${ler('gostos/GOSTOS.md')}

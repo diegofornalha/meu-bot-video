@@ -155,7 +155,29 @@ function mostraVideo(id, p, j) {
       el('p', { class: 'sub' }, `Arquivo: projetos/${id}/out/${p.video}`),
       el('button', { class: 'primario', onclick: () => clonar(id) }, '⧉ Clonar: mesmo estilo, editar a história'),
       el('button', { onclick: async () => { card.remove(); const r = await api(`/api/projeto/${id}`); mostraRoteiro(id, r.roteiro, r.cenas); } }, 'Mudar o roteiro e gerar de novo'))));
+  card.append(avaliarVideo(id, p, v));
   corpoP(card);
+}
+// avaliação do vídeo pronto: 👍/👎 geral e ajustes presos a um segundo do vídeo (viram regras visuais nos gostos)
+function avaliarVideo(id, p, v) {
+  let nota = 0; const fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  const sim = el('button', { class: 'nota' }, '👍 Gostei'), nao = el('button', { class: 'nota off' }, '👎 Não gostei');
+  const marca = n => { nota = n; sim.classList.toggle('on', n === 1); nao.classList.toggle('on', n === -1); };
+  sim.onclick = () => marca(1); nao.onclick = () => marca(-1);
+  const geral = el('textarea', { class: 'coment', rows: '2', placeholder: 'O que funcionou ou não no vídeo (opcional)' });
+  const enviar = el('button', { class: 'primario' }, 'Enviar avaliação'), ok = el('small', { class: 'sub' }, '');
+  enviar.onclick = async () => { if (!nota) { ok.textContent = 'Escolha 👍 ou 👎 primeiro.'; return; }
+    await api('/api/avaliar', { method: 'POST', body: { alvo: 'video', nota, comentario: geral.value.trim(), ref: { projeto: id, estilo: p.estilo || 'cartoon-3d' } } });
+    ok.textContent = '✓ Guardado nos gostos.'; geral.value = ''; };
+  const momento = el('input', { class: 'coment', placeholder: 'Pause o vídeo no ponto e escreva o ajuste (ex.: o agente está grande demais)' });
+  const quando = el('button', {}, 'Marcar ajuste neste segundo'), lista = el('ul', { class: 'ajustes' });
+  const atualiza = () => { quando.textContent = `Marcar ajuste aos ${fmt(v.currentTime || 0)}`; };
+  v.addEventListener('timeupdate', atualiza); v.addEventListener('seeked', atualiza);
+  quando.onclick = async () => { const txt = momento.value.trim(); if (!txt) { momento.focus(); return; } const t = Math.round((v.currentTime || 0) * 10) / 10;
+    await api('/api/avaliar', { method: 'POST', body: { alvo: 'video-momento', nota: -1, comentario: `aos ${fmt(t)}: ${txt}`, ref: { projeto: id, estilo: p.estilo || 'cartoon-3d', t } } });
+    lista.append(el('li', {}, `${fmt(t)} · ${txt}`)); momento.value = ''; };
+  return el('div', { class: 'avaliar-video' }, el('h5', {}, 'O que achou deste vídeo?'), el('div', { class: 'acoes' }, sim, nao), geral, el('div', { class: 'acoes' }, enviar, ok),
+    el('h5', {}, 'Ajustes num ponto do vídeo'), momento, el('div', { class: 'acoes' }, quando), lista);
 }
 
 // ——— roteiro de motores novos: textos editáveis, cenas liga/desliga ———
