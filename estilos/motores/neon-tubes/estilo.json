@@ -1,0 +1,45 @@
+{
+ "slug": "neon-tubes",
+ "nome": "Neon Tubes",
+ "pronto": true,
+ "criado": "2026-11-25",
+ "capacidades": "Vertical, noite de chuva numa rua de letreiros de neon de verdade (tubo de vidro, placa pintada, eletrodos, poças que refletem). O prédio do dono é uma coluna de placas: no letreiro do escritório o dono (figura de tubo, de perfil, troca de pose no compasso) digita, atende o telefone, põe a cabeça nas mãos e dorme na mesa; à esquerda balões de WhatsApp acendem e empilham; à direita envelopes de e-mail empilham, o contador vai a 99+ e um cai e quebra na calçada; a placa CONTAS esvazia barra por barra coberta de boletos; na porta uma cliente bate o pé e vai embora e a placa ABERTO falha; o relógio gira até as 2h. Virada: a frase da ordem é escrita pela luz, letra por letra; 5 agentes azuis \"mb\" acendem no notebook e saltam para as placas WHATSAPP, FINANCEIRO, CRM, NAVEGADOR e GMAIL; placa \"Aguardando você\" com Confirmar/Recusar; o dono desce para a rua e vai dormir na placa da casa; painel final no telhado. Liga/desliga: whats, emails, contas, espera. Troca: nome da loja, porta, textos dos balões e e-mails, cor do dono, da cliente e da loja.",
+ "roteiroExemplo": {
+  "cenas": {
+   "whats": true,
+   "emails": true,
+   "contas": true,
+   "espera": true
+  },
+  "textos": {
+   "ordem": "uma das frases do site (vira a placa escrita pela luz)",
+   "whatsapp": [
+    "até 6 mensagens curtas de clientes, até 22 caracteres cada"
+   ],
+   "emails": [
+    "até 7 assuntos de e-mail do nicho, até 14 caracteres"
+   ],
+   "loja": "nome no letreiro do telhado, até 14 letras (maiúsculas)"
+  },
+  "placas": {
+   "porta": "placa da vitrine, até 8 letras (padrão ABERTO)"
+  },
+  "cores": {
+   "dono": "neon|pink|yellow|purple|turq|green|white (padrão neon = vermelho-laranja)",
+   "cliente": "mesma lista (padrão yellow)",
+   "loja": "mesma lista (padrão turq)"
+  },
+  "musica": {
+   "dor": "id tenso/calmo",
+   "virada": "id animado"
+  },
+  "resumo": [
+   "uma linha por cena, na ordem, dizendo o que o espectador vê"
+  ],
+  "naoDaAinda": [
+   "o que a história pede e o motor ainda não faz"
+  ]
+ },
+ "duracaoTipica": 57,
+ "montadoEm": "2026-11-26T00:35:05.198Z"
+}

@@ -1,0 +1,27 @@
+# O que eu considero bom (memória de gostos)
+
+Lido pelo agente antes de propor qualquer história. Edite à vontade; as avaliações do app entram em `avaliacoes.jsonl`
+e o agente resume o que aprendeu aqui quando você pedir.
+
+## Formato
+- Cartoon 3D: personagens 2D "cabeça de feijão" com contorno, num mundo 3D colorido com contorno de tinta. Gostei muito.
+- Entrega: **uma versão só, música + efeitos sonoros, sem narração e sem legenda**. A história tem que ser entendida só pela imagem.
+- Pode ser mais longo que 30 s quando a história pede (o v12 tem 57 s e ficou bom).
+- Câmera sempre em movimento, algo acontecendo o tempo todo (regras do kit ricksclips-style).
+
+## Estilos
+- **Variar o estilo visual**: não repetir nenhum dos últimos 3 estilos usados (o vídeo não pode ficar repetitivo).
+- Cartoon 3D agradou (v8–v12). Outros estilos vêm do banco do lemo-opuscar (96 estilos).
+- Dois modos: escolha (o agente sugere 3) e aleatório (sorteio).
+
+## Histórias
+- Funciona bem: **mostrar a dor do dono do negócio** antes da solução (e-mails transbordando, WhatsApp sem parar, pilha
+  de processos que desaba, café derramado, cliente esperando irritado, dormir em cima dos papéis), depois a virada com os
+  agentes do meu-bot, e o final com ele indo embora feliz enquanto os agentes trabalham.
+- Nicho que já agradou: escritório de advocacia ("você é advogado e ainda não automatizou seu escritório").
+- O contraste com o vizinho/concorrente que já usa o meu-bot ajuda.
+
+## Regras fixas (do BRIEF)
+- Nada sobre o produto é inventado: funções, preços e números vêm de agentesgrok.com.
+- Final: ícone, meu-bot, "Testar grátis por 3 dias", "Sem cartão de crédito", agentesgrok.com.
+- Sem logotipo de WhatsApp/Apple/xAI desenhado (só o nome em texto).

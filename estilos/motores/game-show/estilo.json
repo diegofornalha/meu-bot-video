@@ -1,0 +1,69 @@
+{
+ "slug": "game-show",
+ "nome": "Rhythm Game Show",
+ "pronto": true,
+ "criado": "2026-11-25",
+ "capacidades": "Vertical, programa de auditório em vetor chapado (contorno grosso, sombra dura, listras/bolinhas/raios de cor viva), tudo na batida de 120 BPM. O dono é um boneco de brinquedo (camisa, pele, cabelo curto/longo, óculos, gravata e nome no crachá trocáveis) que disputa \"VOCÊ CONTRA O DIA\" e perde rodada a rodada, cada uma com cartão RODADA N e palavra de julgamento sobre raios vermelhos: MENSAGENS (balões chegando cada vez mais rápido no celular, contador 99+, ATRASOU!), E-MAILS (torre de envelopes caindo do céu e desabando, TRANSBORDOU!), CONTAS (boletos voando, carimbo PAGO?, BAGUNÇA!), CLIENTE ESPERANDO (cliente bate o pé, bufa \"!\", relógio dispara, vai embora, FOI EMBORA!). Placar DIA N × 0 às 22h, GAME OVER?. Virada: \"Você escreve uma frase\" (a ordem é digitada no app meu-bot e enviada); 5 agentes azuis \"mb\" saem do notebook (WHATSAPP, FINANCEIRO, CRM, NAVEGADOR, GMAIL) e cada um vence uma rodada curta com os exemplos do site (RESPONDIDO!, LANÇADO!, ANOTADO!, CONFERIDO!, RESUMIDO!); cartão \"Aguardando você\" com a proposta da Ana, a mão dele aperta Confirmar (CONFIRMADO!); 18h ele sai com a pasta, à noite dorme enquanto os agentes trabalham; cartão final. Liga/desliga: whats, emails, contas, espera (mínimo 2 ligadas; 43–51 s).",
+ "roteiroExemplo": {
+  "cenas": {
+   "whats": true,
+   "emails": true,
+   "contas": true,
+   "espera": true
+  },
+  "textos": {
+   "ordem": "uma das frases do site (é digitada no app e enviada)",
+   "titulo": "título de abertura em maiúsculas, até 32 caracteres (padrão VOCÊ CONTRA O DIA)",
+   "whatsapp": [
+    "até 6 mensagens curtas de clientes do nicho, até 22 caracteres cada"
+   ],
+   "emails": [
+    "até 8 assuntos de e-mail do nicho, até 20 caracteres (os 4 primeiros reaparecem no resumo do Gmail; os 2 primeiros viram URGENTE)"
+   ],
+   "contas": [
+    "até 6 nomes de conta/boleto do nicho, até 11 letras"
+   ],
+   "rodadas": {
+    "whats": "nome da rodada, até 18 letras",
+    "emails": "idem",
+    "contas": "idem",
+    "espera": "idem"
+   }
+  },
+  "placas": {
+   "loja": "placa pendurada na rodada da cliente esperando, até 14 letras (padrão ATENDIMENTO)"
+  },
+  "elenco": {
+   "voce": {
+    "camisa": "#hex",
+    "pele": "#hex",
+    "cabelo": "#hex",
+    "estilo": "curto|longo",
+    "oculos": false,
+    "gravata": true,
+    "nome": "crachá, até 10 letras (padrão VOCÊ)"
+   },
+   "cliente": {
+    "camisa": "#hex",
+    "pele": "#hex",
+    "cabelo": "#hex",
+    "estilo": "curto|longo",
+    "oculos": false,
+    "gravata": false,
+    "nome": "crachá, até 10 letras (padrão CLIENTE)"
+   }
+  },
+  "musica": {
+   "dor": "id da biblioteca, de preferência 110–135 BPM (padrão playful-spark)",
+   "virada": "id animado, de preferência 110–135 BPM (padrão forward-motion)"
+  },
+  "resumo": [
+   "uma linha por cena, na ordem, dizendo o que o espectador vê"
+  ],
+  "naoDaAinda": [
+   "o que a história pede e o motor ainda não faz"
+  ]
+ },
+ "duracaoTipica": 51,
+ "montadoEm": "2026-11-26T01:08:38.250Z"
+}

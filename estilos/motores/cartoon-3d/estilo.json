@@ -1,0 +1,62 @@
+{
+ "slug": "cartoon-3d",
+ "nome": "Cartoon 3D",
+ "pronto": true,
+ "criado": "2026-11-25",
+ "capacidades": "O motor de vídeo hoje sabe montar UM cenário: um escritório (duas salas lado a lado com porta entre elas, janela com a cidade,\nestante, relógio na parede, ventilador, mesa com notebook, telefone fixo, café, sanduíche, pilha de pastas) com personagens\n2D cabeça-de-feijão (o dono, um vizinho/concorrente, clientes, a cliente Ana) e os agentes azuis do meu-bot (\"mb\" na barriga).\nCenas prontas: e-mails entrando pela janela; caixa de entrada transbordando; tempestade de WhatsApp; telefone tocando;\npilha de processos crescendo e desabando; contas bagunçadas e boletos voando; café derramando; cliente esperando irritado\ncom \"!\"; vizinho indo embora feliz às 18h; dono cansado e dormindo na mesa; dono escreve uma frase e os agentes saem do\nnotebook; agentes atendem WhatsApp, lançam no financeiro (moedas no pote), anotam no CRM, organizam os e-mails; cartão\n\"Aguardando você\" com Confirmar; dono vai embora feliz; agentes trabalhando à noite; cartão final.\nIdeias que precisem de outro cenário (rua, loja, consultório, carro…) são possíveis, mas marque \"precisaDeCenarioNovo\": true.",
+ "roteiroExemplo": {
+  "cenas": {
+   "emails": true,
+   "whats": true,
+   "pilha": true,
+   "contas": true,
+   "espera": true,
+   "vizinha": true
+  },
+  "textos": {
+   "whatsapp": [
+    "6 mensagens curtas de clientes, até 26 caracteres cada"
+   ],
+   "emails": [
+    "8 assuntos de e-mail do nicho, até 26 caracteres"
+   ],
+   "ordem": "uma das frases do site"
+  },
+  "placas": {
+   "diploma1": "até 10 letras",
+   "diploma2": "até 10 letras",
+   "pote": "até 11 letras"
+  },
+  "elenco": {
+   "voce": {
+    "pele": "#hex",
+    "camisa": "#hex",
+    "gravata": "#hex",
+    "cabelo": "#hex",
+    "estilo": "curto|longo",
+    "oculos": true,
+    "bigode": false
+   },
+   "rival": {
+    "pele": "#hex",
+    "camisa": "#hex",
+    "gravata": "#hex",
+    "cabelo": "#hex",
+    "estilo": "curto|longo",
+    "oculos": false,
+    "bigode": false
+   }
+  },
+  "musica": {
+   "dor": "id tenso/calmo",
+   "virada": "id animado"
+  },
+  "resumo": [
+   "uma linha por cena, na ordem, dizendo o que o espectador vê"
+  ],
+  "naoDaAinda": [
+   "o que a história pede e o motor ainda não faz"
+  ]
+ },
+ "duracaoTipica": 52
+}

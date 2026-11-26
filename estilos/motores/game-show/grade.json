@@ -1,0 +1,30 @@
+{
+ "_leia": "Tabela única do motor: main.js (imagem) e mix.py (som) leem esta grade. Tempos em batidas (bpm) contadas do início de cada cena. Cena com 3º campo true é opcional (roteiro.cenas). Toda cena (menos a primeira) entra com uma cortina de 0,5 batida antes do seu início ('whoosh' automático).",
+ "bpm": 120,
+ "minRodadas": 2,
+ "virada": "ordem",
+ "segs": [
+  ["abre", 4], ["whats", 8, true], ["emails", 8, true], ["contas", 8, true], ["espera", 8, true], ["noite", 4],
+  ["ordem", 8], ["agentes", 4], ["a1", 4], ["a2", 4], ["a3", 4], ["a4", 4], ["a5", 4],
+  ["ok", 8], ["sai", 4], ["dorme", 4], ["fim", 14]
+ ],
+ "ev": {
+  "abre": [[0, "brass"], [0.25, "pop", 660], [0.5, "pop", 784], [0.75, "pop", 880], [1, "land"], [2, "pip", 784], [2.25, "pip", 880], [2.5, "pip", 988], [2.75, "pip", 1175], [3, "slam"]],
+  "whats": [[0, "jingle"], [1.5, "lift"], [2, "msg", 880], [2.5, "msg", 988], [3, "msg", 1047], [3.5, "msg", 1175], [4, "msg", 1319], [4.5, "msg", 1397], [4.75, "msg", 1568], [5, "msg", 1760], [5.25, "msg", 1976], [5.5, "msg", 2093], [5.75, "msg", 2349], [6, "buzz"], [6, "slam"]],
+  "emails": [[0, "jingle"], [1.5, "lift"], [2, "mail", 523], [2.75, "mail", 587], [3.5, "mail", 659], [4, "mail", 698], [4.5, "mail", 784], [5, "mail", 880], [5.25, "mail", 988], [5.5, "mail", 1047], [5.75, "mail", 1175], [6, "crash"], [6, "buzz"]],
+  "contas": [[0, "jingle"], [1.5, "lift"], [2, "paper"], [2.5, "paper"], [3, "paper"], [3.5, "paper"], [4, "paper"], [4.5, "paper"], [5, "paper"], [5.25, "paper"], [5.5, "paper"], [5.75, "paper"], [3, "stamp"], [4, "stamp"], [5, "stamp"], [6, "buzz"], [6, "slam"]],
+  "espera": [[0, "jingle"], [1.5, "lift"], [2, "foot"], [2.5, "tick"], [3, "foot"], [3.5, "tick"], [4, "foot"], [4.5, "tick"], [5, "foot"], [5.25, "tick"], [3, "huff", 660], [4, "huff", 784], [5, "huff", 988], [5.5, "whoosh"], [6, "buzz"], [6, "slam"]],
+  "noite": [[0.5, "score", 523], [1, "score", 659], [1.5, "score", 784], [2, "score", 1047], [1, "zzz"], [2.5, "zzz"], [3, "buzz"]],
+  "ordem": [[0, "brass"], [0.5, "typerun", 6], [7, "send"]],
+  "agentes": [[0, "sparkle"], [0.5, "pip", 523], [1, "pip", 659], [1.5, "pip", 784], [2, "pip", 1047], [2.5, "pip", 1319], [3, "cheer"]],
+  "a1": [[0.5, "land"], [0.25, "pop", 880], [1.5, "typerun", 1.5], [3, "stamp"], [3, "coin"]],
+  "a2": [[0.5, "land"], [0.25, "pop", 988], [1.5, "typerun", 1.5], [3, "stamp"], [3, "coin"]],
+  "a3": [[0.5, "land"], [0.25, "pop", 1047], [1.5, "typerun", 1.5], [3, "stamp"], [3, "coin"]],
+  "a4": [[0.5, "land"], [0.25, "pop", 1175], [1.5, "typerun", 1.5], [3, "stamp"], [3, "coin"]],
+  "a5": [[0.5, "land"], [0.25, "pop", 1319], [1.5, "typerun", 1.5], [3, "stamp"], [3, "coin"]],
+  "ok": [[0, "land"], [0.5, "typerun", 2.25], [3, "pop", 784], [3.5, "pop", 988], [4, "lift"], [6, "press"], [6, "fanfare"]],
+  "sai": [[0, "bell"], [1, "pop", 1200], [1, "step"], [2, "step"], [3, "step"]],
+  "dorme": [[0.5, "zzz"], [2.5, "zzz"], [1, "pip", 784], [1.5, "pip", 880], [2, "pip", 988], [3, "pip", 1175], [3.5, "pip", 1319]],
+  "fim": [[0, "land"], [0.25, "pop", 660], [0.5, "pop", 784], [0.75, "pop", 880], [1, "pop", 988], [1.25, "fanfare"], [6, "bell"], [10, "bell"]]
+ }
+}

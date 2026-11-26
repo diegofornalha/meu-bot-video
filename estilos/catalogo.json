@@ -1,0 +1,1260 @@
+[
+ {
+  "slug": "cartoon-3d",
+  "nome": "Cartoon 3D",
+  "categoria": "Desenho animado",
+  "linha": "Personagens 2D cabeça-de-feijão num escritório 3D com contorno de tinta (o estilo dos vídeos v8–v12).",
+  "usos": [
+   "Mostrar a dor do dono e a virada com os agentes"
+  ],
+  "fonte": "meu-bot-video"
+ },
+ {
+  "slug": "archive-lighttable",
+  "nome": "Archive Light Table",
+  "categoria": "Instrumentos e provas",
+  "linha": "The telegram said 57 seconds; under a loupe, the Wrights' glass negatives and the archive say 59.",
+  "usos": [
+   "Brand history",
+   "Archive stories",
+   "Museums"
+  ],
+  "num": "90",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "art-deco",
+  "nome": "Art Deco",
+  "categoria": "Gráfico e tipografia",
+  "linha": "A grand hotel, 1930: a bellboy races lifts and revolving doors to deliver one letter before midnight.",
+  "usos": [
+   "Luxury & hospitality",
+   "Galas",
+   "Invitations"
+  ],
+  "num": "38",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "ascii-crt",
+  "nome": "CRT ASCII Terminal",
+  "categoria": "Película e fita",
+  "linha": "A moon-base AI wakes after forty years to a signal from Earth, and replies by drawing “home” in characters.",
+  "usos": [
+   "Developer tools",
+   "Sci-fi",
+   "Tech brands"
+  ],
+  "num": "62",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "assembly-line-diagram",
+  "nome": "Assembly-Line Diagram",
+  "categoria": "Diagramas de linha",
+  "linha": "A body cut open as a factory that runs backwards: a 12:30 sandwich is taken apart station by station, and six hours later it runs for the bus.",
+  "usos": [
+   "How a process works",
+   "Biology and medicine",
+   "Supply chains and pipelines"
+  ],
+  "num": "51",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "backrooms",
+  "nome": "Liminal Found Footage",
+  "categoria": "Película e fita",
+  "linha": "A new night-shift hire films their first night in an endless yellow office, following the rules on the wall.",
+  "usos": [
+   "Horror",
+   "Mystery & ARG",
+   "Game teasers"
+  ],
+  "num": "64",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "bauhaus-shapes",
+  "nome": "Bauhaus Shapes",
+  "categoria": "Gráfico e tipografia",
+  "linha": "One dot doubles every ten years: 128 after seventy, 6.02 without compounding, and the last ten years are worth all the rest.",
+  "usos": [
+   "Finance and economics explainers",
+   "Mechanisms and principles",
+   "Titles and chapter cards"
+  ],
+  "num": "40",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "blueprint",
+  "nome": "Blueprint",
+  "categoria": "Diagramas de linha",
+  "linha": "An inventor's blueprint draws, explodes and assembles a cloud-catching machine, and its revision cloud starts to rain.",
+  "usos": [
+   "Engineering",
+   "Hardware launches",
+   "Tech explainers"
+  ],
+  "num": "44",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "brick-toy",
+  "nome": "Brick Toy",
+  "categoria": "3D e miniatura",
+  "linha": "A brick astronaut builds a rocket from spare parts and flies to a brick moon.",
+  "usos": [
+   "Toys & kids",
+   "Product builds",
+   "Space"
+  ],
+  "num": "78",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "briefing-board",
+  "nome": "Engineering Briefing Board",
+  "categoria": "Instrumentos e provas",
+  "linha": "Four bridge types are tested on one briefing wall, and the ship that must pass under picks the winner.",
+  "usos": [
+   "Engineering",
+   "Option comparisons",
+   "Briefings"
+  ],
+  "num": "87",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "caption-news",
+  "nome": "Caption News",
+  "categoria": "Edição e documentário",
+  "linha": "America lost 1.3 million bee colonies, yet the count rose 6 %: a news short that works with the sound off.",
+  "usos": [
+   "Social news",
+   "Report explainers",
+   "Data shorts"
+  ],
+  "num": "01",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "cel-anime-80s",
+  "nome": "80s Cel Anime",
+  "categoria": "Desenho animado",
+  "linha": "A courier girl rides through a rain-soaked neon city to deliver a tape before the dawn launch.",
+  "usos": [
+   "Music videos",
+   "Game trailers",
+   "Nostalgia"
+  ],
+  "num": "53",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "chalkboard",
+  "nome": "Chalkboard",
+  "categoria": "Esboço e quadro",
+  "linha": "Chalk writes a popular claim about two characters, wipes it, and traces 射 back three thousand years.",
+  "usos": [
+   "Word origins",
+   "Myth-busting",
+   "Lessons"
+  ],
+  "num": "16",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "circuit-board",
+  "nome": "Circuit Board",
+  "categoria": "Luz e linhas",
+  "linha": "Rivers become copper traces as current runs 2,080 km from a dam to a phone charger.",
+  "usos": [
+   "Energy",
+   "Supply chains",
+   "Devices"
+  ],
+  "num": "73",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "city-symphony",
+  "nome": "City Symphony",
+  "categoria": "Edição e documentário",
+  "linha": "One day in New York in time-lapse: rivers of light, a grid on the sixteenths, 1899 beside today.",
+  "usos": [
+   "City films",
+   "Music montages",
+   "Openers"
+  ],
+  "num": "04",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "colored-pencil",
+  "nome": "Colored-Pencil Science Illustration",
+  "categoria": "Pintura e ilustração",
+  "linha": "Do trees feed each other? A pencil drawing sinks below the grass, follows one grain of sugar along a fungal thread to the next tree, and pulls back over a whole wood joined underground.",
+  "usos": [
+   "Natural-science cutaways",
+   "Picture-book explainers",
+   "Hidden structures and processes"
+  ],
+  "num": "13",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "countdown",
+  "nome": "Live Countdown Split-screen",
+  "categoria": "Edição e documentário",
+  "linha": "The last minute of the Artemis II launch, uncut: one cell opens to nine, and they merge into one at ignition.",
+  "usos": [
+   "Launches",
+   "Countdowns",
+   "Live events"
+  ],
+  "num": "03",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "crayon-book",
+  "nome": "Crayon Picture Book",
+  "categoria": "Pintura e ilustração",
+  "linha": "The moon can't sleep, so a little girl climbs onto the roof to sing it a lullaby.",
+  "usos": [
+   "Picture books",
+   "Bedtime stories",
+   "Kids' learning"
+  ],
+  "num": "09",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "crayon-world",
+  "nome": "Crayon World 3D",
+  "categoria": "3D e miniatura",
+  "linha": "A first-person flight over a crayon village to one flower in an old man's garden; then his eyes, and what he says.",
+  "usos": [
+   "Short stories",
+   "Tributes",
+   "Journeys"
+  ],
+  "num": "85",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "dark-documentary",
+  "nome": "Radar Sweep Documentary",
+  "categoria": "Instrumentos e provas",
+  "linha": "A storm at Parkes, 21 July 1969: a 64-metre dish tipped to its limit holds on and catches the moonwalk for the world.",
+  "usos": [
+   "History of science and engineering",
+   "Archaeology, sites and reconstructions",
+   "Astronomy, deep space and survey"
+  ],
+  "num": "92",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "dark-keynote",
+  "nome": "Dark Tech Keynote",
+  "categoria": "Telas e interfaces",
+  "linha": "Launch film for Tidy, a fictional app: one buried cursor snaps hundreds of windows back into place.",
+  "usos": [
+   "Product launches",
+   "SaaS",
+   "Keynotes"
+  ],
+  "num": "67",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "data-physical",
+  "nome": "Data Physicalization",
+  "categoria": "Dados e mapas",
+  "linha": "Twelve years of wind and solar stacked as real plates, spiralling round a walnut dial until solar overtakes.",
+  "usos": [
+   "Annual reports",
+   "Investor decks",
+   "Energy data"
+  ],
+  "num": "96",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "dataviz",
+  "nome": "Data Storytelling",
+  "categoria": "Dados e mapas",
+  "linha": "A hundred years of summer temperatures, where the chart itself tells the story.",
+  "usos": [
+   "Data journalism",
+   "Reports",
+   "Climate & science"
+  ],
+  "num": "94",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "desktop-flythrough",
+  "nome": "Tabletop App Flythrough",
+  "categoria": "Telas e interfaces",
+  "linha": "A cat photo hops across app cards on a sunlit desk, from one phone to a friend's.",
+  "usos": [
+   "App explainers",
+   "Workflows",
+   "Products"
+  ],
+  "num": "70",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "double-exposure",
+  "nome": "Double Exposure",
+  "categoria": "Película e fita",
+  "linha": "From the mountains to the sea as night falls: a stag, a wolf, an eagle, a salmon and a whale, each carrying its own place inside its silhouette, until the whale's harbour lands on the real shore.",
+  "usos": [
+   "Brand and city films",
+   "Documentary and series openings",
+   "Music video intros"
+  ],
+  "num": "66",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "engraving",
+  "nome": "Copperplate Engraving",
+  "categoria": "Impressão e gravura",
+  "linha": "A natural-history plate engraves itself: the burin cuts the copper, the bee builds up line by line, and a watercolour wash brings it to life.",
+  "usos": [
+   "Museum labels",
+   "Science explainers",
+   "Brand heritage"
+  ],
+  "num": "31",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "firefly-pointillism",
+  "nome": "Firefly Pointillism",
+  "categoria": "Luz e linhas",
+  "linha": "A firefly's blink is a question: a girl gets her answer as a deer, loses every light in a storm, and asks the whole dark with the last one.",
+  "usos": [
+   "Picture-book stories",
+   "Many becoming one",
+   "Night and nature lyric"
+  ],
+  "num": "74",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "flat-space-explainer",
+  "nome": "Scale Zoom Explainer",
+  "categoria": "Gráfico e tipografia",
+  "linha": "A little probe whose eye is a zoom lens fires a dotted sight line at each next stop and takes us from the Milky Way down to a virus.",
+  "usos": [
+   "Science explainers",
+   "Scale and size",
+   "Classroom"
+  ],
+  "num": "41",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "flow-field",
+  "nome": "Flow-field Wind Lines",
+  "categoria": "Luz e linhas",
+  "linha": "Thousands of ink wind lines, computed from the best track, draw Super Typhoon Yagi: the eye opening over the South China Sea, the landfall on Hainan, the spiral coming apart in Vietnam, and a whole week folded into one last line.",
+  "usos": [
+   "Storms, monsoons and other weather",
+   "Ocean currents and river floods",
+   "Any flow measured against a threshold"
+  ],
+  "num": "75",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "game-show",
+  "nome": "Rhythm Game Show",
+  "categoria": "Jogos",
+  "linha": "The history of AI as a rhythm game: models take the stage on the beat, and a report card closes the show.",
+  "usos": [
+   "Tech timelines",
+   "Year in review",
+   "Variety shows"
+  ],
+  "num": "61",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "gilded-illumination",
+  "nome": "Gilded Illumination",
+  "categoria": "Artesanato tradicional",
+  "linha": "In a painted world where only gold shines, the sun goes out; a girl carries the last lamp up the mountain and gives it its light back.",
+  "usos": [
+   "Fables and picture-book stories",
+   "Holiday and festival shorts",
+   "Brand and origin stories"
+  ],
+  "num": "27",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "glass-product",
+  "nome": "Glass Product Render",
+  "categoria": "3D e miniatura",
+  "linha": "Unboxing and close-ups of Aura, fictional glass earbuds, in strip-light sweeps and caustics.",
+  "usos": [
+   "Product launches",
+   "Consumer tech",
+   "Beauty"
+  ],
+  "num": "82",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "halftone-dossier",
+  "nome": "Halftone Dossier",
+  "categoria": "Impressão e gravura",
+  "linha": "A chubby orange cat stands trial for testing gravity and 4 a.m. parkour, and walks free.",
+  "usos": [
+   "Humour",
+   "Pet content",
+   "Social shorts"
+  ],
+  "num": "29",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "hardcore-info",
+  "nome": "Line-Art Cutaway",
+  "categoria": "Diagramas de linha",
+  "linha": "A phone loses signal when held by the corner; taken apart, its metal frame turns out to be the antenna, cut into pieces your hand can bridge.",
+  "usos": [
+   "Hardware explainers",
+   "Product engineering",
+   "Science education"
+  ],
+  "num": "47",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "hd-2d",
+  "nome": "2.5D Pixel Art",
+  "categoria": "Jogos",
+  "linha": "The lighthouse goes dark; a girl carries the last flame through a night forest and up the storm cliffs.",
+  "usos": [
+   "Game trailers",
+   "Fantasy",
+   "Story films"
+  ],
+  "num": "59",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "hologram-hud",
+  "nome": "Sci-fi Hologram HUD",
+  "categoria": "Telas e interfaces",
+  "linha": "An e-bike is scanned into a hologram; target boxes lock onto the battery, motor and brakes.",
+  "usos": [
+   "Spec walkthroughs",
+   "Launch videos",
+   "Trade shows"
+  ],
+  "num": "69",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "impasto",
+  "nome": "Impasto Oil Painting",
+  "categoria": "Pintura e ilustração",
+  "linha": "In a grey, rainy square one red umbrella opens, and a waltz paints the whole plaza in colour.",
+  "usos": [
+   "Music videos",
+   "Art & culture",
+   "Emotional ads"
+  ],
+  "num": "11",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "ink-wash",
+  "nome": "Chinese Ink Wash",
+  "categoria": "Artesanato tradicional",
+  "linha": "A swordsman crosses the river on the water and splits the current with a single stroke.",
+  "usos": [
+   "Wuxia",
+   "Cultural brands",
+   "Poetry"
+  ],
+  "num": "21",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "instruction-manual",
+  "nome": "Instruction Manual Art",
+  "categoria": "Diagramas de linha",
+  "linha": "Two first-timers build a crib from a flat-pack manual, ten steps on one 45° page; step ten was never in the manual.",
+  "usos": [
+   "Assembly and set-up guides",
+   "Safety instructions",
+   "Product onboarding"
+  ],
+  "num": "49",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "ipad-sketch",
+  "nome": "Tablet Sketch Explainer",
+  "categoria": "Esboço e quadro",
+  "linha": "The coffee in your cup turns into a red cherry, then walks back to the cup: ripening, drying, roasting and grinding, one colour change at a time on a single pencil page.",
+  "usos": [
+   "Food & drink explainers",
+   "Craft and how-to",
+   "Lifestyle science"
+  ],
+  "num": "19",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "iso-infographic",
+  "nome": "Isometric Infographic",
+  "categoria": "Diagramas de linha",
+  "linha": "A coffee's journey from the plantation to your hands, across one isometric world.",
+  "usos": [
+   "Process explainers",
+   "Supply chains",
+   "Annual reports"
+  ],
+  "num": "45",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "isometric-picture-book",
+  "nome": "Isometric People Scene",
+  "categoria": "3D e miniatura",
+  "linha": "Travellers board an isometric plane, and the order shows why one way is nearly twice as fast.",
+  "usos": [
+   "Everyday rules",
+   "Queues",
+   "Comparisons"
+  ],
+  "num": "84",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "kino-montage",
+  "nome": "Constructivist Montage",
+  "categoria": "Edição e documentário",
+  "linha": "The Empire State's 1931 brochure credits its builders; the site film and Hine's photos answer: 2,500 a day.",
+  "usos": [
+   "Industry histories",
+   "Milestones",
+   "Collective effort"
+  ],
+  "num": "06",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "lidar-survey",
+  "nome": "LiDAR Survey",
+  "categoria": "Instrumentos e provas",
+  "linha": "A laser survey strips the canopy off a Connecticut forest and finds 3.4 km of old farm walls.",
+  "usos": [
+   "Heritage",
+   "Environment",
+   "Site surveys"
+  ],
+  "num": "88",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "living-screencast",
+  "nome": "Mascot Screencast",
+  "categoria": "Telas e interfaces",
+  "linha": "Clawd hops out of the terminal into the Claude app and acts out plan mode and self-checks in one take.",
+  "usos": [
+   "Product tutorials",
+   "Feature launches",
+   "Onboarding"
+  ],
+  "num": "68",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "lowpoly-island",
+  "nome": "Low-poly Isometric Island",
+  "categoria": "3D e miniatura",
+  "linha": "An island and its village grow tile by tile from an empty sea, each tile a note, into a starry night.",
+  "usos": [
+   "Game trailers",
+   "World building",
+   "Calm content"
+  ],
+  "num": "81",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "map-explainer",
+  "nome": "3D Map Explainer",
+  "categoria": "Dados e mapas",
+  "linha": "From the globe down into the strait a fifth of the world's oil squeezes through: two lanes, a cut through the sea floor, and pipelines that can carry only a fraction of it around.",
+  "usos": [
+   "News and geopolitics",
+   "Energy, trade and shipping",
+   "Rivers, borders and terrain"
+  ],
+  "num": "98",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "marker-paper",
+  "nome": "Marker on Paper",
+  "categoria": "Esboço e quadro",
+  "linha": "A felt-tip marker works out how far the horizon is from a beach, then shows that climbing a hundred times higher only lets you see ten times farther.",
+  "usos": [
+   "Worked problems",
+   "Science explainers",
+   "Lessons"
+  ],
+  "num": "20",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "memphis-diorama",
+  "nome": "Memphis Diorama",
+  "categoria": "3D e miniatura",
+  "linha": "One river bend, four seasons, one take; each turns when the big tree squats and springs back.",
+  "usos": [
+   "Web heroes",
+   "Ambient loops",
+   "Seasons"
+  ],
+  "num": "83",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "microgame",
+  "nome": "Microgame Frenzy",
+  "categoria": "Jogos",
+  "linha": "A clumsy cadet survives a five-second boot camp, faster and faster, until the boss: landing home.",
+  "usos": [
+   "Game trailers",
+   "Onboarding",
+   "Social shorts"
+  ],
+  "num": "60",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "microscope",
+  "nome": "Under the Microscope",
+  "categoria": "Instrumentos e provas",
+  "linha": "One continuous move from a liver slide to a single nucleus; two circles, counted pixel by pixel, differ 2.4 times in blue.",
+  "usos": [
+   "Biomedicine",
+   "Materials science",
+   "Skincare science"
+  ],
+  "num": "89",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "midcentury-toon",
+  "nome": "Mid-century Cartoon",
+  "categoria": "Desenho animado",
+  "linha": "A robot vacuum set up in three steps, told like a 1950s classroom film.",
+  "usos": [
+   "Set-up guides",
+   "Help centres",
+   "How-to"
+  ],
+  "num": "55",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "neon-tubes",
+  "nome": "Neon Tubes",
+  "categoria": "Luz e linhas",
+  "linha": "A neon cat goes out for the goldfish on the sign at the end of the street, cracks its bowl, and runs the fading fish home through the rain to the goblet on its own sign.",
+  "usos": [
+   "Shop openings and mascot stories",
+   "Nightlife and city-pop music videos",
+   "City and festival night idents"
+  ],
+  "num": "77",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "news-package",
+  "nome": "Broadcast News Package",
+  "categoria": "Edição e documentário",
+  "linha": "Four AI stories from one week in a full on-air package: rundown, headline strap, price board, spec card.",
+  "usos": [
+   "News round-ups",
+   "Bulletins",
+   "Market updates"
+  ],
+  "num": "08",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "newsreel",
+  "nome": "1920s Newsreel",
+  "categoria": "Edição e documentário",
+  "linha": "1926: the papers say the Charleston will ruin America's knees; at Ford's own picnic the kids dance it anyway.",
+  "usos": [
+   "History stories",
+   "Fads & eras",
+   "Anniversaries"
+  ],
+  "num": "02",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "one-bit-dither",
+  "nome": "1-bit Dither",
+  "categoria": "Telas e interfaces",
+  "linha": "February 1966: the first close-up of the Moon arrives at an English radio telescope as a newspaper fax, printed one line at a time in two inks, a day early and stretched too tall.",
+  "usos": [
+   "History told through a chain of media",
+   "Printing, scanning and signals",
+   "Night scenes and space"
+  ],
+  "num": "72",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "one-line",
+  "nome": "One-line Drawing",
+  "categoria": "Esboço e quadro",
+  "linha": "One unbroken line draws a whole life, then the pen passes to a child.",
+  "usos": [
+   "Brand stories",
+   "Life milestones",
+   "Minimal ads"
+  ],
+  "num": "14",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "oscilloscope-math",
+  "nome": "Oscilloscope Math",
+  "categoria": "Luz e linhas",
+  "linha": "How do you roll a square out of circles? Spinning circles stack into a square wave, until a dive into one corner finds the 9% spike that never goes away.",
+  "usos": [
+   "Maths and physics lessons",
+   "Signals and electronics",
+   "Science explainers"
+  ],
+  "num": "76",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "paper-lantern",
+  "nome": "Paper-cut Lightbox",
+  "categoria": "Artesanato tradicional",
+  "linha": "An old night train makes its last run, from a snowy mountain halt through a long tunnel to the sea, its lit windows going out one by one at the end of the line.",
+  "usos": [
+   "Journeys and travel",
+   "Farewells and anniversaries",
+   "Places and their stories"
+  ],
+  "num": "25",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "paper-popup",
+  "nome": "Paper Pop-up Book",
+  "categoria": "3D e miniatura",
+  "linha": "A pop-up book opens on a desk; a sprite named Pip adventures through paper worlds and jumps out into ours.",
+  "usos": [
+   "Children's books",
+   "Game trailers",
+   "Story films"
+  ],
+  "num": "79",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "papercut-red",
+  "nome": "Red Paper-cut",
+  "categoria": "Artesanato tradicional",
+  "linha": "On New Year's Eve the beast Nian comes to town, and one girl's giant paper-cut lights up the village to scare it off.",
+  "usos": [
+   "Lunar New Year",
+   "Festive greetings",
+   "Folk tales"
+  ],
+  "num": "24",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "pen-plotter",
+  "nome": "Pen Plotter",
+  "categoria": "Diagramas de linha",
+  "linha": "At night under a desk lamp, a pen plotter draws Mount Qomolangma from real elevation data with four pens, and writes its height last.",
+  "usos": [
+   "Maps and terrain",
+   "Measurements and records",
+   "Generative and data drawings"
+  ],
+  "num": "50",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "pictogram-motion",
+  "nome": "Pictogram Motion",
+  "categoria": "Gráfico e tipografia",
+  "linha": "A yellow umbrella left on a bus waits out a sunny day on the lost-property shelf, then opens with 312 others when the storm comes back: objects, vehicles, weather and signs as beat-locked geometric pictograms.",
+  "usos": [
+   "Public services and city stories",
+   "Brand and event identity films",
+   "Explainers told through signs and objects"
+  ],
+  "num": "39",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "pip-simulation",
+  "nome": "Blob Simulation",
+  "categoria": "Dados e mapas",
+  "linha": "160 flocked Pips race for beans: the fast ones eat first and run dry first, and after 20 generations the board turns blue.",
+  "usos": [
+   "Evolution and natural selection",
+   "Game theory and agent-based models",
+   "Epidemics, queues and markets"
+  ],
+  "num": "99",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "pixel-rpg",
+  "nome": "16-bit Pixel RPG",
+  "categoria": "Jogos",
+  "linha": "At the final boss door a hero saves the game, and the save screen replays the whole journey.",
+  "usos": [
+   "Game trailers",
+   "Recaps",
+   "Nostalgia"
+  ],
+  "num": "58",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "pop-art",
+  "nome": "Pop Art",
+  "categoria": "Impressão e gravura",
+  "linha": "Almost every banana in the shops is one plant, copied: a wall of identical prints, an old banana eaten black by dots, and a wave of colour that turns into many bananas.",
+  "usos": [
+   "Everyday-object explainers",
+   "Brand and product posters",
+   "Small data stories"
+  ],
+  "num": "34",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "precise-mechanism",
+  "nome": "Color-Coded Mechanism",
+  "categoria": "Diagramas de linha",
+  "linha": "A watch with no battery is cut open: its three systems are dyed one by one, the train races when the escapement is pulled out, and one slowed tick lets it all out again.",
+  "usos": [
+   "How machines work",
+   "Product and engineering explainers",
+   "Science teaching"
+  ],
+  "num": "48",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "printed-long-take",
+  "nome": "Scratchboard Long Take",
+  "categoria": "Impressão e gravura",
+  "linha": "Red-crowned cranes in a Hokkaido valley, one scratchboard take, counted back from 33 to 1,927.",
+  "usos": [
+   "Journeys",
+   "Wildlife",
+   "Landscapes"
+  ],
+  "num": "33",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "risograph",
+  "nome": "Risograph Print",
+  "categoria": "Impressão e gravura",
+  "linha": "A Sunday-morning bike ride through the city — bakery, park, riverside — each stop adding an ink until three misregistered plates overprint.",
+  "usos": [
+   "Indie brands",
+   "Zines",
+   "Lifestyle"
+  ],
+  "num": "28",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "rubber-hose",
+  "nome": "1930s Rubber Hose Cartoon",
+  "categoria": "Desenho animado",
+  "linha": "A coffee cup chases a runaway sugar cube around the kitchen, 1930s-cartoon style.",
+  "usos": [
+   "Food & drink",
+   "Retro ads",
+   "Kids"
+  ],
+  "num": "52",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "satellite-briefing",
+  "nome": "Satellite Briefing",
+  "categoria": "Instrumentos e provas",
+  "linha": "A satellite follows the map to the Aral Sea and finds a desert; only the part someone dammed came back.",
+  "usos": [
+   "Climate",
+   "News explainers",
+   "Geography"
+  ],
+  "num": "86",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "scifi-toon",
+  "nome": "Sci-Fi Sitcom Toon",
+  "categoria": "Desenho animado",
+  "linha": "A jaded genius opens a portal just to buy coffee and tumbles through ever-stranger universes.",
+  "usos": [
+   "Comedy",
+   "Tech brands",
+   "Social shorts"
+  ],
+  "num": "54",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "scratch-film",
+  "nome": "Scratch Film",
+  "categoria": "Película e fita",
+  "linha": "A finger-long lanternfish climbs half a kilometre in the dark, hides its shadow with its own lights, and turns out to be one of countless animals rising every night.",
+  "usos": [
+   "Things that happen in the dark",
+   "One mark to a whole system",
+   "Small adventures told in light and shadow"
+  ],
+  "num": "65",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "security-xray",
+  "nome": "Security X-ray",
+  "categoria": "Instrumentos e provas",
+  "linha": "One night at an airport screening console: a power bank, a bottle of water, and six live crabs that move in the CT.",
+  "usos": [
+   "Airport and customs screening",
+   "Parcel and cargo inspection",
+   "Product internals"
+  ],
+  "num": "91",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "shadow-puppet",
+  "nome": "Shadow Puppetry",
+  "categoria": "Artesanato tradicional",
+  "linha": "Ten suns scorch the earth until the archer Hou Yi draws his bow, told with leather puppets on a lit screen.",
+  "usos": [
+   "Myths & folklore",
+   "Heritage",
+   "Festivals"
+  ],
+  "num": "22",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "silent-film",
+  "nome": "1920s Silent Film",
+  "categoria": "Película e fita",
+  "linha": "A baker's boy chases a runaway loaf downhill, then breaks it in half for a hungry girl.",
+  "usos": [
+   "Comedy",
+   "Retro brands",
+   "Silent storytelling"
+  ],
+  "num": "63",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "silhouette-rhythm",
+  "nome": "Silhouette Rhythm",
+  "categoria": "Gráfico e tipografia",
+  "linha": "A flock of flamingos moves on every beat, and one young bird is always half a beat late; the ripples the others left on the water teach it the beat.",
+  "usos": [
+   "Music videos",
+   "Sports and team films",
+   "Nature and festival openers"
+  ],
+  "num": "43",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "silkscreen-poster",
+  "nome": "Silkscreen Travel Poster",
+  "categoria": "Impressão e gravura",
+  "linha": "A traveller crosses the world one full-bleed screen print at a time, a ticket stub counting the distance from home, until the far side turns into the way back.",
+  "usos": [
+   "Destination guides",
+   "Tourism",
+   "Event posters"
+  ],
+  "num": "32",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "sketchnote",
+  "nome": "Sketchnote",
+  "categoria": "Esboço e quadro",
+  "linha": "One bee makes 1/12 of a teaspoon of honey in her life; the pen follows one yellow drop from flower to jar until the whole page is a poster.",
+  "usos": [
+   "Lecture notes",
+   "Science explainers",
+   "One-page summaries"
+  ],
+  "num": "17",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "spreadsheet",
+  "nome": "Spreadsheet Film",
+  "categoria": "Telas e interfaces",
+  "linha": "The total says treatment B; unhide the stone-size columns and A wins every group. Simpson's paradox told in one sheet, 1 cell = 1 patient.",
+  "usos": [
+   "Data literacy",
+   "Finance & costs",
+   "Analytics explainers"
+  ],
+  "num": "71",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "spy-titles",
+  "nome": "60s Spy Title Sequence",
+  "categoria": "Gráfico e tipografia",
+  "linha": "Opening titles for an imaginary 1964 spy film: a chase for a stolen key until the shapes lock into the title.",
+  "usos": [
+   "Title sequences",
+   "Event openers",
+   "Trailers"
+  ],
+  "num": "37",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "stained-glass",
+  "nome": "Stained Glass",
+  "categoria": "Artesanato tradicional",
+  "linha": "Sunlight crosses a cathedral window from dawn to dusk, waking each pane of a knight-and-dragon tale.",
+  "usos": [
+   "Legends",
+   "Heritage",
+   "Holiday stories"
+  ],
+  "num": "26",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "stick-explainer",
+  "nome": "Stick-figure Explainer",
+  "categoria": "Esboço e quadro",
+  "linha": "A chain of hands from you to a stranger: tested with letters in 1967, explained by rings that outgrow the Earth, closed around the globe.",
+  "usos": [
+   "Science explainers",
+   "Networks & social ideas",
+   "Data comparisons"
+  ],
+  "num": "18",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "swiss-motion",
+  "nome": "Swiss Motion Graphics",
+  "categoria": "Gráfico e tipografia",
+  "linha": "A concert poster lays itself out by five Swiss design rules; the fifth is to break just one.",
+  "usos": [
+   "Brand identity",
+   "Events",
+   "Design education"
+  ],
+  "num": "36",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "teardown",
+  "nome": "Exploded Teardown",
+  "categoria": "Diagramas de linha",
+  "linha": "Half an open-source keyboard comes apart in one orbit, down to the chip, then closes with its real dimensions.",
+  "usos": [
+   "Hardware launches",
+   "Product pages",
+   "Spec explainers"
+  ],
+  "num": "46",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "telestrator",
+  "nome": "Sports Telestrator",
+  "categoria": "Edição e documentário",
+  "linha": "Down 3–0 at half-time, Fenerbahçe scored three in 12 minutes: freeze, draw, split screen, shot map.",
+  "usos": [
+   "Sports analysis",
+   "Match recaps",
+   "Coaching"
+  ],
+  "num": "07",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "thermal-camera",
+  "nome": "Thermal Camera",
+  "categoria": "Instrumentos e provas",
+  "linha": "A thermal camera circles an old apartment block on a snowy night: a leaking window, pipes inside the walls, a cat asleep on a warm bonnet, and the same block a year after its retrofit.",
+  "usos": [
+   "Building and energy inspection",
+   "Wildlife at night",
+   "Machines and electrics"
+  ],
+  "num": "93",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "tilt-shift",
+  "nome": "Tilt-Shift Miniature",
+  "categoria": "3D e miniatura",
+  "linha": "Morning rush hour in a town that looks like a model: traffic, trains and tiny people.",
+  "usos": [
+   "City promos",
+   "Real estate",
+   "Transport"
+  ],
+  "num": "80",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "transit-map",
+  "nome": "Transit Map",
+  "categoria": "Dados e mapas",
+  "linha": "A printed metro map grows from one 6 km line in 1993 to 21 lines and 906 km.",
+  "usos": [
+   "Transport",
+   "Growth over time",
+   "Networks"
+  ],
+  "num": "97",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "ukiyoe",
+  "nome": "Ukiyo-e",
+  "categoria": "Artesanato tradicional",
+  "linha": "A traveller walks toward a distant mountain; every shot is a woodblock print, a great wave at the climax, the mountain and the whole scroll at the end.",
+  "usos": [
+   "Travel",
+   "Japanese culture",
+   "Poetry"
+  ],
+  "num": "23",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "urban-sketch",
+  "nome": "Urban Sketch · Pen & Wash",
+  "categoria": "Pintura e ilustração",
+  "linha": "A park that is only a pen sketch; wherever the wind carries her straw hat, colour follows.",
+  "usos": [
+   "City & travel",
+   "Architecture",
+   "Lifestyle brands"
+  ],
+  "num": "12",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "vintage-collage",
+  "nome": "Vintage Engraving Collage",
+  "categoria": "Impressão e gravura",
+  "linha": "A 1918 airmail sheet printed with its plane upside down: bought for $24, cut up and scattered, and number 66 is still missing.",
+  "usos": [
+   "The history of an object",
+   "Magazine-style explainers on ideas and society",
+   "Archive and collecting stories"
+  ],
+  "num": "35",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "visual-investigation",
+  "nome": "Visual Investigation",
+  "categoria": "Edição e documentário",
+  "linha": "Newsreel, photos, testimony and the 1937 inquiry on one clock: five sources point to the same spot.",
+  "usos": [
+   "Reconstructions",
+   "Fact-checks",
+   "Incident reports"
+  ],
+  "num": "05",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "watercolor",
+  "nome": "Watercolor Brush",
+  "categoria": "Pintura e ilustração",
+  "linha": "Follow the rain from Australia's red desert heart to its green coast in one unbroken painted walk.",
+  "usos": [
+   "Nature documentary",
+   "Travel",
+   "Science explainers"
+  ],
+  "num": "10",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "white-model",
+  "nome": "Projection-Mapped Model",
+  "categoria": "Dados e mapas",
+  "linha": "A projector paints Rotterdam's white model layer by layer, from the 1940 gap to today's towers.",
+  "usos": [
+   "Urban planning",
+   "Exhibitions",
+   "City data"
+  ],
+  "num": "95",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "whiteboard",
+  "nome": "Whiteboard Explainer",
+  "categoria": "Esboço e quadro",
+  "linha": "How your phone knows where you are: GPS, atomic clocks, and the 38 microseconds relativity adds every day.",
+  "usos": [
+   "Explainers",
+   "Online courses",
+   "Science"
+  ],
+  "num": "15",
+  "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "woodcut",
+  "nome": "Woodcut Print",
+  "categoria": "Impressão e gravura",
+  "linha": "A village spends a whole winter casting one bell; the first time it rings, the snow stops.",
+  "usos": [
+   "Folk tales",
+   "Craft brands",
+   "Book trailers"
+  ],
+  "num": "30",
+  "fonte": "lemo-opuscar"
+ }
+]

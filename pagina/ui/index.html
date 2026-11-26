@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estúdio · meu-bot-video</title>
+<link rel="icon" href="icone.svg"><link rel="stylesheet" href="estilo.css">
+</head><body>
+<aside class="lado">
+  <div class="marca"><img src="icone.svg" alt=""><div><b>meu-bot-video</b><small>Estúdio de vídeo</small></div></div>
+  <ol class="etapas" id="etapas"></ol>
+  <div id="montagens" class="montagens"></div>
+  <div class="lado-sec"><h4>Projetos</h4><ul id="projetos" class="projetos"></ul></div>
+  <button class="link" id="ver-gostos">O que eu considero bom</button>
+</aside>
+<main>
+  <section id="tela-estilo">
+    <header><h1>Escolha o estilo do vídeo</h1><p class="sub">Para não ficar repetitivo, cada vídeo num estilo. ⚡ pronto (~2 min) · 🛠 o agente monta uma vez (~30 min) e depois fica pronto.</p></header>
+    <div class="modos" id="modos"><button data-modo="escolha">Escolha</button><button data-modo="aleatorio">Aleatório</button></div>
+    <div id="modo-escolha">
+      <form id="form-sugerir" class="pedido"><input id="frase-estilo" maxlength="300" placeholder="Sobre o que é o vídeo? (opcional, ajuda a sugerir)"><button class="primario" id="sugerir">Sugerir 3 estilos</button></form>
+      <div id="sugestoes" class="conversa"></div>
+      <div class="filtros"><input id="busca" placeholder="Buscar estilo"><select id="categoria"><option value="">Todas as categorias</option></select><label><input type="checkbox" id="filtro-prontos"> só prontos</label></div>
+      <div id="grade" class="estilos"></div>
+    </div>
+    <div id="modo-aleatorio" hidden>
+      <label class="so-prontos"><input type="checkbox" id="so-prontos"> Só estilos prontos (rápido)</label>
+      <div id="sorteado"></div>
+      <div class="acoes"><button id="sortear">Sortear de novo</button><button class="primario" id="usar-sorteado">Usar este</button></div>
+    </div>
+  </section>
+  <section id="tela-estrutura" hidden>
+    <header><button class="link" id="estrutura-voltar">← Trocar o estilo</button><div id="chip-estilo2"></div><h1>Como contar a história?</h1>
+      <p class="sub">Escolha a estrutura. As 3 histórias que o agente propõe vão seguir as batidas dela.</p></header>
+    <div class="acoes"><button id="sortear-estrutura">🎲 Sortear uma estrutura</button><button id="agente-escolhe">✨ Deixe o agente escolher</button></div>
+    <div id="grade-estruturas" class="estruturas"></div>
+  </section>
+  <section id="tela-ideia" hidden>
+    <header><button class="link" id="trocar-estilo">← Trocar o estilo</button><div id="chip-estilo"></div><h1>Sobre o que é o vídeo?</h1><p class="sub">Escreva numa frase. O agente propõe 3 histórias a partir dos seus gostos, e você escolhe.</p></header>
+    <form id="form-ideia" class="pedido">
+      <textarea id="frase" rows="2" maxlength="600" placeholder="Ex.: mostrar a dor de um dentista que ainda responde paciente no WhatsApp à meia-noite"></textarea>
+      <button class="primario" id="pedir">Pedir histórias</button>
+    </form>
+    <div id="conversa" class="conversa"></div>
+  </section>
+  <section id="tela-projeto" hidden>
+    <header><button class="link" id="nova">← Novo vídeo</button><h1 id="p-titulo"></h1><p class="sub" id="p-sub"></p></header>
+    <div id="p-corpo" class="conversa"></div>
+  </section>
+  <section id="tela-gostos" hidden>
+    <header><h1>O que eu considero bom</h1><p class="sub">Memória de gostos. O agente lê isto antes de propor qualquer história. <span id="n-aval"></span></p></header>
+    <textarea id="gostos" class="gostos" spellcheck="false"></textarea>
+    <div class="acoes"><button class="primario" id="salvar-gostos">Salvar</button><button id="resumir">Pedir ao agente para resumir as avaliações</button><button class="link" id="voltar">Voltar</button></div>
+    <div id="proposta" hidden class="cartao aguardando">
+      <span class="selo">Aguardando você</span><p>O agente propôs esta nova versão da memória de gostos. Salvo?</p>
+      <pre id="proposta-texto"></pre>
+      <div class="acoes"><button class="primario" id="aceitar">Confirmar</button><button id="recusar">Recusar</button></div>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body></html>

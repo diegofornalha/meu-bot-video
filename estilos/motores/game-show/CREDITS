@@ -1,0 +1,33 @@
+Motor "Rhythm Game Show" (game-show) do meu-bot-video · terceiros e licenças
+
+## Técnica adaptada (MIT)
+A gramática e a técnica deste motor foram aprendidas na demo Rhythm Game Show da biblioteca Lemo-Opuscar
+(lemo-opuscar/styles/game-show/demo/: construção do personagem feijão e poses, salto por batida, squash amortecido,
+estouro, palavra de julgamento, adesivo de canto, cartão de rodada, letreiro letra a letra, grade de tempo única
+para imagem e som). O código aqui foi reescrito em Canvas 2D para o formato vertical.
+  Copyright (c) 2026 SecondFirst Pty Ltd, trading as LemoLab — https://github.com/lemomo-ai/lemo-opuscar
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation
+  files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy,
+  modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software
+  is furnished to do so, subject to the following conditions:
+  The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+  OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+  LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+  CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+A história, as rodadas, o dono, a cliente, os agentes, os cenários, os planos e os tempos são deste motor;
+nada da história, dos personagens, dos planos ou dos tempos da demo foi copiado. Sem a assinatura da demo.
+
+## Fonte (SIL Open Font License 1.1; texto da licença em fonts/OFL-Fredoka.txt)
+- Fredoka 500/600/700 — The Fredoka Project Authors (subconjunto latino, woff2, via @fontsource/fredoka).
+
+## Som
+- Música: biblioteca huashu-motion (~/.cache/huashu-motion/music/tracks, licença livre da biblioteca), escolhida pelo roteiro;
+  levada a 120 BPM com atempo quando a faixa está entre ~107 e ~133 BPM, com a fase da batida alinhada à grade.
+- Efeitos (pops, quedas com boing, carimbos, campainha de erro, metais, pancadas, teclas, sinos, palmas): sintetizados em numpy
+  em mix.py a partir de grade.json. Sem amostras, sem voz.
+
+## Imagens
+- Nenhuma. Personagens, cenários, ícones e cartões são desenhados por código (Canvas 2D). Sem logotipos de WhatsApp, Apple ou xAI.

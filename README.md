@@ -1,0 +1,44 @@
+# meu-bot-video
+
+Produto de módulos do [meu-bot](https://github.com/diegofornalha/meu-bot) para **vídeos cartoon 3D de divulgação**.
+O app que o abre é o derivado **meu-bot-video-staging** (repositório `meu-bot-video-app`, só ficha e ícone).
+
+O jeito é o do meu-bot: **você escreve uma frase, o agente faz o trabalho**, e nada segue sem o seu OK. Cada avaliação
+sua vai para a memória de gostos, que o agente lê antes de propor qualquer coisa: o vídeo melhora com o tempo.
+
+## Abrir agora (neste Mac)
+Duplo clique em `abrir-estudio.command` (sobe a página em 127.0.0.1:8865 e abre como app).
+
+## O que tem aqui
+```
+modulos.json          ficha do módulo video-cartoon (contrato do meu-bot: pagina em 127.0.0.1:8865)
+modulo/               instalar.sh / desinstalar.sh / testar.sh
+pagina/server.mjs     o Estúdio (Node sem dependências); chama o Claude Code deste Mac em modo não interativo
+pagina/ui/            a interface (tokens de cor do app meu-bot, claro e escuro)
+gostos/GOSTOS.md      o que você considera bom (editável no app); avaliacoes.jsonl = cada 👍/👎 com comentário
+estilos/              catálogo, contrato e motores (estilos/motores/cartoon-3d = o motor nascido da v12)
+projetos/<data-titulo>/   um projeto por vídeo (projeto.json, depois roteiro, render…)
+docs/produto.md       fatos do produto (de agentesgrok.com): o agente não inventa nada além disto
+docs/repos.md         qual repositório usar em cada etapa, avaliado ao longo do tempo
+```
+
+## Pipeline
+0. **Estilo** — modo *Escolha* (o agente sugere 3 a partir dos gostos, sem repetir os 3 últimos; grade com os 97 estilos) ou modo
+   *Aleatório* (sorteio, com opção "só prontos"). Estilo ainda não montado: o agente monta o motor vertical dele **uma vez**
+   (`estilos/motores/<slug>/`, contrato em `estilos/CONTRATO.md`, ~30 min, em segundo plano) e o servidor confere (quadros, som,
+   render de teste no `qa_motion.py`) antes de marcar pronto. Daí em diante esse estilo gera vídeo em ~2 min.
+1. **Ideia e história** — 3 histórias a partir da frase, do estilo e dos gostos; você avalia e escolhe.
+2. **Roteiro** — a história vira o `roteiro.json` do motor do estilo; você revisa e aprova.
+3. **Render** · 4. **Verificação** (`qa_motion.py` do kit ricksclips-style) · 5. **Entrega** (vídeo no app + cópia em `entregas/`).
+
+Catálogo: `node estilos/catalogo.mjs` (refaz `estilos/catalogo.json` a partir do lemo-opuscar).
+
+## Blender (MCP)
+O Estúdio usa o **MCP for Blender** para o agente montar cenários 3D no Blender:
+- add-on `blender_mcp.py` ligado no Blender 4.5 (sobe sozinho em `127.0.0.1:9876` quando o Blender abre);
+- servidor MCP registrado no Claude Code só para esta pasta:
+  `claude mcp add -s local blender -- ~/.local/bin/uv run --directory ~/Desktop/video-mkt-meu-bot/mcp-for-blender mcp-for-blender`;
+- nas chamadas do agente que mexem no Blender: `--allowedTools "mcp__blender__*"`.
+Teste: com o Blender aberto, `claude -p` nesta pasta lê a cena (testado em 25/11/2026).
+
+O render ainda depende do `lemo-opuscar` em `~/Desktop/video-mkt-meu-bot/lemo-opuscar`.

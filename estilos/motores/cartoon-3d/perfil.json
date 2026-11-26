@@ -1,0 +1,96 @@
+{
+  "nome": "v8-cartoon-3d",
+  "musica": "playful-spark",
+  "placa": "MERCADINHO",
+  "placaCor": "#7a2f2a",
+  "placaFundo": "#f4e6c4",
+  "toldo": "#d8453a",
+  "toldoEscuro": "#b8392f",
+  "fachada": "#efe0c0",
+  "vitrine": [
+    "#e0453c",
+    "#e0a83a",
+    "#3aa35d",
+    "#f3efe4",
+    "#3f6fb5"
+  ],
+  "caixotes": {
+    "tipo": "fruta",
+    "cores": [
+      "#e0453c",
+      "#e0a83a"
+    ]
+  },
+  "dono": {
+    "pele": "#f2c49c",
+    "camisa": "#3f6fb5",
+    "avental": "#e0a83a",
+    "calca": "#33384f",
+    "cabelo": "#4a3020",
+    "estilo": "curto",
+    "bigode": true
+  },
+  "gancho": {
+    "luz": "night",
+    "titulo": "Pare de ser o gargalo da sua empresa",
+    "chip": "22h · mensagens chegando",
+    "origem": "Nova mensagem · WhatsApp",
+    "msgs": [
+      "Oi! Vocês têm horário amanhã à tarde?",
+      "Qual é o preço?",
+      "Tem desconto?"
+    ]
+  },
+  "ordem": "Responda quem perguntar preço e horário. Se pedirem desconto, me chame.",
+  "narracao": {
+    "voz": "pf_dora",
+    "velocidade": 1.08,
+    "falas": [
+      {
+        "ini": 0.15,
+        "fim": 3.75,
+        "texto": "Tudo na sua empresa depende de você? Pare de ser o gargalo."
+      },
+      {
+        "ini": 3.9,
+        "fim": 7.35,
+        "texto": "Com o meu-bot, você escreve uma frase. E o agente faz o trabalho."
+      },
+      {
+        "ini": 7.5,
+        "fim": 9.35,
+        "texto": "Atende no WhatsApp."
+      },
+      {
+        "ini": 9.45,
+        "fim": 11.3,
+        "texto": "Lança o financeiro."
+      },
+      {
+        "ini": 11.4,
+        "fim": 13.25,
+        "texto": "Atualiza o CRM."
+      },
+      {
+        "ini": 13.35,
+        "fim": 15.4,
+        "texto": "Usa o navegador e lê os e-mails do Gmail."
+      },
+      {
+        "ini": 15.3,
+        "fim": 19.7,
+        "texto": "Nada importante sai sem o seu OK. Quem manda é você."
+      },
+      {
+        "ini": 19.9,
+        "fim": 23.5,
+        "texto": "E ele trabalha enquanto você dorme."
+      },
+      {
+        "ini": 23.75,
+        "fim": 28.3,
+        "texto": "meu-bot. Teste grátis por três dias, sem cartão de crédito."
+      }
+    ]
+  }
+}

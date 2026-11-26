@@ -1,0 +1,58 @@
+{
+  "produto": "meu-bot-video",
+  "modulos": [
+    {
+      "id": "video-cartoon",
+      "rotulo": "Vídeo cartoon",
+      "descricao": "Cria vídeos cartoon 3D de divulgação: ideia, história, cenas, som e render, parando para pedir o seu OK em cada etapa.",
+      "versao": "0.1.0",
+      "pasta": "modulo",
+      "instalar": "instalar.sh",
+      "desinstalar": "desinstalar.sh",
+      "testar": "testar.sh",
+      "categoria": "Marketing",
+      "exemplos": [
+        "Crie um vídeo mostrando a dor de um advogado que ainda não automatizou o escritório.",
+        "Me dê 3 ideias de história para um vídeo de dentista.",
+        "Refaça o vídeo de ontem com o final mais engraçado."
+      ],
+      "opcoes": [
+        {
+          "chave": "DURACAO",
+          "rotulo": "Duração alvo (s)",
+          "tipo": "numero",
+          "padrao": 55,
+          "ajuda": "O vídeo pode passar um pouco disso para não cortar a história."
+        }
+      ],
+      "pagina": {
+        "rotulo": "Estúdio de vídeo",
+        "porta": 8865,
+        "caminho": "/"
+      },
+      "guia": {
+        "paraQue": "Fazer vídeos curtos de divulgação do meu-bot no estilo cartoon 3D, só com música e efeitos.",
+        "cuidados": [
+          "Nada sobre o produto é inventado: preços, números e funções vêm de agentesgrok.com.",
+          "Música e efeitos só com licença livre para uso comercial."
+        ],
+        "texto": [
+          "Você conta a ideia numa frase. O agente propõe histórias, você escolhe e avalia, e ele aprende o que você considera bom."
+        ]
+      },
+      "passos": [
+        {
+          "id": "abrir",
+          "titulo": "Abra o Estúdio",
+          "texto": "Na página do módulo, escreva sobre o que é o vídeo.",
+          "conclui": "manual"
+        }
+      ],
+      "requisitos": [
+        "Blender 4.2 ou mais novo com o add-on MCP for Blender ligado (servidor em 127.0.0.1:9876)",
+        "MCP blender registrado no Claude Code desta pasta (claude mcp add -s local blender -- uv run --directory <mcp-for-blender> mcp-for-blender)",
+        "Claude Code (comando claude) e Node neste Mac"
+      ]
+    }
+  ]
+}

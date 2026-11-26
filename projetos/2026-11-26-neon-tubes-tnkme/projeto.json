@@ -1,0 +1,29 @@
+{
+  "id": "2026-11-26-neon-tubes-tnkme",
+  "titulo": "A Única Placa Acesa às 2h",
+  "estilo": "neon-tubes",
+  "modo": "escolha",
+  "criado": "2026-11-26T00:36:11.174Z",
+  "etapa": "avaliar",
+  "frase": "teste: advogado que ainda responde cliente de madrugada",
+  "ideia": {
+    "titulo": "A Única Placa Acesa às 2h",
+    "nicho": "escritório de advocacia (advogado autônomo)",
+    "gancho": "Plano aberto da rua na chuva: todos os letreiros vão se apagando um por um, ESTÉTICA, PADARIA, BAR. Só sobra aceso o tubo do 'ADVOCACIA DR. LUCAS', e lá dentro a figura de neon ainda digita. O relógio de neon marca 01:58 e a câmera sobe pela coluna de placas até ele.",
+    "dor": [
+      "Na placa WHATSAPP os balões acendem e empilham no compasso da música: 'Dr., e o meu processo?' (23h), 'Viu meu áudio?' (00h), 'Amanhã tem horário?' (01h)",
+      "O dono atende o telefone, desliga e o balão seguinte já acende antes de ele soltar o aparelho",
+      "Na placa GMAIL os envelopes empilham, o contador vai a 99+ e um envelope escorrega, cai e quebra na calçada molhada",
+      "O dono põe a cabeça nas mãos, depois dorme em cima da mesa com o notebook aceso",
+      "Na porta uma cliente de neon rosa bate o pé esperando, desiste e vai embora; a placa ABERTO pisca e falha",
+      "O relógio gira até 2h em ponto, com um zumbido de tubo de neon falhando"
+    ],
+    "virada": "O notebook acende e a luz escreve a ordem, letra por letra: 'Responda quem perguntar horário. Se for urgente, me chame.' Cinco agentes azuis 'mb' saltam para as placas WHATSAPP, FINANCEIRO, CRM, NAVEGADOR e GMAIL. No WhatsApp um balão novo é respondido na hora: 'Olá, Ana! Temos às 14h e às 16h. Qual fica melhor para você?' → '16h' → 'Pronto, reservado para amanhã às 16h.' No GMAIL a pilha de envelopes vira um cartão só: 'Resumo: 2 urgentes'. Acende a placa 'Aguardando você': 'A Ana pediu a proposta. Montei com a sua tabela: R$ 2.400 em 3 vezes. Envio?' [Confirmar] [Recusar]. O dono toca em Confirmar.",
+    "final": "O dono desliga a luz do escritório, desce até a rua na chuva e vai dormir na placa da casa. As placas dos agentes seguem acesas e trabalhando. Aparece o letreiro 'Trabalha enquanto você dorme'. Painel no telhado: ícone, meu-bot, 'Testar grátis por 3 dias', 'Sem cartão de crédito', agentesgrok.com.",
+    "duracao": 52,
+    "precisaDeCenarioNovo": false,
+    "porque": "Repete o nicho de advocacia, que já agradou, e mostra a dor antes da solução com as ações que você gosta (WhatsApp sem parar, e-mails transbordando, cliente irritado indo embora, dormir em cima da mesa). Termina como você prefere, com o dono indo embora feliz enquanto os agentes trabalham. O Neon Tubes também não repete os últimos estilos (Cartoon 3D e Vetor Flat), e a rua que se apaga deixa claro, só pela imagem, que é madrugada."
+  },
+  "video": "2026-11-26-neon-tubes-tnkme.mp4",
+  "qa": "PASS"
+}

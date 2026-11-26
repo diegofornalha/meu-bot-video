@@ -1,0 +1,543 @@
+// Estúdio de vídeo do meu-bot-video: a "pagina" do módulo video-cartoon (contrato do modulos.json do meu-bot).
+// Só em 127.0.0.1. Com MODULO_PAGINA_TOKEN (arquivo com o token), recusa pedido sem ?token= ou o cookie.
+// Sem dependências: node pagina/server.mjs  →  http://127.0.0.1:8865
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn, execFileSync } from 'node:child_process';
+const require_exec = (c, a) => execFileSync(c, a, { encoding: 'utf8' });
+import { fileURLToPath } from 'node:url';
+
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const UI = path.join(RAIZ, 'pagina', 'ui');
+const PORTA = Number(process.env.PORTA || 8865);
+const TOKEN = process.env.MODULO_PAGINA_TOKEN && fs.existsSync(process.env.MODULO_PAGINA_TOKEN) ? fs.readFileSync(process.env.MODULO_PAGINA_TOKEN, 'utf8').trim() : null;
+const CFG = JSON.parse(fs.readFileSync(path.join(RAIZ, 'config.json'), 'utf8'));
+const casa = p => p.replace(/^~/, process.env.HOME);
+const LEMO = casa(CFG.lemo), KIT = casa(CFG.kit), PY = path.join(RAIZ, '.venv/bin/python');
+const log = (...a) => console.log(new Date().toLocaleTimeString('pt-BR'), ...a);
+process.on('uncaughtException', e => log('ERRO FATAL', e.stack || e.message));
+process.on('unhandledRejection', e => log('ERRO PROMESSA', e?.stack || e));
+const ler = (p, d = '') => { try { return fs.readFileSync(path.join(RAIZ, p), 'utf8'); } catch { return d; } };
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.json': 'application/json' };
+
+// ——— o agente: Claude Code deste Mac em modo não interativo ———
+let ocupado = false;
+function agente(prompt, { timeout = 240000, ferramentas = null } = {}) {
+  return new Promise((ok, falha) => {
+    if (ocupado) return falha(new Error('o agente já está trabalhando em outro pedido'));
+    ocupado = true;
+    const p = spawn('claude', ['-p', '--output-format', 'json', ...(ferramentas ? ['--allowedTools', ferramentas] : [])], { cwd: RAIZ, env: { ...process.env, PATH: `${process.env.HOME}/.local/bin:/opt/homebrew/bin:/usr/local/bin:${process.env.PATH}` } });
+    let out = '', err = '';
+    const t = setTimeout(() => { p.kill('SIGTERM'); }, timeout);
+    p.stdout.on('data', d => out += d); p.stderr.on('data', d => err += d);
+    p.on('error', e => { clearTimeout(t); ocupado = false; falha(new Error('não achei o comando claude neste Mac: ' + e.message)); });
+    p.on('close', code => {
+      clearTimeout(t); ocupado = false;
+      try { const r = JSON.parse(out); if (r.is_error) throw new Error(r.result || 'erro do agente'); ok(String(r.result || '')); }
+      catch (e) { log('AGENTE falhou', code, (err || out).slice(-200).replace(/\n/g, ' ')); falha(new Error(code ? `o agente parou (código ${code}): ${(err || out).slice(-400)}` : 'resposta do agente ilegível: ' + e.message)); }
+    });
+    p.stdin.end(prompt);
+  });
+}
+const extrairJSON = txt => { const m = txt.match(/```(?:json)?\s*([\s\S]*?)```/); const s = m ? m[1] : txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1); return JSON.parse(s); };
+// ——— estilos e motores ———
+const MOTORES = path.join(RAIZ, 'estilos', 'motores');
+const catalogo = () => JSON.parse(ler('estilos/catalogo.json', '[]'));
+const motorInfo = slug => { try { return JSON.parse(fs.readFileSync(path.join(MOTORES, slug, 'estilo.json'), 'utf8')); } catch { return null; } };
+const motorPronto = slug => motorInfo(slug)?.pronto === true;
+const estiloDe = slug => catalogo().find(e => e.slug === slug);
+const usosEstilo = () => ler('gostos/estilos-usados.jsonl').trim().split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+const ultimosEstilos = (n = 3) => [...new Set(usosEstilo().reverse().map(x => x.estilo))].slice(0, n);
+const styleMd = (slug, n = 3500) => { try { return fs.readFileSync(path.join(LEMO, 'styles', slug, 'STYLE.md'), 'utf8').slice(0, n); } catch { return ''; } };
+function capacidadesDe(slug) {
+  const info = motorInfo(slug), e = estiloDe(slug) || { nome: slug, linha: '' };
+  if (info?.pronto && info.capacidades) return `ESTILO: ${e.nome}. O MOTOR DESTE ESTILO SABE FAZER:\n${info.capacidades}`;
+  return `ESTILO: ${e.nome} — ${e.linha}\nO motor deste estilo ainda vai ser montado. Ele seguirá a estrutura do meu-bot (gancho e dor do dono em ações físicas,
+virada com a frase digitada e os agentes trabalhando, cartão "Aguardando você", alívio, cartão final) com o visual abaixo.
+REGRAS DO ESTILO (resumo do STYLE.md):\n${styleMd(slug, 2500)}`;
+}
+// ——— estruturas de história (jornada do herói, antes/depois…) ———
+const estruturas = () => JSON.parse(ler('estruturas/estruturas.json', '[]'));
+const estruturaDe = id => estruturas().find(e => e.id === id);
+const ultimasEstruturas = (n = 2) => [...new Set(projetos().map(p => p.estrutura).filter(x => x && x !== 'livre'))].slice(0, n);
+function textoEstrutura(id) {
+  const e = estruturaDe(id);
+  if (!e || id === 'livre') return `ESTRUTURA DA HISTÓRIA: livre. Escolha a estrutura narrativa que melhor servir ao pedido (jornada do herói, antes e depois,
+problema-agitação-solução, um dia na vida, contraste com o vizinho, contagem regressiva, mistério, fábula…), uma diferente para cada história, e diga qual no campo "estrutura".`;
+  return `ESTRUTURA DA HISTÓRIA (obrigatória): ${e.nome} — ${e.linha}
+Batidas, condensadas para ~50 s e contadas só com imagem:\n${e.batidas.map((b, i) => `${i + 1}. ${b}`).join('\n')}
+As histórias seguem estas batidas (variando personagens, situações e piadas), sempre dentro do que o motor sabe fazer.`;
+}
+const avaliacoes = (n = 40) => ler('gostos/avaliacoes.jsonl').trim().split('\n').filter(Boolean).slice(-n).join('\n');
+
+const MOTOR_HOJE = `O motor de vídeo hoje sabe montar UM cenário: um escritório (duas salas lado a lado com porta entre elas, janela com a cidade,
+estante, relógio na parede, ventilador, mesa com notebook, telefone fixo, café, sanduíche, pilha de pastas) com personagens
+2D cabeça-de-feijão (o dono, um vizinho/concorrente, clientes, a cliente Ana) e os agentes azuis do meu-bot ("mb" na barriga).
+Cenas prontas: e-mails entrando pela janela; caixa de entrada transbordando; tempestade de WhatsApp; telefone tocando;
+pilha de processos crescendo e desabando; contas bagunçadas e boletos voando; café derramando; cliente esperando irritado
+com "!"; vizinho indo embora feliz às 18h; dono cansado e dormindo na mesa; dono escreve uma frase e os agentes saem do
+notebook; agentes atendem WhatsApp, lançam no financeiro (moedas no pote), anotam no CRM, organizam os e-mails; cartão
+"Aguardando você" com Confirmar; dono vai embora feliz; agentes trabalhando à noite; cartão final.
+Ideias que precisem de outro cenário (rua, loja, consultório, carro…) são possíveis, mas marque "precisaDeCenarioNovo": true.`;
+
+function promptIdeias(frase, estilo = 'cartoon-3d', estrutura = 'livre') {
+  return `Você é o roteirista do meu-bot-video: vídeos de divulgação do meu-bot no estilo "${estiloDe(estilo)?.nome || estilo}", só com música e efeitos sonoros,
+SEM narração e SEM legenda (a história tem que ser entendida só pela imagem e por textos que aparecem dentro da cena,
+como telas de celular, placas e cartões).
+
+O PEDIDO DA PESSOA: "${frase}"
+
+O PRODUTO (não invente nada além disto):
+${ler('docs/produto.md')}
+
+O QUE A PESSOA CONSIDERA BOM (memória de gostos; siga isto à risca):
+${ler('gostos/GOSTOS.md')}
+
+AVALIAÇÕES RECENTES (uma por linha, JSON; nota 1 = gostou, -1 = não gostou):
+${avaliacoes() || '(nenhuma ainda)'}
+
+${capacidadesDe(estilo)}
+
+${textoEstrutura(estrutura)}
+
+Proponha 3 histórias DIFERENTES entre si para esse pedido. Cada uma tem: um gancho visual nos primeiros 3 segundos,
+a dor do dono mostrada em ações físicas concretas (cada ação vira uma cena), a virada com os agentes do meu-bot
+(só funções reais do produto), um final e o porquê de achar que a pessoa vai gostar, citando os gostos dela.
+
+Responda SÓ com um bloco \`\`\`json, neste formato:
+{"ideias":[{"titulo":"…","estrutura":"nome da estrutura usada","nicho":"…","gancho":"…","dor":["…","…"],"virada":"…","final":"…","duracao":55,"precisaDeCenarioNovo":false,"porque":"…"}]}`;
+}
+
+function promptResumo() {
+  return `Você cuida da memória de gostos do meu-bot-video. Abaixo está o GOSTOS.md atual e as avaliações que a pessoa deu
+no app. Reescreva o GOSTOS.md incorporando o que as avaliações ensinam (o que repetir, o que evitar), mantendo tudo o que
+continua válido, as regras fixas e o mesmo estilo curto em português. Não invente gostos que as avaliações não mostram.
+
+GOSTOS.md ATUAL:
+${ler('gostos/GOSTOS.md')}
+
+AVALIAÇÕES:
+${avaliacoes(200) || '(nenhuma)'}
+
+Responda SÓ com o novo conteúdo do arquivo, dentro de um bloco \`\`\`markdown.`;
+}
+
+// ——— etapa 2: roteiro de cenas para o motor ———
+const ORDENS = ['Responda quem perguntar preço e horário. Se pedirem desconto, me chame.', 'Paguei R$ 320 de luz hoje.', 'Anote que a Ana quer a proposta até sexta.',
+  'Veja no site do fornecedor se o pedido 1042 já saiu.', 'Resuma os e-mails de hoje e me diga o que é urgente.', 'Faça do mesmo jeito da semana passada.'];
+const CENAS = { emails: 'e-mails entrando pela janela e caixa de entrada transbordando', whats: 'tempestade de WhatsApp e telefone fixo tocando',
+  pilha: 'pilha de processos cresce até desabar', contas: 'contas bagunçadas, boletos voando, café derramando', espera: 'cliente esperando irritado com "!" e almoço intocado',
+  vizinha: 'às 18h o vizinho que já usa o meu-bot vai embora feliz' };
+const musicas = () => { try { return JSON.parse(fs.readFileSync(casa(CFG.musicas), 'utf8')).tracks.map(t => ({ id: t.id, mood: t.mood, bpm: t.bpm })); } catch { return []; } };
+const usadas = () => { const u = new Set(['playful-spark', 'bright-step', 'city-groove', 'focus-minimal', 'calm-tech', 'forward-motion', 'grand-reveal']);
+  for (const p of projetos()) { const r = lerProjeto(p.id, 'roteiro.json'); if (r?.musica) Object.values(r.musica).forEach(x => u.add(x)); } return [...u]; };
+const lerProjeto = (id, f) => { try { return JSON.parse(fs.readFileSync(path.join(RAIZ, 'projetos', id, f), 'utf8')); } catch { return null; } };
+function promptRoteiroGenerico(p) {
+  const info = motorInfo(p.estilo) || {};
+  return `Você adapta uma história escolhida para o motor do estilo "${estiloDe(p.estilo)?.nome || p.estilo}" do meu-bot-video (só música e
+efeitos, sem narração nem legenda; texto só dentro da cena). Preencha o roteiro no formato exato deste motor. Tudo o que a história
+pede e o motor não sabe fazer vai em "naoDaAinda" (seja honesto e específico).
+
+HISTÓRIA ESCOLHIDA:
+${JSON.stringify(p.ideia, null, 1)}
+
+${p.estrutura && p.estrutura !== 'livre' ? textoEstrutura(p.estrutura) + '\nUse as batidas para decidir quais cenas entram e o que o resumo mostra.\n' : ''}
+O QUE O MOTOR SABE FAZER:
+${info.capacidades || ''}
+
+GOSTOS DA PESSOA:
+${ler('gostos/GOSTOS.md')}
+
+MÚSICAS DISPONÍVEIS (licença livre): ${JSON.stringify(musicas())}
+JÁ USADAS EM VÍDEOS ANTERIORES (evite repetir): ${JSON.stringify(usadas())}
+A frase que o dono digita (textos.ordem) tem que ser EXATAMENTE uma destas (são do site): ${JSON.stringify(ORDENS)}
+
+Responda SÓ com um bloco \`\`\`json no formato deste motor (descrições no lugar dos valores):
+${JSON.stringify(info.roteiroExemplo || {}, null, 1)}`;
+}
+function promptRoteiro(p) {
+  if (p.estilo && p.estilo !== 'cartoon-3d') return promptRoteiroGenerico(p);
+  return `Você adapta uma história escolhida para o motor de vídeo cartoon do meu-bot-video (cenário: escritório; só música e efeitos,
+sem narração nem legenda). O motor tem cenas fixas em ordem; você decide quais cenas OPCIONAIS da dor entram, escreve os textos
+que aparecem dentro da cena, escolhe as cores do elenco, as placas e a música. Tudo o que a história pede e o motor não sabe
+fazer vai em "naoDaAinda" (seja honesto e específico).
+
+HISTÓRIA ESCOLHIDA:
+${JSON.stringify(p.ideia, null, 1)}
+
+${p.estrutura && p.estrutura !== 'livre' ? textoEstrutura(p.estrutura) + '\nUse as batidas para decidir quais cenas entram e o que o resumo mostra.\n' : ''}
+CENAS OPCIONAIS DA DOR (true = entra): ${JSON.stringify(CENAS)}
+Cenas fixas (sempre entram): dono cansado à noite e dormindo na mesa; ele escreve uma frase e os agentes saem do notebook; agentes atendem
+WhatsApp, lançam no financeiro (moedas num pote com placa), anotam no CRM (a cliente Ana acena, calendário "SEXTA"), organizam os e-mails e a
+bagunça; cartão "Aguardando você" (proposta da Ana, R$ 2.400 em 3 vezes) com Confirmar; dono vai embora feliz às 18h; agentes à noite; cartão final.
+
+GOSTOS DA PESSOA:
+${ler('gostos/GOSTOS.md')}
+
+MÚSICAS DISPONÍVEIS (licença livre): ${JSON.stringify(musicas())}
+JÁ USADAS EM VÍDEOS ANTERIORES (evite repetir): ${JSON.stringify(usadas())}
+A frase que o dono digita tem que ser EXATAMENTE uma destas (são do site): ${JSON.stringify(ORDENS)}
+
+Responda SÓ com um bloco \`\`\`json neste formato:
+{"cenas":{"emails":true,"whats":true,"pilha":true,"contas":true,"espera":true,"vizinha":true},
+ "textos":{"whatsapp":["6 mensagens curtas de clientes, até 26 caracteres cada"],"emails":["8 assuntos de e-mail do nicho, até 26 caracteres"],"ordem":"uma das frases acima"},
+ "placas":{"diploma1":"até 10 letras","diploma2":"até 10 letras","pote":"até 11 letras"},
+ "elenco":{"voce":{"pele":"#hex","camisa":"#hex","gravata":"#hex","cabelo":"#hex","estilo":"curto|longo","oculos":true,"bigode":false},
+           "rival":{"pele":"#hex","camisa":"#hex","gravata":"#hex","cabelo":"#hex","estilo":"curto|longo","oculos":false,"bigode":false}},
+ "musica":{"dor":"id tenso/calmo","virada":"id animado"},
+ "resumo":["uma linha por cena, na ordem, dizendo o que o espectador vê"],
+ "naoDaAinda":["o que a história pede e o motor ainda não faz"]}`;
+}
+const hex = (v, d) => /^#[0-9a-f]{6}$/i.test(v || '') ? v : d;
+const txt = (v, n, d) => typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : d;
+// motores novos: mantém só as chaves do roteiroExemplo, corta textos, confere a frase e as músicas
+function validaGenerico(r, ex) {
+  const ids = musicas().map(m => m.id);
+  const limpa = (v, e, fundo = 0) => {
+    if (fundo > 4) return undefined;
+    if (Array.isArray(e)) return Array.isArray(v) ? v.slice(0, 30).map(x => limpa(x, e[0], fundo + 1)).filter(x => x !== undefined) : undefined;
+    if (e && typeof e === 'object') { if (!v || typeof v !== 'object') return undefined; const o = {}; for (const k of Object.keys(e)) { const x = limpa(v[k], e[k], fundo + 1); if (x !== undefined) o[k] = x; } return o; }
+    if (typeof e === 'boolean') return typeof v === 'boolean' ? v : undefined;
+    if (typeof e === 'number') return typeof v === 'number' && isFinite(v) ? v : undefined;
+    return typeof v === 'string' ? v.slice(0, 300) : typeof v === 'number' || typeof v === 'boolean' ? v : undefined;
+  };
+  const o = limpa(r, ex || {}) || {};
+  o.textos = { ...(o.textos || {}), ordem: ORDENS.includes(r.textos?.ordem) ? r.textos.ordem : ORDENS[0] };
+  o.musica = { dor: ids.includes(r.musica?.dor) ? r.musica.dor : 'calm-tech', virada: ids.includes(r.musica?.virada) ? r.musica.virada : 'forward-motion' };
+  o.resumo = (r.resumo || []).slice(0, 30).map(x => txt(x, 200, '')); o.naoDaAinda = (r.naoDaAinda || []).slice(0, 12).map(x => txt(x, 240, ''));
+  return o;
+}
+function validaRoteiro(r) {
+  const ids = musicas().map(m => m.id), cenas = {};
+  for (const k of Object.keys(CENAS)) cenas[k] = r.cenas?.[k] !== false;
+  const lista = (a, n, max, d) => Array.isArray(a) && a.length >= n ? a.slice(0, n).map(x => txt(x, max, '…')) : d;
+  const pessoa = (v = {}, d) => ({ pele: hex(v.pele, d.pele), camisa: hex(v.camisa, d.camisa), gravata: hex(v.gravata, d.gravata), cabelo: hex(v.cabelo, d.cabelo),
+    estilo: v.estilo === 'longo' ? 'longo' : 'curto', oculos: !!v.oculos, bigode: !!v.bigode, terno: true });
+  return {
+    cenas,
+    textos: { whatsapp: lista(r.textos?.whatsapp, 6, 28, undefined), emails: lista(r.textos?.emails, 8, 28, undefined), ordem: ORDENS.includes(r.textos?.ordem) ? r.textos.ordem : ORDENS[0] },
+    placas: { diploma1: txt(r.placas?.diploma1, 10, 'DIPLOMA').toUpperCase(), diploma2: txt(r.placas?.diploma2, 10, 'DIREITO').toUpperCase(), pote: txt(r.placas?.pote, 11, 'HONORÁRIOS').toUpperCase() },
+    elenco: { voce: pessoa(r.elenco?.voce, { pele: '#f2c49c', camisa: '#1e3a5f', gravata: '#c0353a', cabelo: '#3a2a20' }), rival: pessoa(r.elenco?.rival, { pele: '#c99067', camisa: '#2f8f8a', gravata: '#f2c230', cabelo: '#2a1a14' }) },
+    musica: { dor: ids.includes(r.musica?.dor) ? r.musica.dor : 'calm-tech', virada: ids.includes(r.musica?.virada) ? r.musica.virada : 'forward-motion' },
+    resumo: (r.resumo || []).slice(0, 30).map(x => txt(x, 200, '')), naoDaAinda: (r.naoDaAinda || []).slice(0, 12).map(x => txt(x, 240, '')),
+  };
+}
+
+// ——— montagem de um motor de estilo (uma vez por estilo, em segundo plano) ———
+const MONTAGENS = {};
+const PATH_EXTRA = `${process.env.HOME}/.local/bin:/opt/homebrew/bin:/usr/local/bin:${process.env.PATH}`;
+const noArquivo = (dir, linha) => { try { fs.appendFileSync(path.join(dir, 'montagem.log'), `${new Date().toISOString()} ${linha}\n`); } catch {} };
+function agenteLongo(prompt, cwd, job, { continuar = false, timeout = 60 * 60 * 1000 } = {}) {
+  return new Promise((ok, falha) => {
+    const ferramentas = ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash(node:*)', 'Bash(ffmpeg:*)', 'Bash(ffprobe:*)', 'Bash(sh:*)', 'Bash(ls:*)', 'Bash(cp:*)', 'Bash(mkdir:*)', `Bash(${PY}:*)`].join(',');
+    const args = ['-p', '--output-format', 'stream-json', '--verbose', '--allowedTools', ferramentas,
+      '--add-dir', path.join(LEMO, 'styles'), '--add-dir', path.join(LEMO, 'core'), '--add-dir', path.join(RAIZ, 'estilos'), '--add-dir', path.join(RAIZ, 'docs'), ...(continuar ? ['--continue'] : [])];
+    const p = spawn('claude', args, { cwd, env: { ...process.env, PATH: PATH_EXTRA } });
+    let resto = '', final = null;
+    const t = setTimeout(() => p.kill('SIGTERM'), timeout);
+    p.stdout.on('data', d => {
+      resto += d; const linhas = resto.split('\n'); resto = linhas.pop();
+      for (const l of linhas) { let ev; try { ev = JSON.parse(l); } catch { continue; }
+        if (ev.type === 'assistant') for (const c of ev.message?.content || []) {
+          if (c.type === 'tool_use') { const i = c.input || {}; noArquivo(cwd, `🛠 ${c.name} ${(i.file_path || i.command || i.pattern || '').toString().slice(0, 200)}`); job.log.push(`🛠 ${c.name} ${(i.file_path || i.command || i.pattern || '').toString().replace(cwd + '/', '').slice(0, 140)}`); }
+          else if (c.type === 'text' && c.text.trim()) job.log.push('💬 ' + c.text.trim().split('\n')[0].slice(0, 160));
+        }
+        if (ev.type === 'result') final = ev;
+        if (job.log.length > 300) job.log.splice(0, job.log.length - 300);
+      }
+    });
+    p.stderr.on('data', d => job.log.push(String(d).slice(0, 200)));
+    p.on('error', e => { clearTimeout(t); falha(e); });
+    p.on('close', c => { clearTimeout(t); if (final && !final.is_error) ok(final.result || ''); else falha(new Error(final?.result || `o agente parou (código ${c})`)); });
+    p.stdin.end(prompt);
+  });
+}
+function promptMontar(slug) {
+  const e = estiloDe(slug) || { nome: slug };
+  return `Você vai montar o MOTOR do estilo "${e.nome}" (${slug}) para o meu-bot-video, na pasta atual (${path.join(MOTORES, slug)}).
+É montado UMA vez e reutilizado em todos os vídeos desse estilo, então capriche e deixe tudo guiado pelo roteiro.json.
+
+Leia nesta ordem:
+1. ${path.join(RAIZ, 'estilos', 'CONTRATO.md')} — o contrato (arquivos, roteiro, história do meu-bot, regras fixas, conferência). Siga à risca.
+2. ${path.join(LEMO, 'styles', slug, 'STYLE.md')} — a identidade do estilo (fixa).
+3. ${path.join(RAIZ, 'docs', 'produto.md')} — os fatos do produto (não invente nada além disto).
+4. O exemplo que já funciona: ${path.join(MOTORES, 'cartoon-3d')} (main.js, mix.py, estilo.json, index.html, fonts.css).
+5. Só para aprender TÉCNICA: ${path.join(LEMO, 'styles', slug, 'DEMO.md')} e ${path.join(LEMO, 'styles', slug, 'demo')}. Nunca copie a história, os personagens, os planos ou os tempos da demo.
+6. Se precisar: ${path.join(LEMO, 'TECHNIQUE.md')} e ${path.join(LEMO, 'core', 'README.md')}.
+
+O filme é VERTICAL 1080×1920 (a demo é 16:9: recomponha tudo para vertical, não estique). Copie para cá as fontes e o que mais usar.
+No fim faça a conferência descrita no contrato (quadros com still.mjs e o mix.py) e corrija o que achar.
+Termine respondendo só com o JSON {"ok": true, "resumo": "..."}.`;
+}
+async function conferirMotor(slug, job) {
+  const dir = path.join(MOTORES, slug);
+  for (const f of ['index.html', 'main.js', 'mix.py', 'estilo.json']) if (!fs.existsSync(path.join(dir, f))) throw new Error(`falta o arquivo ${f}`);
+  const conf = path.join(dir, 'conferencia'); fs.rmSync(conf, { recursive: true, force: true });
+  job.fase = 'conferindo quadros';
+  await rodar('node', ['core/render/still.mjs', dir, '2', '12', '24', '36', '--size', '1080x1920', '--out', conf], { cwd: LEMO }, job);
+  job.fase = 'conferindo som'; fs.mkdirSync(path.join(dir, 'out'), { recursive: true });
+  await rodar(PY, [path.join(dir, 'mix.py')], { cwd: dir }, job);
+  if (!fs.existsSync(path.join(dir, 'out', 'mix.wav'))) throw new Error('o mix.py não gravou out/mix.wav');
+  job.fase = 'conferindo movimento (render de teste)';
+  const teste = path.join(dir, 'out', 'teste.mp4');
+  await rodar('node', ['core/render/video.mjs', dir, '--fps', '30', '--workers', '4', '--size', '1080x1920', '--out', teste], { cwd: LEMO }, job);
+  const q = { log: [] }; await rodar(PY, ['-I', path.join(KIT, 'tools/study/qa_motion.py'), teste], {}, q).catch(() => {});
+  job.qa = q.log.filter(l => /PASS|FAIL|LOW|ok /.test(l));
+  if (!q.log.some(l => /RESULT: PASS/.test(l))) throw new Error('o render de teste não passou no qa_motion: ' + job.qa.filter(l => /FAIL/.test(l)).join(' | '));
+  if (!fs.existsSync(path.join(dir, 'poster.jpg'))) await rodar('ffmpeg', ['-loglevel', 'error', '-y', '-ss', '12', '-i', teste, '-frames:v', '1', '-vf', 'scale=540:960', path.join(dir, 'poster.jpg')], {}, job);
+}
+async function montarMotor(slug) {
+  if (motorPronto(slug) || (MONTAGENS[slug] && !MONTAGENS[slug].fim)) return;
+  if (Object.values(MONTAGENS).some(m => !m.fim)) { MONTAGENS[slug] = { fase: 'na fila', log: [], fila: true }; return; }
+  const job = MONTAGENS[slug] = { fase: 'o agente está montando o motor', log: [], inicio: Date.now(), tentativa: 1 }; log('MOTOR montagem começou', slug);
+  const dir = path.join(MOTORES, slug); fs.mkdirSync(dir, { recursive: true });
+  try {
+    await agenteLongo(promptMontar(slug), dir, job);
+    await concluirMontagem(slug, job, dir);
+  } catch (e) { Object.assign(job, { fase: 'erro', fim: true, erro: e.message }); log('MOTOR ERRO', slug, e.message); }
+  proximaDaFila();
+}
+async function concluirMontagem(slug, job, dir) {
+    for (;;) {
+      try { await conferirMotor(slug, job); break; }
+      catch (e) {
+        if (job.tentativa >= 3) throw e;
+        job.tentativa++; job.fase = `o agente está corrigindo (tentativa ${job.tentativa})`; job.log.push('⚠ ' + e.message); log('MOTOR conferência falhou, corrigindo', slug, e.message);
+        await agenteLongo(`A conferência automática do motor falhou: ${e.message}\nÚltimas linhas do log:\n${job.log.slice(-15).join('\n')}\nCorrija o motor nesta pasta, refaça a sua conferência e termine com o JSON {"ok": true, "resumo": "..."}.`, dir, job, { continuar: true });
+      }
+    }
+    const info = motorInfo(slug) || {}; info.pronto = true; info.slug = slug; info.montadoEm = new Date().toISOString();
+    fs.writeFileSync(path.join(dir, 'estilo.json'), JSON.stringify(info, null, 1));
+    Object.assign(job, { fase: 'pronto', fim: true, pronto: true, minutos: Math.round((Date.now() - job.inicio) / 60000) }); log('MOTOR pronto', slug, `${job.minutos} min`);
+}
+function proximaDaFila() { const prox = Object.entries(MONTAGENS).find(([, m]) => m.fila); if (prox) { delete MONTAGENS[prox[0]]; montarMotor(prox[0]); } }
+// Ao subir: adota montagens que continuaram rodando depois de um reinício do servidor (o agente não morre com o servidor)
+function adotarMontagens() {
+  let pids = [];
+  try { pids = require_exec('pgrep', ['-f', 'claude -p --output-format stream-json']).split('\n').filter(Boolean).map(Number); } catch {}
+  for (const pid of pids) {
+    let cwd = ''; try { cwd = require_exec('lsof', ['-a', '-p', String(pid), '-d', 'cwd', '-Fn']).split('\n').find(l => l.startsWith('n'))?.slice(1) || ''; } catch {}
+    if (!cwd.startsWith(MOTORES + path.sep)) continue;
+    const slug = path.basename(cwd); if (motorPronto(slug) || MONTAGENS[slug]) continue;
+    const job = MONTAGENS[slug] = { fase: 'o agente está montando o motor (acompanhamento retomado)', log: ['(andamento anterior em montagem.log)'], inicio: Date.now(), tentativa: 1, adotado: pid };
+    log('MOTOR adotado depois do reinício', slug, 'pid', pid);
+    const t = setInterval(async () => {
+      try { process.kill(pid, 0); return; } catch {}
+      clearInterval(t); job.fase = 'o agente terminou; conferindo';
+      try { await concluirMontagem(slug, job, cwd); } catch (e) { Object.assign(job, { fase: 'erro', fim: true, erro: e.message }); log('MOTOR ERRO', slug, e.message); }
+      proximaDaFila();
+    }, 10000);
+  }
+}
+
+// ——— etapas 6–8: render, verificação, entrega (um trabalho por vez, rodando neste Mac) ———
+const JOBS = {};
+function rodar(cmd, args, opt, job) {
+  return new Promise((ok, falha) => {
+    const p = spawn(cmd, args, { ...opt, env: { ...process.env, PATH: `${process.env.HOME}/.local/bin:/opt/homebrew/bin:/usr/local/bin:${process.env.PATH}`, ...(opt.env || {}) } });
+    const pega = d => { for (const l of String(d).split('\n').filter(Boolean)) { job.log.push(l.slice(0, 300)); if (job.log.length > 200) job.log.shift(); } };
+    p.stdout.on('data', pega); p.stderr.on('data', pega);
+    p.on('error', falha); p.on('close', c => c === 0 ? ok() : falha(new Error(`${path.basename(cmd)} terminou com código ${c}`)));
+  });
+}
+async function gerarVideo(id) {
+  const dir = path.join(RAIZ, 'projetos', id), build = path.join(dir, 'build'), out = path.join(dir, 'out');
+  const job = JOBS[id] = { fase: 'preparando', log: [], pronto: false, erro: null, inicio: Date.now() }; log('VÍDEO começou', id);
+  try {
+    const estilo = lerProjeto(id, 'projeto.json')?.estilo || 'cartoon-3d';
+    while (!motorPronto(estilo)) {   // o motor ainda está sendo montado: espera
+      const m = MONTAGENS[estilo]; if (!m) montarMotor(estilo); else if (m.erro) throw new Error('a montagem do motor do estilo falhou: ' + m.erro);
+      job.fase = 'esperando o motor do estilo'; await new Promise(r => setTimeout(r, 5000));
+    }
+    fs.rmSync(build, { recursive: true, force: true }); fs.cpSync(path.join(MOTORES, estilo), build, { recursive: true, filter: f => !/\/(out|conferencia)(\/|$)/.test(f) }); fs.mkdirSync(out, { recursive: true }); fs.mkdirSync(path.join(build, 'out'), { recursive: true });
+    fs.copyFileSync(path.join(dir, 'roteiro.json'), path.join(build, 'roteiro.json'));
+    job.fase = 'som'; await rodar(PY, [path.join(build, 'mix.py')], { cwd: build }, job);
+    job.fase = 'render'; await rodar('node', ['core/render/video.mjs', build, '--fps', '30', '--workers', '4', '--size', '1080x1920', '--out', path.join(build, 'out', 'video.mp4')], { cwd: LEMO }, job);
+    job.fase = 'acabamento';
+    await rodar('ffmpeg', ['-loglevel', 'error', '-y', '-i', path.join(build, 'out', 'video.mp4'), '-filter_complex', '[0:v]split[a][b];[b]gblur=sigma=20[g];[a][g]blend=all_mode=screen:all_opacity=0.18,format=yuv420p[v]', '-map', '[v]', '-c:v', 'libx264', '-crf', '15', '-preset', 'medium', path.join(build, 'out', 'glow.mp4')], {}, job);
+    const final = path.join(out, `${id}.mp4`);
+    await rodar('sh', [path.join(LEMO, 'core/render/mux.sh'), path.join(build, 'out', 'glow.mp4'), path.join(build, 'out', 'mix.wav'), final, '30', '0'], { cwd: LEMO, env: { LEMO_COLOR: 'bt709' } }, job);
+    job.fase = 'verificação';
+    await rodar('ffmpeg', ['-loglevel', 'error', '-y', '-i', final, '-vf', 'fps=0.85,scale=270:480,tile=8x6', '-frames:v', '1', path.join(out, 'folha.jpg')], {}, job);
+    const q = { log: [] }; await rodar(PY, ['-I', path.join(KIT, 'tools/study/qa_motion.py'), final], {}, q).catch(() => {});
+    fs.writeFileSync(path.join(out, 'qa.txt'), q.log.join('\n'));
+    const passou = q.log.some(l => /RESULT: PASS/.test(l));
+    try { fs.mkdirSync(casa(CFG.entregas), { recursive: true }); fs.copyFileSync(final, path.join(casa(CFG.entregas), `${id}.mp4`)); } catch (e) { job.log.push('não copiei para entregas: ' + e.message); }
+    const p = JSON.parse(fs.readFileSync(path.join(dir, 'projeto.json'), 'utf8')); p.etapa = 'avaliar'; p.video = `${id}.mp4`; p.qa = passou ? 'PASS' : 'FAIL';
+    fs.writeFileSync(path.join(dir, 'projeto.json'), JSON.stringify(p, null, 2));
+    Object.assign(job, { fase: 'pronto', pronto: true, qa: q.log.filter(l => /PASS|FAIL|LOW|ok /.test(l)), passou, segundos: Math.round((Date.now() - job.inicio) / 1000) });
+    log(`VÍDEO pronto ${id} em ${job.segundos}s, verificação: ${passou ? 'PASS' : 'FAIL ' + job.qa.filter(l => /FAIL/.test(l)).join(' | ')}`);
+  } catch (e) { job.erro = e.message; job.fase = 'erro'; log('VÍDEO ERRO', id, e.message, '|', job.log.slice(-3).join(' / ')); }
+}
+
+// ——— projetos ———
+function novoProjeto(estilo, modo) {
+  const agora = new Date(), id = `${agora.toISOString().slice(0, 10)}-${estilo}-${agora.getTime().toString(36).slice(-5)}`;
+  const p = { id, titulo: `Novo vídeo · ${estiloDe(estilo)?.nome || estilo}`, estilo, modo, criado: agora.toISOString(), etapa: 'ideia' };
+  fs.mkdirSync(path.join(RAIZ, 'projetos', id), { recursive: true }); fs.writeFileSync(path.join(RAIZ, 'projetos', id, 'projeto.json'), JSON.stringify(p, null, 2));
+  fs.appendFileSync(path.join(RAIZ, 'gostos/estilos-usados.jsonl'), JSON.stringify({ em: p.criado, estilo, modo, projeto: id }) + '\n');
+  if (!motorPronto(estilo)) montarMotor(estilo);
+  return p;
+}
+const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
+function projetos() {
+  const dir = path.join(RAIZ, 'projetos');
+  return fs.readdirSync(dir).filter(n => fs.existsSync(path.join(dir, n, 'projeto.json')))
+    .map(n => JSON.parse(fs.readFileSync(path.join(dir, n, 'projeto.json'), 'utf8'))).sort((a, b) => b.criado.localeCompare(a.criado));
+}
+
+// ——— HTTP ———
+const corpo = req => new Promise((ok, falha) => { let s = ''; req.on('data', d => { s += d; if (s.length > 1e6) req.destroy(); }); req.on('end', () => { try { ok(s ? JSON.parse(s) : {}); } catch (e) { falha(e); } }); });
+const json = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
+
+http.createServer(async (req, res) => {
+  const u = new URL(req.url, 'http://127.0.0.1'), t0 = Date.now();
+  res.on('finish', () => { if (res.statusCode === 409 && /\/roteiro$/.test(u.pathname)) return;   // esperando o motor do estilo: estado normal, não falha
+    if (req.method !== 'GET' || res.statusCode >= 400) log(`${res.statusCode >= 400 ? 'PEDIDO FALHOU' : 'pedido'} ${req.method} ${u.pathname} ${res.statusCode} ${Date.now() - t0}ms`); });
+  if (TOKEN) {
+    const ck = /(?:^|;\s*)mbv=([^;]+)/.exec(req.headers.cookie || '')?.[1];
+    if (u.searchParams.get('token') === TOKEN) res.setHeader('set-cookie', `mbv=${TOKEN}; HttpOnly; SameSite=Strict; Path=/`);
+    else if (ck !== TOKEN) { res.writeHead(403); return res.end('sem token'); }
+  }
+  try {
+    if (u.pathname === '/api/saude') return json(res, 200, { ok: true });
+    if (u.pathname === '/api/estado' && req.method === 'GET') return json(res, 200, { projetos: projetos(), gostos: ler('gostos/GOSTOS.md'), ocupado, avaliacoes: avaliacoes(200).split('\n').filter(Boolean).length });
+    if (u.pathname === '/api/ideias' && req.method === 'POST') {
+      const { frase, projeto } = await corpo(req); if (!frase || frase.length > 600) return json(res, 400, { erro: 'escreva sobre o que é o vídeo (até 600 caracteres)' });
+      const pj = projeto ? lerProjeto(projeto, 'projeto.json') : null, estilo = pj?.estilo || 'cartoon-3d';
+      const r = extrairJSON(await agente(promptIdeias(frase, estilo, pj?.estrutura || 'livre')));
+      return json(res, 200, { frase, ideias: (r.ideias || []).slice(0, 3) });
+    }
+    if (u.pathname === '/api/avaliar' && req.method === 'POST') {
+      const { alvo, nota, comentario, ref } = await corpo(req);
+      if (![1, -1].includes(nota)) return json(res, 400, { erro: 'nota é 1 ou -1' });
+      fs.appendFileSync(path.join(RAIZ, 'gostos/avaliacoes.jsonl'), JSON.stringify({ em: new Date().toISOString(), alvo: String(alvo || '').slice(0, 40), nota, comentario: String(comentario || '').slice(0, 600), ref }) + '\n');
+      return json(res, 200, { ok: true });
+    }
+    if (u.pathname === '/api/escolher' && req.method === 'POST') {
+      const { frase, ideia, projeto } = await corpo(req); if (!ideia?.titulo) return json(res, 400, { erro: 'ideia sem título' });
+      let p = projeto ? lerProjeto(projeto, 'projeto.json') : null;
+      if (!p) p = novoProjeto('cartoon-3d', 'escolha');   // pedido sem projeto (versão antiga da página)
+      const dir = path.join(RAIZ, 'projetos', p.id);
+      Object.assign(p, { titulo: ideia.titulo, frase, etapa: 'roteiro', ideia }); delete p.video; delete p.qa;
+      fs.rmSync(path.join(dir, 'roteiro.json'), { force: true });
+      fs.writeFileSync(path.join(dir, 'projeto.json'), JSON.stringify(p, null, 2));
+      const id = p.id;
+      fs.appendFileSync(path.join(RAIZ, 'gostos/avaliacoes.jsonl'), JSON.stringify({ em: p.criado, alvo: 'ideia-escolhida', nota: 1, comentario: `escolheu "${ideia.titulo}" para o pedido "${frase}"`, ref: id }) + '\n');
+      return json(res, 200, p);
+    }
+    if (u.pathname === '/api/gostos/resumir' && req.method === 'POST') {
+      const txt = await agente(promptResumo()); const m = txt.match(/```(?:markdown|md)?\s*([\s\S]*?)```/);
+      return json(res, 200, { proposta: (m ? m[1] : txt).trim() + '\n' });   // só grava com o OK da pessoa (PUT abaixo)
+    }
+    if (u.pathname === '/api/gostos' && req.method === 'PUT') {
+      const { texto } = await corpo(req); if (typeof texto !== 'string' || texto.length < 20) return json(res, 400, { erro: 'texto curto demais' });
+      fs.writeFileSync(path.join(RAIZ, 'gostos/GOSTOS.md'), texto); return json(res, 200, { ok: true });
+    }
+    let m;
+    if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)\/clonar$/)) && req.method === 'POST') {
+      const o = lerProjeto(m[1], 'projeto.json'); if (!o) return json(res, 404, { erro: 'projeto não existe' });
+      const agora = new Date(), estilo = o.estilo || 'cartoon-3d', id = `${agora.toISOString().slice(0, 10)}-${estilo}-${agora.getTime().toString(36).slice(-5)}`;
+      const p = { id, titulo: o.titulo, estilo, estrutura: o.estrutura, modo: o.modo, frase: o.frase, ideia: o.ideia, criado: agora.toISOString(), etapa: 'editar', clonadoDe: o.id };
+      const dir = path.join(RAIZ, 'projetos', id); fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'projeto.json'), JSON.stringify(p, null, 2));
+      const rt = lerProjeto(o.id, 'roteiro.json'); if (rt) fs.writeFileSync(path.join(dir, 'roteiro-original.json'), JSON.stringify(rt, null, 2));
+      fs.appendFileSync(path.join(RAIZ, 'gostos/estilos-usados.jsonl'), JSON.stringify({ em: p.criado, estilo, modo: 'clone', projeto: id }) + '\n');
+      return json(res, 200, p);
+    }
+    if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)\/historia$/)) && req.method === 'PUT') {
+      const p = lerProjeto(m[1], 'projeto.json'); if (!p) return json(res, 404, { erro: 'projeto não existe' });
+      const { ideia } = await corpo(req); if (!ideia?.titulo?.trim()) return json(res, 400, { erro: 'a história precisa de um título' });
+      const antes = p.ideia || {}, nova = { ...antes };
+      for (const k of ['titulo', 'nicho', 'gancho', 'virada', 'final']) if (typeof ideia[k] === 'string') nova[k] = ideia[k].trim().slice(0, 1200);
+      if (Array.isArray(ideia.dor)) nova.dor = ideia.dor.map(x => String(x).trim()).filter(Boolean).slice(0, 12).map(x => x.slice(0, 400));
+      const mudou = ['titulo', 'gancho', 'dor', 'virada', 'final'].filter(k => JSON.stringify(antes[k]) !== JSON.stringify(nova[k]));
+      Object.assign(p, { ideia: nova, titulo: nova.titulo, etapa: 'roteiro' }); delete p.video; delete p.qa;
+      const dir = path.join(RAIZ, 'projetos', p.id); fs.rmSync(path.join(dir, 'roteiro.json'), { force: true });
+      fs.writeFileSync(path.join(dir, 'projeto.json'), JSON.stringify(p, null, 2));
+      if (mudou.length) fs.appendFileSync(path.join(RAIZ, 'gostos/avaliacoes.jsonl'), JSON.stringify({ em: new Date().toISOString(), alvo: 'historia-editada', nota: 1,
+        comentario: `editou ${mudou.join(', ')} da história "${antes.titulo}"${p.clonadoDe ? ' (clone de ' + p.clonadoDe + ')' : ''}`, ref: { antes: Object.fromEntries(mudou.map(k => [k, antes[k]])), depois: Object.fromEntries(mudou.map(k => [k, nova[k]])) } }) + '\n');
+      return json(res, 200, p);
+    }
+    if (u.pathname === '/api/estruturas' && req.method === 'GET') return json(res, 200, { estruturas: estruturas(), ultimas: ultimasEstruturas(2) });
+    if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)\/estrutura$/)) && req.method === 'POST') {
+      const p = lerProjeto(m[1], 'projeto.json'); if (!p) return json(res, 404, { erro: 'projeto não existe' });
+      const { estrutura, modo } = await corpo(req); if (!estruturaDe(estrutura)) return json(res, 400, { erro: 'estrutura desconhecida' });
+      Object.assign(p, { estrutura, modoEstrutura: modo === 'aleatorio' ? 'aleatorio' : 'escolha' });
+      fs.writeFileSync(path.join(RAIZ, 'projetos', p.id, 'projeto.json'), JSON.stringify(p, null, 2)); return json(res, 200, p);
+    }
+    if (u.pathname === '/api/estilos' && req.method === 'GET') {
+      const ult = ultimosEstilos(3);
+      return json(res, 200, { ultimos: ult, estilos: catalogo().map(e => ({ ...e, pronto: motorPronto(e.slug), montando: !!(MONTAGENS[e.slug] && !MONTAGENS[e.slug].fim), recente: ult.includes(e.slug) })),
+        montagens: Object.fromEntries(Object.entries(MONTAGENS).map(([k, v]) => [k, { fase: v.fase, erro: v.erro || null, fim: !!v.fim, log: v.log.slice(-6) }])) });
+    }
+    if ((m = u.pathname.match(/^\/estilos\/poster\/([a-z0-9-]+)\.jpg$/))) {
+      const s1 = m[1], f = [path.join(MOTORES, s1, 'poster.jpg'), path.join(LEMO, 'styles', s1, 'poster.jpg')].find(x => fs.existsSync(x));
+      if (!f) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'max-age=3600' }); return fs.createReadStream(f).pipe(res);
+    }
+    if (u.pathname === '/api/estilos/sortear' && req.method === 'POST') {
+      const { soProntos } = await corpo(req), ult = ultimosEstilos(3);
+      let pool = catalogo().filter(e => !ult.includes(e.slug)); if (soProntos) pool = pool.filter(e => motorPronto(e.slug));
+      if (!pool.length) return json(res, 409, { erro: soProntos ? 'ainda não há outro estilo pronto além dos últimos usados: desligue "só prontos"' : 'nenhum estilo disponível' });
+      const e = pool[Math.floor(Math.random() * pool.length)]; return json(res, 200, { estilo: { ...e, pronto: motorPronto(e.slug) } });
+    }
+    if (u.pathname === '/api/estilos/sugerir' && req.method === 'POST') {
+      const { frase } = await corpo(req), ult = ultimosEstilos(3), cat = catalogo().filter(e => !ult.includes(e.slug));
+      const lista = cat.map(e => `${e.slug} | ${e.nome} | ${e.categoria} | ${e.linha}${motorPronto(e.slug) ? ' | PRONTO' : ''}`).join('\n');
+      const r = extrairJSON(await agente(`Você escolhe o estilo visual do próximo vídeo de divulgação do meu-bot (vídeos verticais, só música e efeitos, sem narração nem
+legenda; a história mostra a dor do dono de um negócio e a virada com os agentes do meu-bot).
+${frase ? `SOBRE O QUE É O VÍDEO: "${frase}"\n` : ''}
+GOSTOS DA PESSOA:\n${ler('gostos/GOSTOS.md')}\nAVALIAÇÕES RECENTES:\n${avaliacoes(60) || '(nenhuma)'}
+ÚLTIMOS ESTILOS USADOS (não sugira): ${JSON.stringify(ult)}
+ESTILOS (slug | nome | categoria | linha | PRONTO = gera em ~2 min; os outros levam ~30 min para montar na 1ª vez):
+${lista}
+
+Sugira 3 estilos BEM diferentes entre si que sirvam para propaganda de produto e contem bem essa história sem palavras.
+Responda SÓ com um bloco \`\`\`json: {"sugestoes":[{"slug":"…","porque":"uma frase citando os gostos"}]}`));
+      const ok = new Set(cat.map(e => e.slug));
+      return json(res, 200, { sugestoes: (r.sugestoes || []).filter(x => ok.has(x.slug)).slice(0, 3).map(x => ({ ...catalogo().find(e => e.slug === x.slug), porque: txt(x.porque, 300, ''), pronto: motorPronto(x.slug) })) });
+    }
+    if (u.pathname === '/api/projeto/novo' && req.method === 'POST') {
+      const { estilo, modo } = await corpo(req); if (!estiloDe(estilo)) return json(res, 400, { erro: 'estilo desconhecido' });
+      return json(res, 200, novoProjeto(estilo, modo === 'aleatorio' ? 'aleatorio' : 'escolha'));
+    }
+    if ((m = u.pathname.match(/^\/api\/motor\/([a-z0-9-]+)\/montar$/)) && req.method === 'POST') { if (!estiloDe(m[1])) return json(res, 404, { erro: 'estilo desconhecido' }); delete MONTAGENS[m[1]]; montarMotor(m[1]); return json(res, 200, { ok: true }); }
+    if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)$/)) && req.method === 'GET') {
+      const id = m[1]; const p = lerProjeto(id, 'projeto.json'); if (!p) return json(res, 404, { erro: 'projeto não existe' });
+      const est = p.estilo || 'cartoon-3d';
+      return json(res, 200, { estrutura: estruturaDe(p.estrutura) || null, projeto: p, roteiro: lerProjeto(id, 'roteiro.json'), job: JOBS[id] || null, cenas: est === 'cartoon-3d' ? CENAS : null,
+        estilo: { ...(estiloDe(est) || { slug: est }), pronto: motorPronto(est), montagem: MONTAGENS[est] ? { fase: MONTAGENS[est].fase, erro: MONTAGENS[est].erro, log: MONTAGENS[est].log.slice(-8) } : null } });
+    }
+    if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)$/)) && req.method === 'DELETE') {
+      const id = m[1], dir = path.join(RAIZ, 'projetos', id);
+      if (JOBS[id] && !JOBS[id].pronto && !JOBS[id].erro) return json(res, 409, { erro: 'este vídeo ainda está sendo gerado' });
+      if (!fs.existsSync(path.join(dir, 'projeto.json'))) return json(res, 404, { erro: 'projeto não existe' });
+      fs.rmSync(dir, { recursive: true, force: true }); delete JOBS[id]; return json(res, 200, { ok: true });
+    }
+    if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)\/roteiro$/))) {
+      const id = m[1], dir = path.join(RAIZ, 'projetos', id); const p = lerProjeto(id, 'projeto.json'); if (!p) return json(res, 404, { erro: 'projeto não existe' });
+      const valida = r => (p.estilo && p.estilo !== 'cartoon-3d') ? validaGenerico(r, motorInfo(p.estilo)?.roteiroExemplo) : validaRoteiro(r);
+      if (req.method === 'POST') {
+        if (p.estilo && p.estilo !== 'cartoon-3d' && !motorPronto(p.estilo)) return json(res, 409, { erro: 'o motor deste estilo ainda está sendo montado; o roteiro sai assim que ele ficar pronto', esperando: true });
+        const r = valida(extrairJSON(await agente(promptRoteiro(p)))); fs.writeFileSync(path.join(dir, 'roteiro.json'), JSON.stringify(r, null, 2)); return json(res, 200, { roteiro: r, cenas: (p.estilo || 'cartoon-3d') === 'cartoon-3d' ? CENAS : null }); }
+      if (req.method === 'PUT') { const r = valida(await corpo(req)); fs.writeFileSync(path.join(dir, 'roteiro.json'), JSON.stringify(r, null, 2)); return json(res, 200, { roteiro: r }); }
+    }
+    if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)\/gerar$/)) && req.method === 'POST') {
+      const id = m[1]; if (!lerProjeto(id, 'roteiro.json')) return json(res, 400, { erro: 'aprove o roteiro antes' });
+      if (Object.values(JOBS).some(j => !j.pronto && !j.erro)) return json(res, 409, { erro: 'já tem um vídeo sendo gerado' });
+      gerarVideo(id); return json(res, 200, { ok: true });
+    }
+    if ((m = u.pathname.match(/^\/projetos\/([a-z0-9-]+)\/out\/([\w.-]+)$/))) {
+      const f = path.join(RAIZ, 'projetos', m[1], 'out', m[2]); if (!fs.existsSync(f)) { res.writeHead(404); return res.end(); }
+      const st = fs.statSync(f), tipo = TIPOS[path.extname(f)] || 'text/plain; charset=utf-8', rg = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
+      if (rg) { const a = +rg[1] || 0, b = rg[2] ? +rg[2] : st.size - 1; res.writeHead(206, { 'content-type': tipo, 'content-range': `bytes ${a}-${b}/${st.size}`, 'accept-ranges': 'bytes', 'content-length': b - a + 1 }); return fs.createReadStream(f, { start: a, end: b }).pipe(res); }
+      res.writeHead(200, { 'content-type': tipo, 'content-length': st.size, 'accept-ranges': 'bytes' }); return fs.createReadStream(f).pipe(res);
+    }
+    // estáticos
+    const f = path.join(UI, u.pathname === '/' ? 'index.html' : path.normalize(u.pathname).replace(/^(\.\.[/\\])+/, ''));
+    if (f.startsWith(UI) && fs.existsSync(f) && fs.statSync(f).isFile()) { res.writeHead(200, { 'content-type': TIPOS[path.extname(f)] || 'application/octet-stream' }); return fs.createReadStream(f).pipe(res); }
+    res.writeHead(404); res.end('não achei');
+  } catch (e) { log('ERRO', req.method, u.pathname, e.message); json(res, 500, { erro: e.message }); }
+}).listen(PORTA, '127.0.0.1', () => { log(`Estúdio do meu-bot-video em http://127.0.0.1:${PORTA}`); adotarMontagens(); });

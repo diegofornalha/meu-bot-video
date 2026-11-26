@@ -1,0 +1,68 @@
+{
+  "cenas": {
+    "whats": true,
+    "emails": true,
+    "contas": false,
+    "espera": true
+  },
+  "textos": {
+    "ordem": "Responda quem perguntar preço e horário. Se pedirem desconto, me chame.",
+    "whatsapp": [
+      "Dr., e o meu processo?",
+      "Viu meu áudio?",
+      "Amanhã tem horário?",
+      "Saiu a sentença?",
+      "Dr., é urgente!",
+      "Me liga, por favor"
+    ],
+    "emails": [
+      "Intimação",
+      "Prazo recurso",
+      "Audiência",
+      "Petição",
+      "Honorários",
+      "Citação",
+      "Contrato"
+    ],
+    "loja": "ADV. DR. LUCAS"
+  },
+  "placas": {
+    "porta": "ABERTO"
+  },
+  "cores": {
+    "dono": "neon",
+    "cliente": "pink",
+    "loja": "turq"
+  },
+  "musica": {
+    "dor": "focus-minimal",
+    "virada": "forward-drive"
+  },
+  "resumo": [
+    "Rua de letreiros de neon na chuva, de madrugada. As poças refletem a luz e a câmera sobe pela coluna de placas até o letreiro do escritório 'ADV. DR. LUCAS', onde a figura de tubo vermelho-laranja dig",
+    "Na placa WHATSAPP à esquerda os balões acendem e empilham no compasso: 'Dr., e o meu processo?', 'Viu meu áudio?', 'Amanhã tem horário?', 'Saiu a sentença?'... O dono atende o telefone.",
+    "Na placa de e-mail à direita os envelopes empilham ('Intimação', 'Prazo recurso', 'Audiência'...). O contador vai a 99+ e um envelope cai e quebra na calçada molhada.",
+    "O dono põe a cabeça nas mãos e depois dorme em cima da mesa.",
+    "Na porta, a cliente de neon rosa bate o pé esperando, desiste e vai embora. A placa ABERTO pisca e falha.",
+    "O relógio de neon gira até as 2h.",
+    "Virada: a luz escreve a ordem letra por letra, 'Responda quem perguntar preço e horário. Se pedirem desconto, me chame.'",
+    "Cinco agentes azuis 'mb' acendem no notebook e saltam para as placas WHATSAPP, FINANCEIRO, CRM, NAVEGADOR e GMAIL.",
+    "A placa 'Aguardando você' acende com [Confirmar] [Recusar].",
+    "O dono desce até a rua na chuva e vai dormir na placa da casa, enquanto as placas dos agentes continuam acesas.",
+    "Painel no telhado: ícone, meu-bot, 'Testar grátis por 3 dias', 'Sem cartão de crédito', agentesgrok.com."
+  ],
+  "naoDaAinda": [
+    "A ordem da história ('Responda quem perguntar horário. Se for urgente, me chame.') não está na lista do site. Usei a mais próxima ('...preço e horário. Se pedirem desconto, me chame.'), então a ideia de 'se for urgente, me chame' se perde.",
+    "Abertura com os letreiros vizinhos (ESTÉTICA, PADARIA, BAR) apagando um por um até sobrar só o escritório: o motor não apaga as outras placas da rua em sequência.",
+    "Relógio parado em 01:58 no início: o motor só faz o relógio girar até as 2h, não mostra um horário inicial escolhido.",
+    "Horário em cada balão do WhatsApp (23h, 00h, 01h): o motor não tem campo de hora por mensagem.",
+    "O próximo balão acender antes de o dono soltar o telefone: o motor tem a pose de atender, mas não sincroniza um balão com o fim da ligação.",
+    "Zumbido de tubo de neon falhando exatamente às 2h: não há efeito sonoro configurável para esse momento.",
+    "Diálogo de agendamento respondido na hora no WhatsApp ('Olá, Ana! Temos às 14h e às 16h...' → '16h' → 'Pronto, reservado para amanhã às 16h.'): o motor não tem a cena de resposta do agente com textos próprios.",
+    "Pilha de envelopes do GMAIL virando um cartão único 'Resumo: 2 urgentes': essa transformação não existe no motor.",
+    "Texto da placa 'Aguardando você' com 'A Ana pediu a proposta. Montei com a sua tabela: R$ 2.400 em 3 vezes. Envio?': o motor não deixa trocar esse texto. Além disso, o R$ 2.400 em 3 vezes não vem do site, então não deveria entrar de qualque",
+    "O dono tocando em Confirmar: o motor mostra os botões, mas não tem a animação do toque.",
+    "O dono desligando a luz do escritório antes de descer: não há essa ação. Ele só desce para a rua.",
+    "Letreiro final 'Trabalha enquanto você dorme': o motor não tem uma placa extra de frase antes do painel do telhado."
+  ]
+}

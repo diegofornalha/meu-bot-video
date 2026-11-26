@@ -1,0 +1,9 @@
+.DS_Store
+node_modules/
+pagina/server.log
+projetos/*/out/
+projetos/*/build/
+.venv/
+estilos/motores/*/out/
+estilos/motores/*/conferencia/
+estilos/motores/*/montagem.log
