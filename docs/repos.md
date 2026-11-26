@@ -14,3 +14,14 @@ Avaliação viva: atualize quando um teste mostrar algo novo. Licença comercial
 | música | biblioteca do `huashu-motion` (licença livre) | Pixabay/Mixkit | faixa nova a cada vídeo |
 | efeitos | sintetizados no `mix.py` | Mixkit/Pixabay (o kit pede arquivos reais) | testar arquivos reais |
 | proibidos | `onetake`, `anything2explainer` | — | licença não comercial |
+
+## Avaliado nas v13–v15 (26/11/2026)
+| ferramenta | como foi usada | conclusão |
+|---|---|---|
+| **Remotion** (v13 "A sombra", v14 "Jornada do advogado") | projeto em `filmes/v13-sombra-remotion` e `filmes/v14-jornada-advogado`; pacotes `@remotion/transitions`, `motion-blur`, `noise`, `light-leaks` | funciona bem e o Studio ajuda a revisar, mas é **pago acima de 3 pessoas** (BRIEF). Não é o motor padrão; usar só com licença confirmada. `@remotion/sfx` é de sons de meme: **não usar** em anúncio |
+| **Blender com âncoras** (v14) | `filmes/v14-jornada-advogado/blender/` (material cel + contorno de tinta, 4 cenários, `render.py` exporta onde cada personagem 2D fica em cada quadro) | o melhor "mundo 3D" até agora; fundos de 70 s em ~10 min neste Mac. Candidato a capacidade dos motores (`mundo3d: blender`) |
+| **ViralStick** (v15) | `filmes/v15-viralstick` (kit sem arquivo de licença; usado localmente) | ótimo para cartões de dados, closes de rosto e "E se…?". O download do navegador dele trava: rodar com o Chrome do sistema (`VS_CHROME`). O gerador de trilha (`audio/music.py`) é a reserva de música do Estúdio (`gerada:<clima>`) |
+| **qa_motion** do ricksclips-style | todas as versões | mede movimento por pixel: estilos **escuros e lisos** medem pouca área em movimento e estilos de **corte seco** reprovam em cortes, sem estarem errados → metas por estilo em `estilo.json → qa` (`pagina/qa.py`). Medir o arquivo final, com acabamento |
+| acabamento (ffmpeg) | v11–v14 | brilho com `blend=screen` em YUV deixa a imagem **roxa**: fazer em RGB (`format=gbrp`). Vazamentos de luz a 100% cobrem a cena: ≤ 30%. Tudo em `pagina/acabamento.sh` |
+| Kokoro (`pf_dora`) + faster-whisper | v6, v11, v15 | voz grátis e local boa; "Gmail" sai "geméis" → escrever "os e-mails do Gmail". Útil como **narração-guia** para cronometrar mesmo quando o vídeo final não tem voz |
+| biblioteca do huashu-motion | v4–v14 | **as 11 faixas já foram usadas** (`gostos/musicas-usadas.jsonl`); daqui em diante, trilha gerada ou faixas novas com licença |

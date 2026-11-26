@@ -311,7 +311,7 @@ async function conferirMotor(slug, job) {
   if (!fs.existsSync(path.join(dir, 'out', 'mix.wav'))) throw new Error('o mix.py não gravou out/mix.wav');
   job.fase = 'conferindo movimento (render de teste)';
   const teste = path.join(dir, 'out', 'teste.mp4');
-  await rodar('node', ['core/render/video.mjs', dir, '--fps', '30', '--workers', '4', '--size', '1080x1920', '--out', teste], { cwd: LEMO }, job);
+  await rodar('node', ['core/render/video.mjs', dir, '--fps', '30', '--workers', '4', '--size', '1080x1920', '--out', teste], { cwd: LEMO, env: { RENDER_SLOTS: '1' } }, job);   // um render pesado por vez neste Mac
   const q = { log: [] }; await rodar(PY, ['-I', path.join(RAIZ, 'pagina', 'qa.py'), teste, '--kit', KIT, '--estilo', path.join(dir, 'estilo.json')], {}, q).catch(() => {});
   job.qa = q.log.filter(l => /PASS|FAIL|LOW|ok /.test(l));
   if (!q.log.some(l => /RESULT: PASS/.test(l))) throw new Error('o render de teste não passou no qa_motion: ' + job.qa.filter(l => /FAIL/.test(l)).join(' | '));
@@ -392,7 +392,7 @@ async function gerarVideo(id, { previa = false } = {}) {
     }
     fs.writeFileSync(path.join(build, 'roteiro.json'), JSON.stringify(rt, null, 2));
     job.fase = 'som'; await rodar(PY, [path.join(build, 'mix.py')], { cwd: build }, job);
-    job.fase = 'render'; await rodar('node', ['core/render/video.mjs', build, '--fps', previa ? '12' : '30', '--workers', '4', '--size', '1080x1920', '--out', path.join(build, 'out', 'video.mp4')], { cwd: LEMO }, job);   // o motor sempre desenha em 1080×1920: a prévia reduz depois
+    job.fase = 'render'; await rodar('node', ['core/render/video.mjs', build, '--fps', previa ? '12' : '30', '--workers', '4', '--size', '1080x1920', '--out', path.join(build, 'out', 'video.mp4')], { cwd: LEMO, env: { RENDER_SLOTS: '1' } }, job);   // o motor sempre desenha em 1080×1920: a prévia reduz depois
     if (previa) {
       const pv = path.join(out, 'previa.mp4'), peq = path.join(build, 'out', 'previa-peq.mp4'); job.fase = 'junção com o som';
       await rodar('ffmpeg', ['-loglevel', 'error', '-y', '-i', path.join(build, 'out', 'video.mp4'), '-vf', 'scale=432:768', '-c:v', 'libx264', '-crf', '24', peq], {}, job);
