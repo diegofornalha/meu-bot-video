@@ -1,0 +1,7 @@
+@font-face{font-family:PM;src:url(fonts/IBMPlexMono-Regular.ttf) format('truetype');font-weight:400;font-display:block}
+@font-face{font-family:PM;src:url(fonts/IBMPlexMono-Medium.ttf) format('truetype');font-weight:500;font-display:block}
+@font-face{font-family:PM;src:url(fonts/IBMPlexMono-SemiBold.ttf) format('truetype');font-weight:600 700;font-display:block}
+@font-face{font-family:PS;src:url(fonts/IBMPlexSans.ttf) format('truetype');font-weight:100 700;font-stretch:85% 100%;font-display:block}
+@font-face{font-family:PSerif;src:url(fonts/IBMPlexSerif-SemiBold.ttf) format('truetype');font-weight:600;font-display:block}
+@font-face{font-family:PSerif;src:url(fonts/IBMPlexSerif-Italic.ttf) format('truetype');font-weight:400;font-style:italic;font-display:block}
+@font-face{font-family:Hand;src:url(fonts/Caveat.ttf) format('truetype');font-weight:400 700;font-display:block}

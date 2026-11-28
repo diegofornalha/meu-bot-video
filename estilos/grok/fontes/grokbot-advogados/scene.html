@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>meu-bot — Vetor Flat Explainer</title>
+<style>
+  @font-face {
+    font-family: 'Plus Jakarta Sans';
+    src: url('file:///usr/share/fonts/truetype/sand-box/google/Plus%20Jakarta%20Sans/PlusJakartaSans-VariableFont_wght.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'Space Mono';
+    src: url('file:///usr/share/fonts/truetype/sand-box/google/Space%20Mono/SpaceMono-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'Space Mono';
+    src: url('file:///usr/share/fonts/truetype/sand-box/google/Space%20Mono/SpaceMono-Bold.ttf') format('truetype');
+    font-weight: 700;
+    font-style: normal;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: #0F172A;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #canvas {
+    position: relative;
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+  }
+
+  #stage-svg {
+    position: absolute;
+    inset: 0;
+    width: 1080px;
+    height: 1920px;
+    display: block;
+  }
+
+  /* Editorial UI overlays inside Instagram Reels safe zone */
+  #top-bar {
+    position: absolute;
+    top: 215px;
+    left: 90px;
+    right: 90px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 10;
+  }
+
+  #eyebrow-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 24px;
+    border-radius: 999px;
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    font-size: 22px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border: 3px solid #1E293B;
+    box-shadow: 5px 5px 0px #1E293B;
+    background: #1E293B;
+    color: #F8FAFC;
+  }
+
+  #eyebrow-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #2563EB;
+    display: inline-block;
+  }
+
+  #step-counter {
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    font-size: 22px;
+    letter-spacing: 1.5px;
+    padding: 10px 18px;
+    border-radius: 12px;
+  }
+
+  #progress-rail {
+    position: absolute;
+    top: 292px;
+    left: 90px;
+    right: 90px;
+    height: 8px;
+    border-radius: 99px;
+    overflow: hidden;
+    z-index: 10;
+  }
+  #progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    background: #2563EB;
+  }
+
+  #text-zone {
+    position: absolute;
+    top: 1070px;
+    left: 88px;
+    right: 88px;
+    height: 450px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    text-align: center;
+    z-index: 10;
+  }
+
+  #headline {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 800;
+    font-size: 62px;
+    line-height: 1.13;
+    letter-spacing: -0.5px;
+    word-spacing: 2px;
+    max-width: 900px;
+    color: #F8FAFC;
+  }
+
+  .hl-amber {
+    color: #F59E0B;
+  }
+  .hl-blue {
+    color: #2563EB;
+  }
+  .hl-emerald {
+    color: #10B981;
+  }
+  .hl-pill-amber {
+    display: inline-block;
+    background: #F59E0B;
+    color: #0F172A;
+    padding: 2px 18px 6px 18px;
+    border-radius: 16px;
+    margin: 2px 4px;
+  }
+  .hl-pill-blue {
+    display: inline-block;
+    background: #2563EB;
+    color: #FFFFFF;
+    padding: 2px 20px 6px 20px;
+    border-radius: 16px;
+    margin: 2px 4px;
+  }
+
+  #sub-area {
+    margin-top: 30px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .wordmark-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 44px;
+    border-radius: 22px;
+    background: #2563EB;
+    color: #FFFFFF;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 800;
+    font-size: 56px;
+    letter-spacing: -1.5px;
+    border: 4px solid #0F172A;
+    box-shadow: 8px 8px 0px #0F172A;
+  }
+
+  .sub-caption {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 600;
+    font-size: 32px;
+    line-height: 1.35;
+    max-width: 780px;
+  }
+
+  .pill-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    width: 100%;
+    max-width: 840px;
+  }
+
+  .feat-pill {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 22px;
+    border-radius: 18px;
+    font-size: 28px;
+    font-weight: 700;
+    text-align: left;
+    border: 3px solid #0F172A;
+    box-shadow: 5px 5px 0px #0F172A;
+  }
+
+  .pill-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .cta-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 54px;
+    border-radius: 999px;
+    background: #F59E0B;
+    color: #0F172A;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 800;
+    font-size: 40px;
+    letter-spacing: -0.5px;
+    border: 4px solid #0F172A;
+    box-shadow: 0px 8px 0px #1E293B;
+  }
+</style>
+</head>
+<body>
+<div id="canvas">
+  <svg id="stage-svg" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <pattern id="grid-dark" width="48" height="48" patternUnits="userSpaceOnUse">
+        <circle cx="24" cy="24" r="2" fill="#334155" opacity="0.55" />
+      </pattern>
+      <pattern id="grid-light" width="48" height="48" patternUnits="userSpaceOnUse">
+        <circle cx="24" cy="24" r="2" fill="#CBD5E1" opacity="0.7" />
+      </pattern>
+      <clipPath id="panel-clip">
+        <rect id="panel-clip-rect" x="0" y="0" width="0" height="400" rx="24" />
+      </clipPath>
+    </defs>
+
+    <!-- Base Background -->
+    <rect id="bg-base" x="0" y="0" width="1080" height="1920" fill="#0F172A" />
+    <rect id="bg-grid" x="0" y="0" width="1080" height="1920" fill="url(#grid-dark)" />
+
+    <!-- Shape-driven wipe circle for major act transitions -->
+    <circle id="wipe-circle" cx="540" cy="680" r="0" fill="#F8FAFC" />
+    <rect id="wipe-grid" x="0" y="0" width="1080" height="1920" fill="url(#grid-light)" opacity="0" />
+
+    <!-- Subtle decorative frame markers outside safe zone -->
+    <g id="ambient-deco" opacity="0.45">
+      <line x1="90" y1="168" x2="170" y2="168" stroke="#3B82F6" stroke-width="4" stroke-linecap="round" />
+      <line x1="910" y1="168" x2="990" y2="168" stroke="#3B82F6" stroke-width="4" stroke-linecap="round" />
+      <line x1="90" y1="1580" x2="990" y2="1580" stroke="#3B82F6" stroke-width="2" stroke-dasharray="10 12" opacity="0.5" />
+    </g>
+
+    <!-- 2D Virtual Camera World (centered around hero stage 540, 680) -->
+    <g id="world-cam" transform="translate(540, 680) scale(1) translate(-540, -680)">
+
+      <!-- Continuous horizontal/branching mechanism tracks behind hero -->
+      <g id="mechanism-tracks"></g>
+
+      <!-- Rotating geometric halo behind hero shape -->
+      <g id="hero-halo" transform="translate(540, 680)">
+        <circle id="halo-outer" cx="0" cy="0" r="245" fill="none" stroke="#3B82F6" stroke-width="3" stroke-dasharray="14 14" opacity="0.35" />
+        <circle id="halo-inner" cx="0" cy="0" r="198" fill="#1E3A8A" opacity="0.18" />
+      </g>
+
+      <!-- Secondary orbiting / splitting / recombining elements -->
+      <g id="secondary-back"></g>
+
+      <!-- Primary Morphing Hero Silhouette (centered at 540,680 via offset 260,400 for 560x560 coords) -->
+      <g id="hero-group" transform="translate(260, 400)">
+        <path id="hero-shadow" d="" fill="#090D16" transform="translate(12, 14)" />
+        <path id="hero-shape" d="" fill="#2563EB" stroke="#0F172A" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" />
+        <g id="hero-internal"></g>
+      </g>
+
+      <!-- Foreground vector accents (packets, checkmarks, flying items, sparkles) -->
+      <g id="secondary-front"></g>
+    </g>
+  </svg>
+
+  <!-- Safe-zone Editorial Typography -->
+  <div id="top-bar">
+    <div id="eyebrow-pill"><span id="eyebrow-dot"></span><span id="eyebrow-text">ADVOCACIA</span></div>
+    <div id="step-counter">01 / 16</div>
+  </div>
+  <div id="progress-rail"><div id="progress-fill"></div></div>
+
+  <div id="text-zone">
+    <div id="headline"></div>
+    <div id="sub-area"></div>
+  </div>
+</div>
+
+<script src="node_modules/flubber/build/flubber.min.js"></script>
+<script>
+// ==================== MATH & EASING ====================
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeInOutCubic = t => {
+  t = clamp(t);
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+};
+const easeOutCubic = t => 1 - Math.pow(1 - clamp(t), 3);
+const easeOutBack = t => {
+  t = clamp(t);
+  const c1 = 1.70158;
+  const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+};
+const easeInOutQuart = t => {
+  t = clamp(t);
+  return t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
+};
+
+function lerpHex(hexA, hexB, t) {
+  t = clamp(t);
+  const a = parseInt(hexA.slice(1), 16);
+  const b = parseInt(hexB.slice(1), 16);
+  const ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
+  const br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
+  const r = Math.round(lerp(ar, br, t));
+  const g = Math.round(lerp(ag, bg, t));
+  const bl = Math.round(lerp(ab, bb, t));
+  return '#' + ((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1);
+}
+
+// ==================== 16 HERO SVG SILHOUETTES (560x560 stage) ====================
+const SHAPES = {
+  folder: 'M 136,155 L 236,155 Q 254,155 264,170 L 280,192 L 424,192 Q 448,192 448,216 L 448,388 Q 448,412 424,412 L 136,412 Q 112,412 112,388 L 112,179 Q 112,155 136,155 Z',
+  clock: 'M 280,122 C 367.3,122 438,192.7 438,280 C 438,367.3 367.3,438 280,438 C 192.7,438 122,367.3 122,280 C 122,192.7 192.7,122 280,122 Z',
+  deskHub: 'M 148,162 L 412,162 Q 448,162 448,198 L 448,362 Q 448,398 412,398 L 148,398 Q 112,398 112,362 L 112,198 Q 112,162 148,162 Z',
+  funnel: 'M 122,135 L 438,135 Q 454,135 444,154 L 326,294 L 326,418 Q 326,435 308,435 L 252,435 Q 234,435 234,418 L 234,294 L 116,154 Q 106,135 122,135 Z',
+  hexCore: 'M 255,124 Q 280,110 305,124 L 410,185 Q 435,200 435,229 L 435,331 Q 435,360 410,375 L 305,436 Q 280,450 255,436 L 150,375 Q 125,360 125,331 L 125,229 Q 125,200 150,185 Z',
+  intakeGate: 'M 160,138 L 400,138 Q 438,138 438,176 L 438,384 Q 438,422 400,422 L 160,422 Q 122,422 122,384 L 122,176 Q 122,138 160,138 Z',
+  prismSplit: 'M 125,180 Q 125,148 156,144 L 408,118 Q 440,115 440,148 L 440,412 Q 440,445 408,442 L 156,416 Q 125,412 125,380 Z',
+  docCompact: 'M 172,114 L 344,114 L 414,184 L 414,416 Q 414,446 384,446 L 172,446 Q 142,446 142,416 L 142,144 Q 142,114 172,114 Z',
+  datePin: 'M 280,116 C 356,116 416,174 416,248 C 416,326 322,418 292,444 Q 280,454 268,444 C 238,418 144,326 144,248 C 144,174 204,116 280,116 Z',
+  calendar: 'M 158,136 L 402,136 Q 438,136 438,172 L 438,388 Q 438,424 402,424 L 158,424 Q 122,424 122,388 L 122,172 Q 122,136 158,136 Z',
+  replyBubble: 'M 164,146 L 396,146 Q 444,146 444,194 L 444,326 Q 444,374 396,374 L 222,374 L 146,434 Q 134,442 138,426 L 154,374 Q 116,368 116,326 L 116,194 Q 116,146 164,146 Z',
+  sendPlane: 'M 438,266 Q 456,280 438,294 L 154,424 Q 130,434 138,408 L 182,296 L 288,280 L 182,264 L 138,152 Q 130,126 154,136 Z',
+  loopHub: 'M 280,122 C 367.3,122 438,192.7 438,280 C 438,367.3 367.3,438 280,438 C 192.7,438 122,367.3 122,280 C 122,192.7 192.7,122 280,122 Z',
+  scales: 'M 264,126 L 296,126 L 296,168 L 418,168 Q 434,168 434,184 Q 434,200 418,200 L 296,200 L 296,386 L 378,386 Q 396,386 396,406 L 396,426 L 164,426 L 164,406 Q 164,386 182,386 L 264,386 L 264,200 L 142,200 Q 126,200 126,184 Q 126,168 142,168 L 264,168 Z',
+  moon: 'M 314,124 A 158,158 0 1 0 422,356 A 132,132 0 0 1 314,124 Z',
+  diamond: 'M 262,124 Q 280,106 298,124 L 436,262 Q 454,280 436,298 L 298,436 Q 280,454 262,436 L 124,298 Q 106,280 124,262 Z',
+  arrowUp: 'M 262,122 Q 280,104 298,122 L 428,252 Q 444,268 424,282 L 348,282 L 348,412 Q 348,440 320,440 L 240,440 Q 212,440 212,412 L 212,282 L 136,282 Q 116,268 132,252 Z'
+};
+
+// Precompute flubber interpolators for every consecutive transition
+const BEAT_ORDER = [
+  'folder',      // 0: Dev 1 (0 - 7.5) -> morphs to clock mid-beat? Actually let's give 17 shapes for 16 beats + mid-hook!
+  'clock',       // 1: Dev 2 (7.5 - 15)
+  'funnel',      // 2: Dev 3 (15 - 22.5)
+  'hexCore',     // 3: Dev 4 (22.5 - 30)
+  'intakeGate',  // 4: Dev 5 (30 - 37.5)
+  'prismSplit',  // 5: Dev 6 (37.5 - 45)
+  'docCompact',  // 6: Dev 7 (45 - 52.5)
+  'datePin',     // 7: Dev 8 (52.5 - 60)
+  'calendar',    // 8: Dev 9 (60 - 67.5)
+  'replyBubble', // 9: Dev 10 (67.5 - 75)
+  'sendPlane',   // 10: Dev 11 (75 - 82.5)
+  'loopHub',     // 11: Dev 12 (82.5 - 90)
+  'scales',      // 12: Dev 13 (90 - 97.5)
+  'moon',        // 13: Dev 14 (97.5 - 105)
+  'diamond',     // 14: Dev 15 (105 - 112.5)
+  'arrowUp'      // 15: Dev 16 (112.5 - 120)
+];
+
+const INTERPS = {};
+for (let i = 0; i < BEAT_ORDER.length - 1; i++) {
+  const k1 = BEAT_ORDER[i], k2 = BEAT_ORDER[i + 1];
+  INTERPS[i] = flubber.interpolate(SHAPES[k1], SHAPES[k2], { maxSegmentLength: 4 });
+}
+// Also extra morph inside Dev 1 (folder -> deskHub) or let's keep folder -> clock right on Dev 1->2 transition!
+const HOOK_CLOCK_INTERP = flubber.interpolate(SHAPES.folder, SHAPES.clock, { maxSegmentLength: 4 });
+
+// ==================== 16 DEVELOPMENTS SPEC ====================
+const BEAT_DUR = 7.5; // 16 * 7.5 = 120.0s
+const BEATS = [
+  {
+    id: 0, eyebrow: 'ADVOCACIA', theme: 'dark',
+    shapeFill: '#2563EB', strokeCol: '#090D16',
+    cam: { x: 0, y: 0, z: 1.0, x2: 0, y2: -10, z2: 1.06 },
+    headline: 'Seu escritório ainda afunda em <span style="color:#93C5FD">papel e prazo</span>?',
+    sub: '<div class="sub-caption" style="color:#94A3B8">Pastas empilhadas, horas perdidas e urgências acumuladas.</div>'
+  },
+  {
+    id: 1, eyebrow: 'A ROTINA REAL', theme: 'dark',
+    shapeFill: '#1D4ED8', strokeCol: '#090D16',
+    cam: { x: 0, y: -10, z: 1.06, x2: 18, y2: 10, z2: 0.92 },
+    headline: 'O dia começa e tudo chega ao mesmo tempo:',
+    sub: `<div class="pill-grid">
+      <div class="feat-pill" style="background:#1E293B;color:#F8FAFC;border-color:#3B82F6"><span class="pill-dot" style="background:#60A5FA"></span>Petições</div>
+      <div class="feat-pill" style="background:#1E293B;color:#F8FAFC;border-color:#3B82F6"><span class="pill-dot" style="background:#60A5FA"></span>Clientes</div>
+      <div class="feat-pill" style="background:#1E293B;color:#F8FAFC;border-color:#3B82F6"><span class="pill-dot" style="background:#60A5FA"></span>Prazos</div>
+      <div class="feat-pill" style="background:#1E293B;color:#F8FAFC;border-color:#3B82F6"><span class="pill-dot" style="background:#60A5FA"></span>Tarefas manuais</div>
+    </div>`
+  },
+  {
+    id: 2, eyebrow: 'O GARGALO', theme: 'dark',
+    shapeFill: '#3B82F6', strokeCol: '#090D16',
+    cam: { x: 18, y: 10, z: 0.92, x2: 0, y2: 0, z2: 1.12 },
+    headline: 'Quando tudo passa por trabalho manual, o fluxo trava.',
+    sub: '<div class="sub-caption" style="color:#94A3B8">O volume cresce, mas a sua equipe não deveria travar junto.</div>'
+  },
+  {
+    id: 3, eyebrow: 'A VIRADA', theme: 'light',
+    shapeFill: '#2563EB', strokeCol: '#0F172A',
+    cam: { x: 0, y: 0, z: 1.12, x2: 0, y2: 0, z2: 1.0 },
+    headline: 'Conheça uma nova forma<br>de operar com o',
+    sub: '<div class="wordmark-badge">meu-bot</div><div class="sub-caption" style="color:#475569">Automação inteligente para o dia a dia jurídico.</div>'
+  },
+  {
+    id: 4, eyebrow: '01 · ENTRADA', theme: 'light',
+    shapeFill: '#2563EB', strokeCol: '#0F172A',
+    cam: { x: 70, y: 0, z: 1.0, x2: 0, y2: 0, z2: 1.04 },
+    headline: 'Uma mensagem ou documento chega ao escritório.',
+    sub: '<div class="sub-caption" style="color:#475569">Em vez de se perder no caos, tudo entra em um único canal.</div>'
+  },
+  {
+    id: 5, eyebrow: '02 · TRIAGEM', theme: 'light',
+    shapeFill: '#1D4ED8', strokeCol: '#0F172A',
+    cam: { x: 0, y: 0, z: 1.04, x2: -25, y2: 0, z2: 0.96 },
+    headline: 'O <span class="hl-blue">meu-bot</span> lê, organiza e <span class="hl-pill-amber">separa por prioridade.</span>',
+    sub: '<div class="sub-caption" style="color:#475569">Prazos, documentos e dúvidas seguem cada um para a trilha certa.</div>'
+  },
+  {
+    id: 6, eyebrow: 'RESUMO DE PROCESSOS', theme: 'light',
+    shapeFill: '#2563EB', strokeCol: '#0F172A',
+    cam: { x: -25, y: 0, z: 0.96, x2: 0, y2: -14, z2: 1.08 },
+    headline: 'Resume documentos longos nos <span class="hl-pill-amber">pontos-chave.</span>',
+    sub: '<div class="sub-caption" style="color:#475569">Leitura ágil de processos para você decidir mais rápido.</div>'
+  },
+  {
+    id: 7, eyebrow: 'EXTRAÇÃO DE PRAZOS', theme: 'light',
+    shapeFill: '#F59E0B', strokeCol: '#0F172A',
+    cam: { x: 0, y: -14, z: 1.08, x2: 24, y2: 14, z2: 1.02 },
+    headline: 'Cada prazo importante vira <span class="hl-pill-amber">alerta imediato.</span>',
+    sub: '<div class="sub-caption" style="color:#475569">O detalhe crítico sai do texto e ganha destaque automático.</div>'
+  },
+  {
+    id: 8, eyebrow: 'PRAZOS E AGENDA', theme: 'light',
+    shapeFill: '#2563EB', strokeCol: '#0F172A',
+    cam: { x: 24, y: 14, z: 1.02, x2: 0, y2: 0, z2: 1.04 },
+    headline: 'Organiza <span class="hl-pill-amber">prazos e agenda</span> sem falhas.',
+    sub: '<div class="sub-caption" style="color:#475569">Tudo encaixado no calendário antes de virar correria.</div>'
+  },
+  {
+    id: 9, eyebrow: 'PREPARO DE RESPOSTA', theme: 'light',
+    shapeFill: '#2563EB', strokeCol: '#0F172A',
+    cam: { x: 0, y: 0, z: 1.04, x2: -32, y2: -10, z2: 1.05 },
+    headline: 'Prepara respostas com base no contexto do caso.',
+    sub: '<div class="sub-caption" style="color:#475569">Comunicação objetiva, alinhada e pronta para seguir.</div>'
+  },
+  {
+    id: 10, eyebrow: 'ATENDIMENTO', theme: 'light',
+    shapeFill: '#10B981', strokeCol: '#0F172A',
+    cam: { x: -32, y: -10, z: 1.05, x2: 32, y2: 0, z2: 1.0 },
+    headline: 'Responde clientes com <span class="hl-pill-amber">agilidade e clareza.</span>',
+    sub: '<div class="sub-caption" style="color:#475569">Seu cliente recebe retorno rápido enquanto você advoga.</div>'
+  },
+  {
+    id: 11, eyebrow: 'ROTINAS AUTOMÁTICAS', theme: 'light',
+    shapeFill: '#2563EB', strokeCol: '#0F172A',
+    cam: { x: 32, y: 0, z: 1.0, x2: 0, y2: 0, z2: 0.90 },
+    headline: 'Cria <span class="hl-pill-amber">rotinas automáticas</span> que conectam tudo.',
+    sub: '<div class="sub-caption" style="color:#475569">Da entrada ao acompanhamento, um ciclo contínuo sem atrito.</div>'
+  },
+  {
+    id: 12, eyebrow: 'MAIS FOCO JURÍDICO', theme: 'dark',
+    shapeFill: '#2563EB', strokeCol: '#090D16',
+    cam: { x: 0, y: 0, z: 0.90, x2: 0, y2: 0, z2: 1.02 },
+    headline: 'Menos operação repetitiva, <span class="hl-amber">mais estratégia</span>.',
+    sub: '<div class="sub-caption" style="color:#CBD5E1">Seu escritório organizado para atuar no que realmente exige você.</div>'
+  },
+  {
+    id: 13, eyebrow: 'SEMPRE ATIVO', theme: 'dark',
+    shapeFill: '#1D4ED8', strokeCol: '#090D16',
+    cam: { x: 0, y: 0, z: 1.02, x2: 0, y2: -12, z2: 1.06 },
+    headline: 'O fluxo segue <span class="hl-amber">em dia</span> mesmo fora do expediente.',
+    sub: '<div class="sub-caption" style="color:#CBD5E1">Tranquilidade no fim do dia com a rotina sob controle.</div>'
+  },
+  {
+    id: 14, eyebrow: 'TUDO INTEGRADO', theme: 'dark',
+    shapeFill: '#2563EB', strokeCol: '#090D16',
+    cam: { x: 0, y: -12, z: 1.06, x2: 0, y2: 0, z2: 0.98 },
+    headline: 'Quatro pilares em um único fluxo:',
+    sub: `<div class="pill-grid">
+      <div class="feat-pill" style="background:#1E293B;color:#F8FAFC;border-color:#F59E0B"><span class="pill-dot" style="background:#F59E0B"></span>Prazos e agenda</div>
+      <div class="feat-pill" style="background:#1E293B;color:#F8FAFC;border-color:#10B981"><span class="pill-dot" style="background:#10B981"></span>Resposta a clientes</div>
+      <div class="feat-pill" style="background:#1E293B;color:#F8FAFC;border-color:#F59E0B"><span class="pill-dot" style="background:#F59E0B"></span>Resumo processual</div>
+      <div class="feat-pill" style="background:#1E293B;color:#F8FAFC;border-color:#10B981"><span class="pill-dot" style="background:#10B981"></span>Rotinas automáticas</div>
+    </div>`
+  },
+  {
+    id: 15, eyebrow: 'PRÓXIMO PASSO', theme: 'dark',
+    shapeFill: '#2563EB', strokeCol: '#090D16',
+    cam: { x: 0, y: 0, z: 0.98, x2: 0, y2: 0, z2: 1.04 },
+    headline: 'Automatize seu<br>escritório com o',
+    sub: '<div class="wordmark-badge" style="border-color:#60A5FA;box-shadow:8px 8px 0px #1E3A8A">meu-bot</div><div class="cta-button" id="cta-btn">Comece agora</div>'
+  }
+];
+
+// Helper SVG string builder
+function svgEl(tag, attrs = {}) {
+  const s = Object.entries(attrs).map(([k, v]) => `${k}="${v}"`).join(' ');
+  return `<${tag} ${s} />`;
+}
+
+// Render internal & secondary vector animations per beat
+function renderBeatDetails(beatIdx, p, t) {
+  // p = local progress [0..1] inside the 7.5s beat
+  const enter = easeOutCubic(p / 0.16);
+  const exit = p > 0.86 ? 1 - easeInOutCubic((p - 0.86) / 0.14) : 1;
+  const vis = clamp(enter * exit);
+
+  let internal = '';
+  let tracks = '';
+  let secBack = '';
+  let secFront = '';
+
+  if (beatIdx === 0) {
+    // Dev 1: Folder rises from baseline, stacked sheets fan up, small clock spins
+    const lineW = easeOutCubic(p / 0.18) * 760;
+    tracks += `<line x1="${540 - lineW/2}" y1="920" x2="${540 + lineW/2}" y2="920" stroke="#3B82F6" stroke-width="6" stroke-linecap="round" opacity="${vis}" />`;
+    // Stacked papers behind folder
+    const stackLift = easeOutBack(clamp((p - 0.12) / 0.25)) * 34;
+    secBack += `
+      <g transform="translate(540, 680)" opacity="${vis}">
+        <rect x="-138" y="${-165 - stackLift}" width="250" height="220" rx="16" fill="#DBEAFE" stroke="#090D16" stroke-width="6" transform="rotate(-5)" />
+        <rect x="-112" y="${-155 - stackLift*0.6}" width="250" height="220" rx="16" fill="#93C5FD" stroke="#090D16" stroke-width="6" transform="rotate(3)" />
+      </g>`;
+    // Folder lines & tab detail inside 560x560
+    internal += `
+      <g opacity="${vis}">
+        <rect x="150" y="232" width="140" height="16" rx="8" fill="#DBEAFE" />
+        <rect x="150" y="268" width="210" height="12" rx="6" fill="#93C5FD" opacity="0.85" />
+        <rect x="150" y="296" width="175" height="12" rx="6" fill="#93C5FD" opacity="0.65" />
+      </g>`;
+    // Spinning urgent clock badge popping at top-right
+    const popC = easeOutBack(clamp((p - 0.28) / 0.22));
+    const handAngle = p * 1080;
+    secFront += `
+      <g transform="translate(725, 495) scale(${popC})" opacity="${vis}">
+        <circle cx="4" cy="6" r="56" fill="#090D16" />
+        <circle cx="0" cy="0" r="56" fill="#F8FAFC" stroke="#090D16" stroke-width="6" />
+        <circle cx="0" cy="0" r="44" fill="none" stroke="#93C5FD" stroke-width="4" stroke-dasharray="6 8" />
+        <line x1="0" y1="0" x2="0" y2="-28" stroke="#2563EB" stroke-width="6" stroke-linecap="round" transform="rotate(${handAngle})" />
+        <line x1="0" y1="0" x2="18" y2="0" stroke="#0F172A" stroke-width="6" stroke-linecap="round" transform="rotate(${handAngle * 0.15})" />
+        <circle cx="0" cy="0" r="6" fill="#2563EB" />
+      </g>`;
+  }
+
+  else if (beatIdx === 1) {
+    // Dev 2: Clock face + 4 orbiting input tokens
+    const rot = p * 720;
+    internal += `
+      <g opacity="${vis}">
+        <circle cx="280" cy="280" r="122" fill="#EFF6FF" stroke="#090D16" stroke-width="6" />
+        <line x1="280" y1="280" x2="280" y2="190" stroke="#2563EB" stroke-width="9" stroke-linecap="round" transform="rotate(${rot}, 280, 280)" />
+        <line x1="280" y1="280" x2="342" y2="280" stroke="#0F172A" stroke-width="9" stroke-linecap="round" transform="rotate(${rot * 0.2}, 280, 280)" />
+        <circle cx="280" cy="280" r="12" fill="#0F172A" />
+      </g>`;
+    const angles = [ -135, -45, 45, 135 ];
+    const colors = [ '#60A5FA', '#3B82F6', '#93C5FD', '#2563EB' ];
+    angles.forEach((baseA, idx) => {
+      const pop = easeOutBack(clamp((p - idx * 0.1) / 0.22));
+      const a = (baseA + p * 38) * Math.PI / 180;
+      const rx = 540 + Math.cos(a) * 265;
+      const ry = 680 + Math.sin(a) * 235;
+      secFront += `
+        <g transform="translate(${rx.toFixed(1)}, ${ry.toFixed(1)}) scale(${pop})" opacity="${vis}">
+          <rect x="-42" y="-32" width="84" height="64" rx="16" fill="#090D16" transform="translate(5,6)" />
+          <rect x="-42" y="-32" width="84" height="64" rx="16" fill="${colors[idx]}" stroke="#090D16" stroke-width="5" />
+          <rect x="-24" y="-10" width="48" height="8" rx="4" fill="#F8FAFC" />
+          <rect x="-24" y="6" width="32" height="8" rx="4" fill="#DBEAFE" />
+        </g>`;
+    });
+  }
+
+  else if (beatIdx === 2) {
+    // Dev 3: Bottleneck funnel with queued blocks piling above
+    internal += `
+      <g opacity="${vis}">
+        <line x1="150" y1="168" x2="410" y2="168" stroke="#DBEAFE" stroke-width="8" stroke-linecap="round" />
+        <rect x="256" y="304" width="48" height="106" rx="10" fill="#1E3A8A" />
+      </g>`;
+    // 4 blocks jammed at the funnel mouth
+    const jamShift = Math.sin(p * Math.PI * 6) * 4;
+    const blocks = [
+      { x: 465, y: 475, r: -10, c: '#60A5FA' },
+      { x: 540, y: 460, r: 6, c: '#93C5FD' },
+      { x: 615, y: 480, r: 12, c: '#DBEAFE' },
+      { x: 540, y: 525, r: -3, c: '#3B82F6' }
+    ];
+    blocks.forEach((b, i) => {
+      const drop = easeOutCubic(clamp((p - i * 0.08) / 0.25));
+      const yPos = lerp(320, b.y, drop) + (i % 2 === 0 ? jamShift : -jamShift);
+      secFront += `
+        <g transform="translate(${b.x}, ${yPos.toFixed(1)}) rotate(${b.r})" opacity="${vis}">
+          <rect x="-32" y="-22" width="64" height="44" rx="10" fill="${b.c}" stroke="#090D16" stroke-width="5" />
+        </g>`;
+    });
+  }
+
+  else if (beatIdx === 3) {
+    // Dev 4: HexCore + radiating rings (shift to light editorial studio)
+    const pulse = 1 + Math.sin(p * Math.PI * 2) * 0.04;
+    internal += `
+      <g opacity="${vis}" transform="translate(280, 280) scale(${pulse}) translate(-280, -280)">
+        <circle cx="280" cy="280" r="88" fill="#EFF6FF" stroke="#0F172A" stroke-width="6" />
+        <circle cx="280" cy="280" r="46" fill="#2563EB" />
+        <circle cx="280" cy="280" r="18" fill="#10B981" />
+        <line x1="280" y1="150" x2="280" y2="190" stroke="#93C5FD" stroke-width="8" stroke-linecap="round" />
+        <line x1="280" y1="370" x2="280" y2="410" stroke="#93C5FD" stroke-width="8" stroke-linecap="round" />
+        <line x1="150" y1="280" x2="190" y2="280" stroke="#93C5FD" stroke-width="8" stroke-linecap="round" />
+        <line x1="370" y1="280" x2="410" y2="280" stroke="#93C5FD" stroke-width="8" stroke-linecap="round" />
+      </g>`;
+  }
+
+  else if (beatIdx === 4) {
+    // Dev 5: Intake rail from left -> message bubble + doc gliding into intakeGate
+    tracks += `<line x1="40" y1="680" x2="980" y2="680" stroke="#CBD5E1" stroke-width="8" stroke-dasharray="18 14" opacity="${vis}" />`;
+    tracks += `<line x1="40" y1="680" x2="410" y2="680" stroke="#2563EB" stroke-width="8" stroke-linecap="round" opacity="${vis}" />`;
+
+    internal += `
+      <g opacity="${vis}">
+        <rect x="166" y="185" width="228" height="190" rx="22" fill="#EFF6FF" stroke="#0F172A" stroke-width="5" />
+        <path d="M 225,280 L 270,322 L 340,242" fill="none" stroke="#10B981" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+      </g>`;
+
+    // Incoming client message packet & document packet sliding along x=130 -> x=420
+    const slide1 = easeInOutCubic(clamp(p / 0.55));
+    const slide2 = easeInOutCubic(clamp((p - 0.25) / 0.55));
+    const x1 = lerp(120, 415, slide1);
+    const scale1 = slide1 > 0.85 ? 1 - (slide1 - 0.85) / 0.15 : 1;
+    secFront += `
+      <g transform="translate(${x1.toFixed(1)}, 680) scale(${scale1.toFixed(2)})" opacity="${vis}">
+        <rect x="-46" y="-36" width="92" height="72" rx="18" fill="#FFFFFF" stroke="#0F172A" stroke-width="5" />
+        <circle cx="-18" cy="0" r="6" fill="#2563EB" />
+        <circle cx="0" cy="0" r="6" fill="#2563EB" />
+        <circle cx="18" cy="0" r="6" fill="#2563EB" />
+      </g>`;
+    if (p > 0.25) {
+      const x2 = lerp(100, 415, slide2);
+      const scale2 = slide2 > 0.85 ? 1 - (slide2 - 0.85) / 0.15 : 1;
+      secFront += `
+        <g transform="translate(${x2.toFixed(1)}, 680) scale(${scale2.toFixed(2)})" opacity="${vis}">
+          <rect x="-38" y="-48" width="76" height="96" rx="14" fill="#DBEAFE" stroke="#0F172A" stroke-width="5" />
+          <rect x="-22" y="-22" width="44" height="8" rx="4" fill="#2563EB" />
+          <rect x="-22" y="-4" width="32" height="8" rx="4" fill="#2563EB" />
+          <rect x="-22" y="14" width="38" height="8" rx="4" fill="#1D4ED8" />
+        </g>`;
+    }
+  }
+
+  else if (beatIdx === 5) {
+    // Dev 6: Prism splits single rail into 3 sorted tracks (#F59E0B Prazos, #2563EB Docs, #10B981 Clientes)
+    const branchDraw = easeOutCubic(clamp(p / 0.45));
+    tracks += `
+      <g opacity="${vis}">
+        <line x1="60" y1="680" x2="400" y2="680" stroke="#2563EB" stroke-width="8" stroke-linecap="round" />
+        <path d="M 680,620 C 780,620 800,520 ${lerp(680, 980, branchDraw)},520" fill="none" stroke="#F59E0B" stroke-width="8" stroke-linecap="round" />
+        <line x1="680" y1="680" x2="${lerp(680, 980, branchDraw)}" y2="680" stroke="#2563EB" stroke-width="8" stroke-linecap="round" />
+        <path d="M 680,740 C 780,740 800,840 ${lerp(680, 980, branchDraw)},840" fill="none" stroke="#10B981" stroke-width="8" stroke-linecap="round" />
+      </g>`;
+
+    internal += `
+      <g opacity="${vis}">
+        <circle cx="235" cy="280" r="24" fill="#EFF6FF" />
+        <line x1="259" y1="280" x2="365" y2="210" stroke="#F59E0B" stroke-width="10" stroke-linecap="round" />
+        <line x1="259" y1="280" x2="365" y2="280" stroke="#DBEAFE" stroke-width="10" stroke-linecap="round" />
+        <line x1="259" y1="280" x2="365" y2="350" stroke="#10B981" stroke-width="10" stroke-linecap="round" />
+      </g>`;
+
+    // 3 sorted tokens emerging rightwards
+    const out = easeOutCubic(clamp((p - 0.35) / 0.5));
+    if (p > 0.35) {
+      const px = lerp(700, 910, out);
+      secFront += `
+        <g opacity="${vis}">
+          <rect x="${px-26}" y="494" width="52" height="52" rx="14" fill="#F59E0B" stroke="#0F172A" stroke-width="5" />
+          <rect x="${px-26}" y="654" width="52" height="52" rx="14" fill="#2563EB" stroke="#0F172A" stroke-width="5" />
+          <rect x="${px-26}" y="814" width="52" height="52" rx="14" fill="#10B981" stroke="#0F172A" stroke-width="5" />
+        </g>`;
+    }
+  }
+
+  else if (beatIdx === 6) {
+    // Dev 7: Document summary - dense gray lines morph/compress into 3 key-point bars + scan beam
+    const scanP = clamp((p - 0.18) / 0.45);
+    const beamY = lerp(180, 395, easeInOutCubic(scanP));
+    const highlightP = easeOutCubic(clamp((p - 0.38) / 0.32));
+
+    internal += `
+      <g opacity="${vis}">
+        <!-- Folded corner -->
+        <path d="M 344,114 L 344,184 L 414,184 Z" fill="#93C5FD" stroke="#0F172A" stroke-width="5" stroke-linejoin="round" />
+        <!-- Inner white paper card -->
+        <rect x="172" y="205" width="212" height="205" rx="16" fill="#FFFFFF" stroke="#0F172A" stroke-width="5" />
+        <!-- Dense lines fading out -->
+        <g opacity="${1 - highlightP}">
+          <rect x="194" y="232" width="168" height="10" rx="5" fill="#94A3B8" />
+          <rect x="194" y="256" width="142" height="10" rx="5" fill="#CBD5E1" />
+          <rect x="194" y="280" width="162" height="10" rx="5" fill="#94A3B8" />
+          <rect x="194" y="304" width="128" height="10" rx="5" fill="#CBD5E1" />
+          <rect x="194" y="328" width="154" height="10" rx="5" fill="#94A3B8" />
+          <rect x="194" y="352" width="110" height="10" rx="5" fill="#CBD5E1" />
+        </g>
+        <!-- Crisp 3 key-point summary bars -->
+        <g opacity="${highlightP}">
+          <rect x="194" y="234" width="${168 * highlightP}" height="28" rx="9" fill="#F59E0B" stroke="#0F172A" stroke-width="3" />
+          <rect x="194" y="284" width="${142 * highlightP}" height="24" rx="8" fill="#2563EB" />
+          <rect x="194" y="328" width="${156 * highlightP}" height="24" rx="8" fill="#10B981" />
+        </g>
+        <!-- Scan beam -->
+        ${scanP > 0 && scanP < 1 ? `<line x1="158" y1="${beamY}" x2="398" y2="${beamY}" stroke="#F59E0B" stroke-width="6" stroke-linecap="round" />` : ''}
+      </g>`;
+  }
+
+  else if (beatIdx === 7) {
+    // Dev 8: Amber date pin pulsing with curved extraction trail from left
+    const arcDraw = easeOutCubic(clamp(p / 0.5));
+    tracks += `
+      <path d="M 140,560 Q 340,460 540,680" fill="none" stroke="#F59E0B" stroke-width="7" stroke-dasharray="14 12" opacity="${vis * arcDraw}" />`;
+    const ringScale = 1 + (p * 1.4 % 1) * 0.45;
+    const ringOp = (1 - (p * 1.4 % 1)) * 0.7 * vis;
+    secBack += `
+      <circle cx="540" cy="645" r="${120 * ringScale}" fill="none" stroke="#F59E0B" stroke-width="6" opacity="${ringOp}" />`;
+    internal += `
+      <g opacity="${vis}">
+        <circle cx="280" cy="248" r="72" fill="#FFFFFF" stroke="#0F172A" stroke-width="6" />
+        <path d="M 280,206 L 280,248 L 312,268" fill="none" stroke="#0F172A" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="280" cy="248" r="9" fill="#F59E0B" />
+      </g>`;
+  }
+
+  else if (beatIdx === 8) {
+    // Dev 9: Line grows into calendar header panel + grid cells + amber deadline slot + emerald check
+    const panelW = easeOutCubic(clamp(p / 0.35)) * 284;
+    const checkPop = easeOutBack(clamp((p - 0.45) / 0.25));
+    internal += `
+      <g opacity="${vis}">
+        <!-- Top binder rings -->
+        <rect x="194" y="114" width="22" height="44" rx="11" fill="#DBEAFE" stroke="#0F172A" stroke-width="5" />
+        <rect x="344" y="114" width="22" height="44" rx="11" fill="#DBEAFE" stroke="#0F172A" stroke-width="5" />
+        <!-- Inner white calendar body -->
+        <rect x="148" y="218" width="264" height="178" rx="16" fill="#FFFFFF" stroke="#0F172A" stroke-width="5" />
+        <!-- Line growing into header bar -->
+        <rect x="138" y="162" width="${panelW}" height="46" rx="12" fill="#1D4ED8" stroke="#0F172A" stroke-width="5" />
+        <!-- 3x2 calendar grid -->
+        <rect x="172" y="240" width="60" height="54" rx="10" fill="#EFF6FF" stroke="#CBD5E1" stroke-width="3" />
+        <rect x="250" y="240" width="60" height="54" rx="10" fill="#EFF6FF" stroke="#CBD5E1" stroke-width="3" />
+        <rect x="328" y="240" width="60" height="54" rx="10" fill="#F59E0B" stroke="#0F172A" stroke-width="4" />
+        <rect x="172" y="314" width="60" height="54" rx="10" fill="#EFF6FF" stroke="#CBD5E1" stroke-width="3" />
+        <rect x="250" y="314" width="60" height="54" rx="10" fill="#EFF6FF" stroke="#CBD5E1" stroke-width="3" />
+        <rect x="328" y="314" width="60" height="54" rx="10" fill="#EFF6FF" stroke="#CBD5E1" stroke-width="3" />
+      </g>`;
+    if (p > 0.45) {
+      secFront += `
+        <g transform="translate(658, 636) scale(${checkPop})" opacity="${vis}">
+          <circle cx="0" cy="0" r="34" fill="#10B981" stroke="#0F172A" stroke-width="5" />
+          <path d="M -14,2 L -4,12 L 16,-10" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+        </g>`;
+    }
+  }
+
+  else if (beatIdx === 9) {
+    // Dev 10: Reply Bubble with typing dots turning into crisp reply lines + check
+    const linesP = easeOutCubic(clamp((p - 0.35) / 0.35));
+    const dotBounce = (i) => Math.sin(clamp(p / 0.35) * Math.PI * 3 - i * 0.9) * 10;
+    internal += `
+      <g opacity="${vis}">
+        ${p < 0.42 ? `
+          <circle cx="215" cy="${260 + dotBounce(0)}" r="16" fill="#FFFFFF" />
+          <circle cx="280" cy="${260 + dotBounce(1)}" r="16" fill="#FFFFFF" />
+          <circle cx="345" cy="${260 + dotBounce(2)}" r="16" fill="#FFFFFF" />
+        ` : ''}
+        <g opacity="${linesP}">
+          <rect x="166" y="205" width="${228 * linesP}" height="20" rx="10" fill="#FFFFFF" />
+          <rect x="166" y="246" width="${184 * linesP}" height="18" rx="9" fill="#DBEAFE" />
+          <rect x="166" y="284" width="${140 * linesP}" height="18" rx="9" fill="#10B981" />
+        </g>
+      </g>`;
+  }
+
+  else if (beatIdx === 10) {
+    // Dev 11: Send plane launches to client bubble, turning it emerald with double check
+    const arcP = easeInOutCubic(clamp(p / 0.65));
+    tracks += `<path d="M 210,720 Q 540,510 860,670" fill="none" stroke="#2563EB" stroke-width="6" stroke-dasharray="14 12" opacity="${vis}" />`;
+    const clientDone = p > 0.55;
+    const cColor = clientDone ? '#10B981' : '#DBEAFE';
+    const cScale = clientDone ? 1 + Math.sin(clamp((p - 0.55)/0.25) * Math.PI) * 0.1 : 1;
+    secFront += `
+      <g transform="translate(860, 665) scale(${cScale.toFixed(2)})" opacity="${vis}">
+        <rect x="-66" y="-52" width="132" height="104" rx="24" fill="#0F172A" transform="translate(6,7)" />
+        <rect x="-66" y="-52" width="132" height="104" rx="24" fill="${cColor}" stroke="#0F172A" stroke-width="5" />
+        ${clientDone
+          ? `<path d="M -28,2 L -10,20 L 28,-18" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />`
+          : `<circle cx="-22" cy="0" r="7" fill="#64748B" /><circle cx="0" cy="0" r="7" fill="#64748B" /><circle cx="22" cy="0" r="7" fill="#64748B" />`}
+      </g>`;
+    internal += `
+      <g opacity="${vis}">
+        <circle cx="260" cy="280" r="14" fill="#FFFFFF" opacity="${1 - arcP*0.3}" />
+      </g>`;
+  }
+
+  else if (beatIdx === 11) {
+    // Dev 12: 4-module closed automation circuit around loopHub
+    const rot = p * 180;
+    internal += `
+      <g opacity="${vis}" transform="translate(280,280) rotate(${rot}) translate(-280,-280)">
+        <circle cx="280" cy="280" r="96" fill="#EFF6FF" stroke="#0F172A" stroke-width="6" />
+        <path d="M 280,214 A 66,66 0 1 1 224,315" fill="none" stroke="#2563EB" stroke-width="14" stroke-linecap="round" />
+        <polygon points="280,194 302,216 280,238" fill="#10B981" />
+      </g>`;
+
+    const nodes = [
+      { x: 250, y: 470, c: '#2563EB', label: 'Entrada' },
+      { x: 830, y: 470, c: '#F59E0B', label: 'Resumo' },
+      { x: 830, y: 890, c: '#10B981', label: 'Agenda' },
+      { x: 250, y: 890, c: '#2563EB', label: 'Resposta' }
+    ];
+    tracks += `
+      <rect x="250" y="470" width="580" height="420" rx="44" fill="none" stroke="#CBD5E1" stroke-width="8" stroke-dasharray="16 14" opacity="${vis}" />`;
+    nodes.forEach((n, i) => {
+      const pop = easeOutBack(clamp((p - i * 0.1) / 0.25));
+      secFront += `
+        <g transform="translate(${n.x}, ${n.y}) scale(${pop})" opacity="${vis}">
+          <rect x="-92" y="-34" width="184" height="68" rx="18" fill="#0F172A" transform="translate(5,6)" />
+          <rect x="-92" y="-34" width="184" height="68" rx="18" fill="#FFFFFF" stroke="#0F172A" stroke-width="5" />
+          <circle cx="-56" cy="0" r="11" fill="${n.c}" />
+          <text x="-32" y="8" font-family="Plus Jakarta Sans" font-weight="800" font-size="22" fill="#0F172A">${n.label}</text>
+        </g>`;
+    });
+    // Orbiting signal packet along the rectangle loop
+    const lp = (p * 2) % 1;
+    let px, py;
+    if (lp < 0.25) { px = lerp(250, 830, lp/0.25); py = 470; }
+    else if (lp < 0.5) { px = 830; py = lerp(470, 890, (lp-0.25)/0.25); }
+    else if (lp < 0.75) { px = lerp(830, 250, (lp-0.5)/0.25); py = 890; }
+    else { px = 250; py = lerp(890, 470, (lp-0.75)/0.25); }
+    secFront += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="15" fill="#F59E0B" stroke="#0F172A" stroke-width="4" opacity="${vis}" />`;
+  }
+
+  else if (beatIdx === 12) {
+    // Dev 13: Balanced legal scales + 3 neat filed emerald-checked blocks
+    const tilt = Math.sin(p * Math.PI * 2) * 3 * (1 - p);
+    internal += `
+      <g opacity="${vis}" transform="translate(280, 184) rotate(${tilt}) translate(-280, -184)">
+        <line x1="142" y1="196" x2="112" y2="292" stroke="#93C5FD" stroke-width="6" />
+        <line x1="142" y1="196" x2="172" y2="292" stroke="#93C5FD" stroke-width="6" />
+        <path d="M 98,292 Q 142,340 186,292 Z" fill="#10B981" stroke="#090D16" stroke-width="5" />
+        <line x1="418" y1="196" x2="388" y2="292" stroke="#93C5FD" stroke-width="6" />
+        <line x1="418" y1="196" x2="448" y2="292" stroke="#93C5FD" stroke-width="6" />
+        <path d="M 374,292 Q 418,340 462,292 Z" fill="#10B981" stroke="#090D16" stroke-width="5" />
+        <circle cx="280" cy="184" r="14" fill="#F59E0B" stroke="#090D16" stroke-width="4" />
+      </g>`;
+    [0, 1, 2].forEach((idx) => {
+      const pop = easeOutBack(clamp((p - 0.15 - idx * 0.1) / 0.22));
+      const bx = 370 + idx * 170;
+      secFront += `
+        <g transform="translate(${bx}, 910) scale(${pop})" opacity="${vis}">
+          <rect x="-64" y="-26" width="128" height="52" rx="14" fill="#1E293B" stroke="#3B82F6" stroke-width="4" />
+          <circle cx="-36" cy="0" r="12" fill="#10B981" />
+          <path d="M -42,1 L -37,6 L -30,-5" fill="none" stroke="#090D16" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+          <rect x="-14" y="-6" width="58" height="12" rx="6" fill="#93C5FD" />
+        </g>`;
+    });
+  }
+
+  else if (beatIdx === 13) {
+    // Dev 14: Crescent moon + twinkling amber stars + quiet emerald pulse dots along bottom track
+    const twinkle1 = 0.7 + Math.sin(p * Math.PI * 4) * 0.3;
+    const twinkle2 = 0.7 + Math.cos(p * Math.PI * 4) * 0.3;
+    secFront += `
+      <g opacity="${vis}">
+        <path d="M 650,550 L 662,578 L 690,590 L 662,602 L 650,630 L 638,602 L 610,590 L 638,578 Z" fill="#F59E0B" transform="translate(650,590) scale(${twinkle1.toFixed(2)}) translate(-650,-590)" />
+        <path d="M 730,665 L 738,684 L 758,692 L 738,700 L 730,719 L 722,700 L 702,692 L 722,684 Z" fill="#F59E0B" transform="translate(730,692) scale(${twinkle2.toFixed(2)}) translate(-730,-692)" />
+      </g>`;
+    // Calm bottom progress dots proving automation runs quietly
+    tracks += `<line x1="210" y1="920" x2="870" y2="920" stroke="#334155" stroke-width="6" stroke-linecap="round" opacity="${vis}" />`;
+    const dotX = lerp(230, 850, (p * 1.5) % 1);
+    secFront += `<circle cx="${dotX.toFixed(1)}" cy="920" r="14" fill="#10B981" stroke="#090D16" stroke-width="4" opacity="${vis}" />`;
+  }
+
+  else if (beatIdx === 14) {
+    // Dev 15: Diamond Core + 4 orbiting check badges locking in
+    internal += `
+      <g opacity="${vis}">
+        <circle cx="280" cy="280" r="66" fill="#EFF6FF" stroke="#090D16" stroke-width="5" />
+        <path d="M 248,282 L 270,304 L 314,256" fill="none" stroke="#10B981" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+      </g>`;
+    const corners = [
+      { x: 320, y: 495, c: '#F59E0B' },
+      { x: 760, y: 495, c: '#10B981' },
+      { x: 320, y: 865, c: '#F59E0B' },
+      { x: 760, y: 865, c: '#10B981' }
+    ];
+    corners.forEach((pt, idx) => {
+      const pop = easeOutBack(clamp((p - idx * 0.12) / 0.25));
+      secFront += `
+        <g transform="translate(${pt.x}, ${pt.y}) scale(${pop})" opacity="${vis}">
+          <circle cx="0" cy="0" r="26" fill="${pt.c}" stroke="#090D16" stroke-width="5" />
+          <path d="M -10,1 L -3,8 L 11,-7" fill="none" stroke="#090D16" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+        </g>`;
+    });
+  }
+
+  else if (beatIdx === 15) {
+    // Dev 16: Bold upward launch arrow + amber highlight tip + sparkle bursts
+    const lift = easeOutBack(clamp(p / 0.35)) * -10;
+    const spark = 0.85 + Math.sin(p * Math.PI * 4) * 0.15;
+    internal += `
+      <g opacity="${vis}" transform="translate(0, ${lift.toFixed(1)})">
+        <path d="M 262,122 Q 280,104 298,122 L 428,252 Q 444,268 424,282 L 136,282 Q 116,268 132,252 Z" fill="#F59E0B" stroke="#090D16" stroke-width="7" stroke-linejoin="round" />
+        <rect x="256" y="314" width="48" height="92" rx="14" fill="#60A5FA" />
+      </g>`;
+    secFront += `
+      <g opacity="${vis}" transform="translate(540, 680) scale(${spark.toFixed(2)}) translate(-540, -680)">
+        <circle cx="320" cy="520" r="12" fill="#F59E0B" />
+        <circle cx="765" cy="540" r="14" fill="#10B981" />
+        <circle cx="345" cy="825" r="10" fill="#60A5FA" />
+        <circle cx="740" cy="810" r="12" fill="#F59E0B" />
+      </g>`;
+  }
+
+  return { internal, tracks, secBack, secFront };
+}
+
+// ==================== DETERMINISTIC FRAME RENDERER ====================
+let lastBeatRendered = -1;
+const els = {
+  bgBase: document.getElementById('bg-base'),
+  bgGrid: document.getElementById('bg-grid'),
+  wipeCircle: document.getElementById('wipe-circle'),
+  wipeGrid: document.getElementById('wipe-grid'),
+  worldCam: document.getElementById('world-cam'),
+  haloOuter: document.getElementById('halo-outer'),
+  haloInner: document.getElementById('halo-inner'),
+  heroShadow: document.getElementById('hero-shadow'),
+  heroShape: document.getElementById('hero-shape'),
+  heroInternal: document.getElementById('hero-internal'),
+  mechTracks: document.getElementById('mechanism-tracks'),
+  secBack: document.getElementById('secondary-back'),
+  secFront: document.getElementById('secondary-front'),
+  eyebrowPill: document.getElementById('eyebrow-pill'),
+  eyebrowDot: document.getElementById('eyebrow-dot'),
+  eyebrowText: document.getElementById('eyebrow-text'),
+  stepCounter: document.getElementById('step-counter'),
+  progressRail: document.getElementById('progress-rail'),
+  progressFill: document.getElementById('progress-fill'),
+  textZone: document.getElementById('text-zone'),
+  headline: document.getElementById('headline'),
+  subArea: document.getElementById('sub-area')
+};
+
+window.renderAt = function(t) {
+  t = clamp(t, 0, 119.999);
+  const beatIdx = Math.min(15, Math.floor(t / BEAT_DUR));
+  const localT = t - beatIdx * BEAT_DUR;
+  const p = localT / BEAT_DUR; // 0..1 within beat
+  const beat = BEATS[beatIdx];
+  const nextBeat = BEATS[Math.min(15, beatIdx + 1)];
+
+  // 1. Overlapping Hero Morph: morph happens in last 1.0s of beat (p in 0.866..1.0)
+  let heroPath = SHAPES[BEAT_ORDER[beatIdx]];
+  let heroFill = beat.shapeFill;
+  let heroStroke = beat.strokeCol;
+
+  // Special mid-beat morph inside Dev 1: at 3.8s -> 5.0s, folder stays or gently scales; morph happens cleanly into next beat
+  const morphStart = 0.86;
+  if (p >= morphStart && beatIdx < 15) {
+    const mp = easeInOutCubic((p - morphStart) / (1 - morphStart));
+    heroPath = INTERPS[beatIdx](mp);
+    heroFill = lerpHex(beat.shapeFill, nextBeat.shapeFill, mp);
+    heroStroke = lerpHex(beat.strokeCol, nextBeat.strokeCol, mp);
+  }
+  els.heroShape.setAttribute('d', heroPath);
+  els.heroShadow.setAttribute('d', heroPath);
+  els.heroShape.setAttribute('fill', heroFill);
+  els.heroShape.setAttribute('stroke', heroStroke);
+
+  // 2. Shape-driven Wipe & Background Theme (Dark #0F172A <-> Light #F8FAFC)
+  // Dev 0..2 dark, Dev 3..11 light, Dev 12..15 dark
+  let isLight = beat.theme === 'light';
+  let wipeR = 0;
+  let wipeFill = '#F8FAFC';
+  let wipeGridOp = 0;
+
+  if (beatIdx === 3 && p < 0.25) {
+    // Expanding circle wipe from hero core -> light editorial canvas
+    const wp = easeInOutQuart(p / 0.25);
+    wipeR = wp * 1550;
+    wipeFill = '#F8FAFC';
+    wipeGridOp = wp;
+    els.bgBase.setAttribute('fill', '#0F172A');
+    els.bgGrid.setAttribute('fill', 'url(#grid-dark)');
+    els.wipeGrid.setAttribute('fill', 'url(#grid-light)');
+  } else if (beatIdx === 12 && p < 0.25) {
+    // Expanding circle wipe from light -> twilight navy #0F172A
+    const wp = easeInOutQuart(p / 0.25);
+    wipeR = wp * 1550;
+    wipeFill = '#0F172A';
+    wipeGridOp = wp;
+    els.bgBase.setAttribute('fill', '#F8FAFC');
+    els.bgGrid.setAttribute('fill', 'url(#grid-light)');
+    els.wipeGrid.setAttribute('fill', 'url(#grid-dark)');
+  } else {
+    els.bgBase.setAttribute('fill', isLight ? '#F8FAFC' : '#0F172A');
+    els.bgGrid.setAttribute('fill', isLight ? 'url(#grid-light)' : 'url(#grid-dark)');
+  }
+  els.wipeCircle.setAttribute('r', wipeR.toFixed(1));
+  els.wipeCircle.setAttribute('fill', wipeFill);
+  els.wipeGrid.setAttribute('opacity', wipeGridOp.toFixed(3));
+
+  // Theme colors for text & UI
+  const uiLight = (beatIdx === 3 && p < 0.12) ? false : (beatIdx === 12 && p < 0.12) ? true : isLight;
+  els.heroShadow.setAttribute('fill', uiLight ? '#0F172A' : '#070B14');
+  els.haloInner.setAttribute('fill', uiLight ? '#DBEAFE' : '#1E3A8A');
+  els.haloInner.setAttribute('opacity', uiLight ? '0.65' : '0.22');
+  els.haloOuter.setAttribute('stroke', uiLight ? '#93C5FD' : '#3B82F6');
+  els.haloOuter.setAttribute('transform', `rotate(${(t * 14).toFixed(1)})`);
+
+  // 3. 2D Virtual Camera Pan & Zoom
+  const camT = easeInOutCubic(p);
+  const cx = lerp(beat.cam.x, beat.cam.x2, camT);
+  const cy = lerp(beat.cam.y, beat.cam.y2, camT);
+  const cz = lerp(beat.cam.z, beat.cam.z2, camT);
+  els.worldCam.setAttribute('transform',
+    `translate(${(540 + cx).toFixed(2)}, ${(680 + cy).toFixed(2)}) scale(${cz.toFixed(4)}) translate(-540, -680)`
+  );
+
+  // 4. Internal & Secondary Vector Choreography
+  const det = renderBeatDetails(beatIdx, p, t);
+  els.heroInternal.innerHTML = det.internal;
+  els.mechTracks.innerHTML = det.tracks;
+  els.secBack.innerHTML = det.secBack;
+  els.secFront.innerHTML = det.secFront;
+
+  // 5. Editorial Typography & Progress UI (with smooth slide/fade overlap)
+  if (lastBeatRendered !== beatIdx) {
+    els.eyebrowText.textContent = beat.eyebrow;
+    els.stepCounter.textContent = `${String(beatIdx + 1).padStart(2, '0')} / 16`;
+    els.headline.innerHTML = beat.headline;
+    els.subArea.innerHTML = beat.sub;
+    lastBeatRendered = beatIdx;
+  }
+
+  // Style UI pills based on current theme
+  if (uiLight) {
+    els.eyebrowPill.style.background = '#FFFFFF';
+    els.eyebrowPill.style.color = '#0F172A';
+    els.eyebrowPill.style.borderColor = '#0F172A';
+    els.eyebrowPill.style.boxShadow = '5px 5px 0px #0F172A';
+    els.eyebrowDot.style.background = beatIdx >= 6 && beatIdx <= 11 ? '#F59E0B' : '#2563EB';
+    els.stepCounter.style.background = '#DBEAFE';
+    els.stepCounter.style.color = '#1E3A8A';
+    els.progressRail.style.background = '#E2E8F0';
+    els.headline.style.color = '#0F172A';
+  } else {
+    els.eyebrowPill.style.background = '#1E293B';
+    els.eyebrowPill.style.color = '#F8FAFC';
+    els.eyebrowPill.style.borderColor = '#3B82F6';
+    els.eyebrowPill.style.boxShadow = '5px 5px 0px #090D16';
+    els.eyebrowDot.style.background = beatIdx >= 13 ? '#F59E0B' : '#3B82F6';
+    els.stepCounter.style.background = '#1E293B';
+    els.stepCounter.style.color = '#93C5FD';
+    els.progressRail.style.background = '#1E293B';
+    els.headline.style.color = '#F8FAFC';
+  }
+
+  // Global progress bar
+  els.progressFill.style.width = `${((t / 120) * 100).toFixed(2)}%`;
+  els.progressFill.style.background = beatIdx >= 6 ? '#F59E0B' : '#2563EB';
+
+  // Kinetic text enter/exit motion
+  const txtEnter = easeOutCubic(clamp(p / 0.14));
+  const txtExit = p > 0.89 ? 1 - easeInOutCubic((p - 0.89) / 0.11) : 1;
+  // Final CTA settles cleanly without disappearing at 120s
+  const alpha = beatIdx === 15 ? clamp(txtEnter * (t > 119.2 ? 1 - (t - 119.2) / 0.8 : 1)) : clamp(txtEnter * txtExit);
+  const ty = (1 - txtEnter) * 26 - (1 - txtExit) * 18;
+  els.textZone.style.opacity = alpha.toFixed(3);
+  els.textZone.style.transform = `translateY(${ty.toFixed(1)}px)`;
+
+  // Subtle CTA pulse on beat 15
+  if (beatIdx === 15) {
+    const btn = document.getElementById('cta-btn');
+    if (btn) {
+      const s = 1 + Math.sin(p * Math.PI * 5) * 0.03;
+      btn.style.transform = `scale(${s.toFixed(3)})`;
+    }
+  }
+};
+
+// Initial render at t=0
+window.renderAt(0);
+</script>
+</body>
+</html>

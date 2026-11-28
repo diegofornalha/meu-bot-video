@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>meu-bot — Rafael Contra o Relógio</title>
+<style>
+@font-face{font-family:'Plus Jakarta Sans';src:url('fonts/PlusJakartaSans.ttf') format('truetype');font-weight:100 900;}
+@font-face{font-family:'Space Mono';src:url('fonts/SpaceMono-Bold.ttf') format('truetype');font-weight:700;}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#0F172A;font-family:'Plus Jakarta Sans',sans-serif}
+#stage{position:absolute;left:0;top:0;width:1080px;height:1920px;display:block}
+#warm{position:absolute;left:-9999px;top:0}
+#warm span{font-family:'Plus Jakarta Sans';font-weight:800}
+#warm b{font-family:'Space Mono';font-weight:700}
+</style>
+</head>
+<body>
+<div id="warm"><span>Olá áàãçéêíóôõú</span><span style="font-weight:600">Olá</span><b>22:00</b></div>
+<svg id="stage" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <pattern id="gd" width="48" height="48" patternUnits="userSpaceOnUse"><circle cx="24" cy="24" r="2" fill="#64748B" opacity="0.45"/></pattern>
+  <pattern id="gl" width="48" height="48" patternUnits="userSpaceOnUse"><circle cx="24" cy="24" r="2.2" fill="#FFFFFF" opacity="0.35"/></pattern>
+  <radialGradient id="glow"><stop offset="0" stop-color="#FDE68A" stop-opacity="0.9"/><stop offset="1" stop-color="#FDE68A" stop-opacity="0"/></radialGradient>
+  <radialGradient id="glowB"><stop offset="0" stop-color="#93C5FD" stop-opacity="0.85"/><stop offset="1" stop-color="#93C5FD" stop-opacity="0"/></radialGradient>
+ </defs>
+ <rect id="bg" x="0" y="0" width="1080" height="1920" fill="#0F172A"/>
+ <g id="root"></g>
+</svg>
+<script src="vendor/flubber.min.js"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>

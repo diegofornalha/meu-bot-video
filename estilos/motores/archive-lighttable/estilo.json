@@ -1,0 +1,46 @@
+{
+ "slug": "archive-lighttable",
+ "nome": "Archive Light Table",
+ "pronto": true,
+ "criado": "2026-11-25",
+ "capacidades": "Uma mesa de luz retroiluminada, vista de cima, com os papéis do próprio negócio (sem personagens: o dono aparece só pelos objetos). Objetos fixos: fita de recados do WhatsApp (até 11 mensagens), caixa de entrada do Gmail impressa (8 assuntos, com urgentes), conta de energia R$ 320 paga, livro 'Contas da empresa' com 'luz ???' sem lançar, ficha de cliente da Ana ('quer a proposta até sexta!'), cartão de ponto (saída 23:41), página do fornecedor do pedido 1042, ficha onde ele escreve a ordem. Uma lupa pousa, mergulha e lê; contadores e leituras em placas escuras. Dor (cada cena opcional): whats, emails, contas, ana; a noite é fixa. Virada: a ordem é datilografada, um brilho azul revela 5 agentes (discos de acetato azul 'mb') que respondem os recados, lançam R$ 320 (energia em nov.: R$ 940, +12%), anotam a Ana no CRM, conferem o pedido 1042 (saiu 9h40, entrega quinta) e marcam os e-mails urgentes. Depois o cartão 'Aguardando você' (Confirmar), o ponto de saída 18:00, a luz da mesa apaga e os agentes seguem brilhando; cartão final. Não tem: pessoas, rostos, celular, rua ou outro cenário.",
+ "roteiroExemplo": {
+  "cenas": {
+   "whats": true,
+   "emails": true,
+   "contas": true,
+   "ana": true
+  },
+  "textos": {
+   "ordem": "uma das frases do site",
+   "whatsapp": [
+    "3 a 11 mensagens curtas de clientes, até 26 caracteres, na ordem do dia (a última sai às 22:04)"
+   ],
+   "emails": [
+    "8 assuntos de e-mail do nicho, até 28 caracteres"
+   ],
+   "remetentes": [
+    "opcional: 8 remetentes curtos (Cliente, Banco, Ana…)"
+   ],
+   "urgentes": [
+    0,
+    3
+   ]
+  },
+  "placas": {
+   "empresa": "nome do negócio nos papéis, até 24 letras"
+  },
+  "musica": {
+   "dor": "id calmo/tenso da biblioteca",
+   "virada": "id caloroso/animado"
+  },
+  "resumo": [
+   "uma linha por cena, na ordem, dizendo o que o espectador vê"
+  ],
+  "naoDaAinda": [
+   "o que a história pede e o motor ainda não faz"
+  ]
+ },
+ "duracaoTipica": 52,
+ "montadoEm": "2026-11-26T01:29:11.302Z"
+}

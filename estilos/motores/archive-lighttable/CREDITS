@@ -1,0 +1,32 @@
+Motor "Archive Light Table" do meu-bot-video · terceiros e licenças
+
+## Código adaptado (MIT)
+Partes deste motor foram adaptadas da demo Archive Light Table da biblioteca Lemo-Opuscar:
+  lemo-opuscar/styles/archive-lighttable/demo/film.js (curvas monótonas da câmera, mundo → tela, o mergulho da lupa com
+  almofada e franja RGB, a saia de acrílico, poeira, grão e vinheta)
+  Copyright (c) 2026 SecondFirst Pty Ltd, trading as LemoLab — https://github.com/lemomo-ai/lemo-opuscar
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation
+  files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy,
+  modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software
+  is furnished to do so, subject to the following conditions:
+  The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+  OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+  LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+  CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+A história, os papéis (docs.js), os agentes de acetato, o atlas, os planos e os tempos (linha.json) são deste motor; nada da
+história, dos objetos, dos planos ou dos tempos da demo (os irmãos Wright) foi copiado.
+
+## Objetos da mesa
+Não há escaneamentos de arquivo: os papéis são documentos fictícios do próprio negócio, compostos em código (docs.js) com
+tipografia, fibras, dobras e quinas quebradas. Nenhuma imagem gerada por IA, nenhum logotipo (WhatsApp, Gmail, Apple, xAI só como texto).
+
+## Fontes (SIL Open Font License 1.1; textos das licenças em fonts/)
+- IBM Plex Mono, IBM Plex Sans, IBM Plex Serif — IBM (github.com/google/fonts)
+- Caveat — Pablo Impallari (anotações a lápis)
+
+## Som
+- Música: biblioteca huashu-motion (~/.cache/huashu-motion/music/tracks, licença livre da biblioteca), escolhida pelo roteiro.
+- Efeitos (zumbido do reator, starter, lupa no vidro, papel, tiques, datilografia, caneta, ponto, luz apagando): sintetizados em numpy em mix.py.

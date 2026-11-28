@@ -1,0 +1,82 @@
+{
+  "cenas": {
+    "whats": true,
+    "emails": true,
+    "contas": false,
+    "ana": true
+  },
+  "textos": {
+    "ordem": "Responda quem perguntar preço e horário. Se pedirem desconto, me chame.",
+    "whatsapp": [
+      "Bom dia! Qual o valor?",
+      "Atendem trabalhista?",
+      "Preciso de um advogado",
+      "Quanto custa a consulta?",
+      "Tem horário na sexta?",
+      "Fazem divórcio?",
+      "Alguém pode me ligar?",
+      "Dá pra parcelar?",
+      "Tem desconto à vista?",
+      "Oi? Ainda estão aí?",
+      "Horário amanhã à tarde?"
+    ],
+    "emails": [
+      "Prazo: contestação 2ª feira",
+      "Intimação – processo 0815",
+      "Audiência remarcada p/ 14h",
+      "Newsletter jurídica semanal",
+      "Honorários de outubro",
+      "Cópia do contrato, por favor",
+      "Convite: congresso OAB",
+      "Proposta da Ana – até sexta"
+    ],
+    "remetentes": [
+      "Tribunal",
+      "Vara Cível",
+      "Fórum",
+      "JusNews",
+      "Financeiro",
+      "Cliente",
+      "OAB",
+      "Ana"
+    ],
+    "urgentes": [
+      0,
+      1,
+      7
+    ]
+  },
+  "placas": {
+    "empresa": "Rafael Advocacia"
+  },
+  "musica": {
+    "dor": "gentle-story",
+    "virada": "wide-horizon"
+  },
+  "resumo": [
+    "Abertura: a mesa de luz acende vista de cima, com os papéis da Rafael Advocacia espalhados, e a lupa pousa sobre eles.",
+    "Antes (WhatsApp): a fita de recados vai se desenrolando com 11 perguntas de clientes ao longo do dia. A última, 'Horário amanhã à tarde?', chega às 22:04, e o contador na placa escura mostra que nenhu",
+    "Antes (e-mails): a lupa mergulha na caixa de entrada impressa, com 8 assuntos jurídicos. O prazo da contestação, a intimação e a proposta da Ana ficam marcados como urgentes no meio do resto.",
+    "Antes (Ana): a lupa lê a ficha da Ana com 'quer a proposta até sexta!' e nada foi feito.",
+    "Noite: o cartão de ponto mostra saída às 23:41, e a mesa continua acesa com tudo pendente.",
+    "Virada: a ordem 'Responda quem perguntar preço e horário. Se pedirem desconto, me chame.' é datilografada na ficha, e um brilho azul revela os 5 discos de acetato 'mb'.",
+    "Depois: os agentes respondem os recados da fita, anotam a Ana no CRM, conferem o pedido 1042 (saiu 9h40, entrega quinta), lançam a conta de luz e marcam os e-mails urgentes.",
+    "O OK: aparece o cartão 'Aguardando você' e o botão Confirmar é tocado.",
+    "Saída: o cartão de ponto marca 18:00, a luz da mesa apaga e os agentes continuam brilhando no escuro.",
+    "Final: ícone, meu-bot, 'Testar grátis por 3 dias', 'Sem cartão de crédito', agentesgrok.com."
+  ],
+  "naoDaAinda": [
+    "Relógio de bolso sobre a mesa, tique-taque alto, ponteiros pulando e girando para marcar as horas (22h, 7h, 8h, 9h, 10h), e o tique-taque travando na virada.",
+    "A lupa 'abrindo' para outro cenário (o escritório escuro do Rafael): o motor só tem a mesa de luz, sem outro cenário.",
+    "Personagens: Rafael (cinza que ganha cor aos poucos, a cada hora) e o Vizinho colorido. O motor não tem pessoas nem rostos.",
+    "Celular vibrando, conversa no celular e o cartão âmbar 'já fechou com outro' (cliente perdida). O motor não tem celular, e a fita só mostra os recados sem resposta, não o desfecho da cliente sumindo.",
+    "Pilha de processos sobre o Rafael, ele acordando grudado no papel e o travesseiro no lugar dos processos.",
+    "Envelopes jorrando para fora da tela e caindo pela mesa, e café derramando. A caixa de entrada é um papel impresso fixo.",
+    "Plaquinhas com frases próprias ('A caixa de entrada decide a sua manhã.', 'Nada importante sem o seu OK'). As placas escuras só mostram os contadores e leituras do motor.",
+    "Janela com o Vizinho regando a planta, Rafael encostando o rosto no vidro, o Vizinho batendo na janela e mostrando o cartão meu-bot.",
+    "O 'antes e depois' com as mesmas horas repetidas: o motor mostra a dor uma vez e depois a virada; não repete as mesmas horas lado a lado.",
+    "Respostas específicas na fita ('Temos às 14h e às 16h…' → 'Pronto, reservado para amanhã às 16h.') e a regra do desconto sendo encaminhada ao dono. Os agentes respondem os recados de forma genérica.",
+    "Um único cartão de resumo dos urgentes no lugar da caixa cheia. O motor só marca os urgentes na lista impressa.",
+    "O cartão 'Aguardando você' com a proposta da Ana, 'R$ 2.400 em 3 vezes, Envio?' e o botão [Recusar]. O cartão do motor tem só Confirmar e um texto fixo."
+  ]
+}

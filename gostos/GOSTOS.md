@@ -25,3 +25,10 @@ e o agente resume o que aprendeu aqui quando você pedir.
 - Nada sobre o produto é inventado: funções, preços e números vêm de agentesgrok.com.
 - Final: ícone, meu-bot, "Testar grátis por 3 dias", "Sem cartão de crédito", agentesgrok.com.
 - Sem logotipo de WhatsApp/Apple/xAI desenhado (só o nome em texto).
+
+## Vetor Flat (vídeos feitos pelo Grok Bot)
+- Também agradou o **Vetor Flat** em SVG com morphs suaves: paleta #2563EB dominante, #F59E0B destaques, #10B981 apoio; Reels 1080×1920, 30 fps, **120 s**.
+- Elenco fixo: **Dr. Rafael** (pele #E0B690, camisa #F4F6FA, gravata #B72B35, cabelo #382B21 curto, óculos), começa cinza e ganha cor;
+  **vizinho** (pele #865C40, camisa #D3E2F5, gravata #457B3B, cabelo #1A1A1A), sempre colorido.
+- Dois modos: **sem ATO** (sem rótulos e sem barra, texto mínimo) e **com ATO** (banner do ato + barra das 9 etapas).
+- Texto só em pt-BR e nos 2/3 de cima do quadro. Nada de estatística inventada. Detalhes em `estilos/grok/gosto-vetor-flat.json`.

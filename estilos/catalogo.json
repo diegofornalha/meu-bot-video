@@ -1256,5 +1256,26 @@
   ],
   "num": "30",
   "fonte": "lemo-opuscar"
+ },
+ {
+  "slug": "vetor-flat",
+  "nome": "Vetor Flat (Grok)",
+  "categoria": "Desenho animado",
+  "linha": "Vetor chapado em SVG com contorno grosso e morphs suaves; Rafael e o vizinho de corpo inteiro, 120 s, sem ATO e sem barra (o 'Rafael Contra o Relógio').",
+  "usos": [
+   "Jornada do herói do advogado sem rótulos na tela",
+   "Antes e depois com o Rafael ganhando cor"
+  ],
+  "fonte": "grok-bot"
+ },
+ {
+  "slug": "vetor-flat-atos",
+  "nome": "Vetor Flat com ATOs (Grok)",
+  "categoria": "Desenho animado",
+  "linha": "O mesmo Vetor Flat com banner de ATO, contador n/9 e barra das 9 etapas da jornada do herói (o 'Cavaleiro e o Dragão da Caixa de Entrada').",
+  "usos": [
+   "Jornada do herói explícita, ato por ato"
+  ],
+  "fonte": "grok-bot"
  }
 ]

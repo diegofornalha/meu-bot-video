@@ -1,0 +1,55 @@
+{
+ "slug": "vetor-flat",
+ "nome": "Vetor Flat (sem ATO)",
+ "pronto": false,
+ "criado": "2026-11-25",
+ "capacidades": "Vetor Flat em SVG (contorno escuro grosso, sombra chapada, morphs suaves do flubber), paleta #2563EB/#F59E0B/#10B981, 120 s, sem narração, sem rótulos de ATO e sem barra de progresso, texto só dentro da cena (celular, cartões, placas) e nos 2/3 de cima. HISTÓRIA FIXA 'Rafael Contra o Relógio' (jornada do herói): relógio das 22h vira roda de hamster com o Rafael cinza correndo; ele corre entre telefone, notebook e pastas; boletos voam e o café derrama; a cliente Ana espera com '!'; mensagem das 22h sem resposta e 'Já fechei com outro escritório.'; o vizinho colorido mostra 'Trabalha enquanto você dorme'; Rafael digita a ordem, selo 'No ar em 1 minuto', agentes azuis 'mb' saem do notebook e a roda se desfaz numa onda de cor; o agente responde a Ana às 22h, lança a conta de luz e anota no CRM; o agente chama o Rafael no desconto; cartão 'Aguardando você' R$ 2.400 em 3 vezes com Confirmar; relógio das 18h vira sol se pondo; cartão final. O roteiro só troca: cores do elenco (voce = Rafael, rival = vizinho) e a frase digitada (textos.ordem, até 4 linhas de 24 caracteres). O resto (cenas, tempos, outros textos, música) é fixo.",
+ "roteiroExemplo": {
+  "textos": {
+   "ordem": "uma das frases do site (é a frase que o Rafael digita)"
+  },
+  "elenco": {
+   "voce": {
+    "pele": "#hex",
+    "camisa": "#hex",
+    "gravata": "#hex",
+    "cabelo": "#hex"
+   },
+   "rival": {
+    "pele": "#hex",
+    "camisa": "#hex",
+    "gravata": "#hex",
+    "cabelo": "#hex"
+   }
+  },
+  "musica": {
+   "dor": "id (ignorado: a trilha procedural do estilo já vem pronta)",
+   "virada": "id (ignorado)"
+  },
+  "resumo": [
+   "uma linha por cena, na ordem, dizendo o que o espectador vê"
+  ],
+  "naoDaAinda": [
+   "o que a história pede e o motor ainda não faz"
+  ]
+ },
+ "duracaoTipica": 120,
+ "origem": "Grok Bot · /workspace/reels-contra-relogio (vídeo entregue em 25/11/2026)",
+ "catalogo": {
+  "nome": "Vetor Flat (Grok)",
+  "categoria": "Desenho animado",
+  "linha": "Vetor chapado em SVG com contorno grosso e morphs suaves; Rafael e o vizinho de corpo inteiro, 120 s, sem ATO e sem barra (o 'Rafael Contra o Relógio').",
+  "usos": [
+   "Jornada do herói do advogado sem rótulos na tela",
+   "Antes e depois com o Rafael ganhando cor"
+  ],
+  "fonte": "grok-bot"
+ },
+ "conferencia": {
+  "em": "2026-11-25",
+  "quadros": "ok (still.mjs 2/12/24/36 s)",
+  "som": "ok (mix.py → out/mix.wav 120 s)",
+  "qa_motion": "FAIL no vídeo entregue: câmera parada em boa parte do tempo (o kit pede movimento em ~95% dos quadros e enquadramento novo a cada 2,2 s)",
+  "aviso": "Por isso ficou pronto:false. Se este estilo for escolhido no Estúdio, o servidor chama o agente para montar/corrigir o motor nesta pasta até passar no qa_motion; o original fica guardado em estilos/grok/fontes."
+ }
+}

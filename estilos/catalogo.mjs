@@ -16,5 +16,13 @@ for (const slug of fs.readdirSync(DIR).sort()) {
   const s = JSON.parse(fs.readFileSync(f, 'utf8')); if (s.needs?.length) continue;
   lista.push({ slug, nome: s.en, categoria: CAT[s.category_en] || s.category_en, linha: s.line, usos: s.uses || [], num: s.num, fonte: 'lemo-opuscar' });
 }
+// motores próprios (estilos/motores/<slug>/estilo.json com um bloco "catalogo"), ex.: vetor-flat e vetor-flat-atos do Grok Bot.
+// Sem isto, rodar este script de novo apagaria do catálogo os estilos que não vêm do lemo-opuscar.
+const MOT = path.join(AQUI, 'motores');
+for (const slug of fs.existsSync(MOT) ? fs.readdirSync(MOT).sort() : []) {
+  const f = path.join(MOT, slug, 'estilo.json'); if (lista.some(e => e.slug === slug) || !fs.existsSync(f)) continue;
+  try { const s = JSON.parse(fs.readFileSync(f, 'utf8')); if (s.catalogo?.nome) lista.push({ slug, ...s.catalogo, fonte: s.catalogo.fonte || 'meu-bot-video' }); } catch (e) { console.warn('estilo.json ilegível:', slug, e.message); }
+}
 fs.writeFileSync(path.join(AQUI, 'catalogo.json'), JSON.stringify(lista, null, 1));
-console.log(`catalogo.json: ${lista.length} estilos (${lista.length - 1} do lemo-opuscar + cartoon-3d)`);
+const n = f => lista.filter(e => e.fonte === f).length;
+console.log(`catalogo.json: ${lista.length} estilos (${n('lemo-opuscar')} do lemo-opuscar + ${lista.length - n('lemo-opuscar')} próprios)`);

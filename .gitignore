@@ -7,3 +7,7 @@ projetos/*/build/
 estilos/motores/*/out/
 estilos/motores/*/conferencia/
 estilos/motores/*/montagem.log
+
+# saídas grandes vindas do Grok Bot (ficam só neste Mac)
+estilos/grok/videos/
+estilos/grok/cenas-reais/

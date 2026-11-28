@@ -1,0 +1,37 @@
+{
+ "slug": "vetor-flat-atos",
+ "nome": "Vetor Flat com ATOs",
+ "pronto": false,
+ "criado": "2026-11-25",
+ "capacidades": "Vetor Flat em SVG com morphs do flubber, paleta #2563EB/#F59E0B/#10B981, 120 s, sem narração, COM banner de ATO no topo, contador 'n / 9' e barra das 9 etapas da jornada do herói. HISTÓRIA FIXA 'O Cavaleiro de Gravata e o Dragão da Caixa de Entrada': no 'Reino Cinza' o Rafael cinza enfrenta um dragão feito de envelopes de e-mail ('não lidos: 112'), pilhas de processos, WhatsApp e boletos; o vizinho colorido, de armadura, é o mentor; Rafael digita a ordem e os agentes azuis 'mb' desmontam o dragão escama por escama; o Rafael ganha cor a cada prova; cartão 'Aguardando você' com R$ 2.400 em 3 vezes e Confirmar; o dragão vira um envelope e sai pela janela; Rafael sai colorido com o vizinho; cartão final. O roteiro não troca nada ainda (todos os textos, cores e tempos são fixos); serve como modelo pronto para o modo com ATO.",
+ "roteiroExemplo": {
+  "musica": {
+   "dor": "id (ignorado: a trilha procedural do estilo já vem pronta)",
+   "virada": "id (ignorado)"
+  },
+  "resumo": [
+   "uma linha por cena, na ordem, dizendo o que o espectador vê"
+  ],
+  "naoDaAinda": [
+   "o que a história pede e o motor ainda não faz"
+  ]
+ },
+ "duracaoTipica": 120,
+ "origem": "Grok Bot · /workspace/reels-dragao-caixa-entrada (vídeo entregue em 25/11/2026)",
+ "catalogo": {
+  "nome": "Vetor Flat com ATOs (Grok)",
+  "categoria": "Desenho animado",
+  "linha": "O mesmo Vetor Flat com banner de ATO, contador n/9 e barra das 9 etapas da jornada do herói (o 'Cavaleiro e o Dragão da Caixa de Entrada').",
+  "usos": [
+   "Jornada do herói explícita, ato por ato"
+  ],
+  "fonte": "grok-bot"
+ },
+ "conferencia": {
+  "em": "2026-11-25",
+  "quadros": "ok (still.mjs 2/12/24/36 s)",
+  "som": "ok (mix.py → out/mix.wav 120 s)",
+  "qa_motion": "FAIL no vídeo entregue: câmera parada em boa parte do tempo (o kit pede movimento em ~95% dos quadros e enquadramento novo a cada 2,2 s)",
+  "aviso": "Por isso ficou pronto:false. Se este estilo for escolhido no Estúdio, o servidor chama o agente para montar/corrigir o motor nesta pasta até passar no qa_motion; o original fica guardado em estilos/grok/fontes."
+ }
+}

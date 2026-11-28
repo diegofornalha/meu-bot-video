@@ -42,3 +42,15 @@ O Estúdio usa o **MCP for Blender** para o agente montar cenários 3D no Blende
 Teste: com o Blender aberto, `claude -p` nesta pasta lê a cena (testado em 25/11/2026).
 
 O render ainda depende do `lemo-opuscar` em `~/Desktop/video-mkt-meu-bot/lemo-opuscar`.
+
+## Estilos do Grok Bot (Vetor Flat) — adicionados em 25/11/2026
+- `estilos/motores/vetor-flat/` (sem ATO, "Rafael Contra o Relógio") e `estilos/motores/vetor-flat-atos/` (com ATO e barra das 9 etapas,
+  "O Cavaleiro e o Dragão"): motores no formato do `CONTRATO.md`, já no catálogo (99 estilos). Ainda `pronto: false`: quadros e som passam,
+  mas o `qa_motion` reprova (câmera parada); detalhes no `conferencia` de cada `estilo.json`.
+- `estilos/grok/`: gosto do estilo (`gosto-vetor-flat.json`: paleta, elenco, texto, som, modos com/sem ATO), roteiros dos vídeos feitos,
+  10 roteiros narrados de 60 s, código original, MP4 entregues, folhas de quadros e as 10 cenas realistas. Comece por `estilos/grok/LEIA-ME.md`.
+- `estilos/catalogo.mjs` agora mantém no catálogo os motores próprios que têm um bloco `"catalogo"` no `estilo.json`.
+
+## Ferramentas (só leitura, não mudam nada)
+- `sh ferramentas/checar.sh` — sintaxe do JS, JSONs (config, catálogo, motores, projetos, gostos), motores completos, Estúdio no ar e `.venv`.
+- `sh ferramentas/conferir-motor.sh <slug> [--video | --qa arquivo.mp4]` — a mesma conferência do servidor, sem marcar `pronto`.

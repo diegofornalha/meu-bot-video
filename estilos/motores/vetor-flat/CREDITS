@@ -1,0 +1,5 @@
+Cena, animação e trilha: feitas do zero pelo Grok Bot (sem código do lemo-opuscar).
+flubber (morphs de forma) · MIT · Noah Veltman · vendor/flubber.min.js (licença em vendor/FLUBBER-LICENSE)
+Plus Jakarta Sans (Tokotype) · SIL Open Font License 1.1 · fonts/PlusJakartaSans.ttf
+Space Mono (Colophon Foundry) · SIL Open Font License 1.1 · fonts/SpaceMono-Bold.ttf
+Trilha e efeitos: síntese procedural em numpy/scipy (audio_procedural.py), sem samples de terceiros.

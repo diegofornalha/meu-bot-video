@@ -1,0 +1,58 @@
+{
+ "slug": "brick-toy",
+ "nome": "Brick Toy",
+ "pronto": true,
+ "criado": "2026-11-25",
+ "capacidades": "Stop-motion de peças de montar (12 qps) filmado em macro sobre uma mesa de madeira real: um escritório de peças numa base verde (mesa com monitor de peças, quadros impressos 'Clientes (CRM)' e 'Contas da empresa' na parede, relógio de peças, placa do negócio com nome e cor editáveis) ao lado de objetos reais gigantes: um celular deitado na mesa (todas as telas: notificações, app do meu-bot, WhatsApp, Gmail, 'Aguardando você'), xícara com pires, livros, luminária. Elenco: o dono (cores de pele, camisa, gravata, calça, cabelo curto|longo|careca) e um cliente impaciente; os agentes são robozinhos azuis #1f6feb com 'mb' no peito. Cenas da dor (opcionais): mensagens chegando no celular que vibra; torre de e-mails que voa do celular e desaba; contas de papel real caindo, uma cobre o dono como barraca; cliente esperando com '!' e relógio correndo; noite, ele cochila. Virada fixa: ele pula no teclado do celular escrevendo a frase, peças azuis saem da tela e montam 4 agentes (WhatsApp, financeiro com moedas, CRM, navegador e Gmail arrumando os e-mails na bandeja); pisa em Confirmar; vai descansar ao lado da xícara. Desligue no máximo 2 cenas (filme fica entre 44 e 53 s). Não sabe: outros cenários (rua, loja por dentro), carros, mais de um cliente.",
+ "roteiroExemplo": {
+  "cenas": {
+   "mensagens": true,
+   "emails": true,
+   "contas": true,
+   "espera": true,
+   "noite": true
+  },
+  "textos": {
+   "ordem": "uma das frases do site",
+   "whatsapp": [
+    "até 6 mensagens curtas de clientes (até 40 caracteres), texto ou {\"quem\": \"nome\", \"texto\": \"...\"}"
+   ],
+   "contas": [
+    "3 títulos de papéis do nicho, até 14 letras (ex.: CONTA DE LUZ, BOLETO, ALUGUEL)"
+   ]
+  },
+  "placas": {
+   "negocio": "nome do negócio na placa, até 16 letras",
+   "fundo": "#hex da placa"
+  },
+  "elenco": {
+   "voce": {
+    "pele": "#hex",
+    "camisa": "#hex",
+    "calca": "#hex",
+    "gravata": "#hex ou null",
+    "cabelo": "#hex",
+    "estilo": "curto|longo|careca"
+   },
+   "cliente": {
+    "pele": "#hex",
+    "camisa": "#hex",
+    "calca": "#hex",
+    "cabelo": "#hex",
+    "estilo": "curto|longo|careca"
+   }
+  },
+  "musica": {
+   "dor": "id calmo/tenso",
+   "virada": "id animado"
+  },
+  "resumo": [
+   "uma linha por cena, na ordem, dizendo o que o espectador vê"
+  ],
+  "naoDaAinda": [
+   "o que a história pede e o motor ainda não faz"
+  ]
+ },
+ "duracaoTipica": 53,
+ "montadoEm": "2026-11-26T01:42:15.836Z"
+}

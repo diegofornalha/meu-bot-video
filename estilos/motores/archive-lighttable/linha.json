@@ -1,0 +1,19 @@
+{
+  "_": "linha do tempo única (s): o main.js e o mix.py leem daqui. Cena opcional desligada no roteiro some e o resto encosta.",
+  "cenas": [["abre", 2.4], ["whats", 4.4], ["emails", 4.2], ["contas", 4.4], ["ana", 4.0], ["noite", 3.6],
+            ["ordem", 4.0], ["agentes", 2.2], ["stW", 2.2], ["stF", 2.2], ["stC", 2.2], ["stN", 2.2], ["stE", 2.2],
+            ["ok", 3.8], ["alivio", 3.2], ["fim", 5.0]],
+  "opcionais": ["whats", "emails", "contas", "ana"],
+  "mergulhos": {
+    "whats":  {"drop": 0.8, "push": 1.0, "rise": 3.6, "lift": 4.15},
+    "emails": {"drop": 0.8, "push": 1.0, "rise": 3.4, "lift": 3.95},
+    "contas": {"drop": 0.8, "push": 1.0, "rise": 3.6, "lift": 4.15},
+    "ana":    {"drop": 0.8, "push": 1.0, "rise": 3.2, "lift": 3.75},
+    "noite":  {"drop": 0.8, "push": 1.0, "rise": 2.8, "lift": 3.35},
+    "ordem":  {"drop": 0.6, "push": 0.8, "rise": 3.4, "lift": 3.95, "digita": [1.35, 2.85], "revela": 2.95},
+    "ok":     {"drop": 0.9, "push": 1.1, "rise": 3.1, "lift": 3.65, "confirma": 2.6}
+  },
+  "estacoes": {"chega": 0.55, "marca": 0.7, "le": 1.2},
+  "alivio": {"ponto": 0.7, "apaga": 1.4},
+  "fim": {"cartao": 0.3}
+}

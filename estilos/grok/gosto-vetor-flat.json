@@ -1,0 +1,86 @@
+{
+ "id": "vetor-flat-grok",
+ "nome": "Vetor Flat (Grok Bot)",
+ "motores": {
+  "semAto": "vetor-flat",
+  "comAto": "vetor-flat-atos"
+ },
+ "formato": {
+  "proporcao": "9:16",
+  "tamanho": "1080x1920",
+  "fps": 30,
+  "duracao": 120,
+  "arquivo": "MP4 (H.264 + AAC)"
+ },
+ "visual": {
+  "tecnica": "SVG desenhado em código + morphs do flubber, render no Chrome headless quadro a quadro",
+  "traco": "contorno #0F172A grosso, sombra chapada deslocada, cantos arredondados",
+  "fontes": [
+   "Plus Jakarta Sans 800 (textos)",
+   "Space Mono Bold (horas, contadores)"
+  ]
+ },
+ "paleta": {
+  "dominante": "#2563EB",
+  "destaque": "#F59E0B",
+  "apoio": "#10B981",
+  "tinta": "#0F172A",
+  "fundoNoite": "#0F172A"
+ },
+ "elenco": {
+  "rafael": {
+   "papel": "o dono (advogado), começa cinza e curvado e ganha cor",
+   "pele": "#E0B690",
+   "camisa": "#F4F6FA",
+   "gravata": "#B72B35",
+   "cabelo": "#382B21",
+   "estilo": "curto",
+   "oculos": true
+  },
+  "vizinho": {
+   "papel": "mentor/concorrente que já usa o meu-bot, sempre colorido",
+   "pele": "#865C40",
+   "camisa": "#D3E2F5",
+   "gravata": "#457B3B",
+   "cabelo": "#1A1A1A",
+   "oculos": false
+  },
+  "agentes": {
+   "papel": "robôs azuis com 'mb' na barriga",
+   "cor": "#2563EB"
+  },
+  "ana": {
+   "papel": "cliente que espera com '!' e depois pede a proposta"
+  }
+ },
+ "texto": {
+  "idioma": "pt-BR",
+  "onde": "só dentro da cena (celular, cartões, placas) e nos 2/3 de cima do quadro",
+  "narracao": false,
+  "legenda": false,
+  "estatisticas": "nunca inventar números; só os do site (docs/produto.md)"
+ },
+ "audio": {
+  "tipo": "trilha e efeitos sintetizados (procedural), sem narração",
+  "dor": "tique-taque/tenso até a virada",
+  "virada": "trilha leve e luminosa",
+  "efeitos": [
+   "notificação",
+   "whoosh",
+   "pop dos agentes",
+   "clique do Confirmar",
+   "rugido (só no Dragão)"
+  ]
+ },
+ "modos": {
+  "semAto": "sem rótulos de ATO e sem barra de progresso, texto mínimo",
+  "comAto": "banner 'ATO n · nome' no topo, contador n/9 e barra das 9 etapas"
+ },
+ "final": [
+  "ícone azul com 'mb'",
+  "meu-bot",
+  "Testar grátis por 3 dias",
+  "Sem cartão de crédito",
+  "agentesgrok.com"
+ ]
+}
