@@ -22,6 +22,13 @@ docs/produto.md       fatos do produto (de agentesgrok.com): o agente não inven
 docs/repos.md         qual repositório usar em cada etapa, avaliado ao longo do tempo
 ```
 
+## Onde ficam os dados
+Tudo o que é seu ou é gerado mora **fora do repositório**, em `~/.local/share/meu-bot-video` (ou `MEU_BOT_VIDEO_DADOS`):
+`projetos/`, `gostos/`, `motores/` (os motores de estilo montados) e `.venv` (o Python do render). O app meu-bot baixa
+este repositório para uma pasta dele e pode baixar de novo; com os dados fora, isso nunca apaga trabalho. Na primeira
+subida a pasta nasce com o `projetos/`, o `gostos/` e os `estilos/motores/` que vêm no repositório; motor novo do
+repositório entra a cada subida, sem sobrescrever o que já está lá. O `modulo/instalar.sh` cria o `.venv` se faltar.
+
 ## Pipeline
 0. **Estilo** — modo *Escolha* (o agente sugere 3 a partir dos gostos, sem repetir os 3 últimos; grade com os 97 estilos) ou modo
    *Aleatório* (sorteio, com opção "só prontos"). Estilo ainda não montado: o agente monta o motor vertical dele **uma vez**

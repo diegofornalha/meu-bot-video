@@ -14,12 +14,22 @@ const PORTA = Number(process.env.PORTA || 8865);
 const TOKEN = process.env.MODULO_PAGINA_TOKEN && fs.existsSync(process.env.MODULO_PAGINA_TOKEN) ? fs.readFileSync(process.env.MODULO_PAGINA_TOKEN, 'utf8').trim() : null;
 const CFG = JSON.parse(fs.readFileSync(path.join(RAIZ, 'config.json'), 'utf8'));
 const casa = p => p.replace(/^~/, process.env.HOME);
-const LEMO = casa(CFG.lemo), KIT = casa(CFG.kit), PY = path.join(RAIZ, '.venv/bin/python');
+const LEMO = casa(CFG.lemo), KIT = casa(CFG.kit);
+// DADOS: o que é da pessoa ou é gerado (projetos, gostos, motores montados, .venv) mora FORA do repositório, para que
+// baixar o módulo de novo (o app clona de novo quando o git pull falha) nunca apague trabalho. Na primeira subida a
+// pasta nasce com o que veio no repositório; motor novo do repositório entra a cada subida, sem sobrescrever o que já está lá.
+const DADOS = casa(process.env.MEU_BOT_VIDEO_DADOS || '~/.local/share/meu-bot-video');
+fs.mkdirSync(DADOS, { recursive: true });
+for (const d of ['projetos', 'gostos']) if (!fs.existsSync(path.join(DADOS, d))) { try { fs.cpSync(path.join(RAIZ, d), path.join(DADOS, d), { recursive: true }); } catch { fs.mkdirSync(path.join(DADOS, d), { recursive: true }); } }
+{ const de = path.join(RAIZ, 'estilos', 'motores'), para = path.join(DADOS, 'motores'); fs.mkdirSync(para, { recursive: true });
+  for (const slug of (fs.existsSync(de) ? fs.readdirSync(de) : [])) if (!fs.existsSync(path.join(para, slug)) && fs.statSync(path.join(de, slug)).isDirectory()) fs.cpSync(path.join(de, slug), path.join(para, slug), { recursive: true }); }
+// Python do render e da verificação: o .venv dos dados (o instalar.sh cria), senão o do repositório (desenvolvimento).
+const PY = [path.join(DADOS, '.venv/bin/python'), path.join(RAIZ, '.venv/bin/python')].find(x => fs.existsSync(x)) || path.join(DADOS, '.venv/bin/python');
 const VIRALSTICK = casa(CFG.viralstick || '~/Desktop/video-mkt-meu-bot/filmes/v15-viralstick');   // gerador de trilha (audio/music.py)
 const log = (...a) => console.log(new Date().toLocaleTimeString('pt-BR'), ...a);
 process.on('uncaughtException', e => log('ERRO FATAL', e.stack || e.message));
 process.on('unhandledRejection', e => log('ERRO PROMESSA', e?.stack || e));
-const ler = (p, d = '') => { try { return fs.readFileSync(path.join(RAIZ, p), 'utf8'); } catch { return d; } };
+const ler = (p, d = '') => { try { return fs.readFileSync(path.join(p.startsWith('gostos/') || p.startsWith('projetos/') ? DADOS : RAIZ, p), 'utf8'); } catch { return d; } };
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.json': 'application/json' };
 
 // ——— o agente: Claude Code deste Mac em modo não interativo ———
@@ -43,7 +53,7 @@ function agente(prompt, { timeout = 240000, ferramentas = null } = {}) {
 }
 const extrairJSON = txt => { const m = txt.match(/```(?:json)?\s*([\s\S]*?)```/); const s = m ? m[1] : txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1); return JSON.parse(s); };
 // ——— estilos e motores ———
-const MOTORES = path.join(RAIZ, 'estilos', 'motores');
+const MOTORES = path.join(DADOS, 'motores');
 const catalogo = () => JSON.parse(ler('estilos/catalogo.json', '[]'));
 const motorInfo = slug => { try { return JSON.parse(fs.readFileSync(path.join(MOTORES, slug, 'estilo.json'), 'utf8')); } catch { return null; } };
 const motorPronto = slug => motorInfo(slug)?.pronto === true;
@@ -156,7 +166,7 @@ const musicaOk = (v, papel, evitar, exceto) => (musicas().some(m => m.id === v) 
 const escolheMusica = (r = {}, exceto = null) => { const dor = musicaOk(r.dor, 'dor', [], exceto); return { dor, virada: musicaOk(r.virada !== dor ? r.virada : null, 'virada', [dor], exceto) }; };
 const TEXTO_MUSICA = `Se nenhuma faixa livre combinar (ou não sobrar nenhuma), use "gerada:<clima>" — trilha feita em código, sem repetir —
 com <clima> entre: ${CLIMAS.join(', ')}.`;
-const lerProjeto = (id, f) => { try { return JSON.parse(fs.readFileSync(path.join(RAIZ, 'projetos', id, f), 'utf8')); } catch { return null; } };
+const lerProjeto = (id, f) => { try { return JSON.parse(fs.readFileSync(path.join(DADOS, 'projetos', id, f), 'utf8')); } catch { return null; } };
 function promptRoteiroGenerico(p) {
   const info = motorInfo(p.estilo) || {};
   return `Você adapta uma história escolhida para o motor do estilo "${estiloDe(p.estilo)?.nome || p.estilo}" do meu-bot-video (só música e
@@ -262,7 +272,7 @@ function agenteLongo(prompt, cwd, job, { continuar = false, timeout = 60 * 60 * 
   return new Promise((ok, falha) => {
     const ferramentas = ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash(node:*)', 'Bash(ffmpeg:*)', 'Bash(ffprobe:*)', 'Bash(sh:*)', 'Bash(ls:*)', 'Bash(cp:*)', 'Bash(mkdir:*)', `Bash(${PY}:*)`].join(',');
     const args = ['-p', '--output-format', 'stream-json', '--verbose', '--allowedTools', ferramentas,
-      '--add-dir', path.join(LEMO, 'styles'), '--add-dir', path.join(LEMO, 'core'), '--add-dir', path.join(RAIZ, 'estilos'), '--add-dir', path.join(RAIZ, 'docs'), ...(continuar ? ['--continue'] : [])];
+      '--add-dir', path.join(LEMO, 'styles'), '--add-dir', path.join(LEMO, 'core'), '--add-dir', path.join(RAIZ, 'estilos'), '--add-dir', MOTORES, '--add-dir', path.join(RAIZ, 'docs'), ...(continuar ? ['--continue'] : [])];
     const p = spawn('claude', args, { cwd, env: { ...process.env, PATH: PATH_EXTRA } });
     let resto = '', final = null;
     const t = setTimeout(() => p.kill('SIGTERM'), timeout);
@@ -373,7 +383,7 @@ function rodar(cmd, args, opt, job) {
 }
 // previa = render rápido (12 quadros/s, reduzido para 432×768) para aprovar antes do final: sem acabamento, sem verificação, sem entrega, sem marcar a música como usada
 async function gerarVideo(id, { previa = false } = {}) {
-  const dir = path.join(RAIZ, 'projetos', id), build = path.join(dir, 'build'), out = path.join(dir, 'out');
+  const dir = path.join(DADOS, 'projetos', id), build = path.join(dir, 'build'), out = path.join(dir, 'out');
   const job = JOBS[id] = { fase: 'preparando', log: [], pronto: false, erro: null, inicio: Date.now(), previa }; log(previa ? 'PRÉVIA começou' : 'VÍDEO começou', id);
   try {
     const estilo = lerProjeto(id, 'projeto.json')?.estilo || 'cartoon-3d';
@@ -410,7 +420,7 @@ async function gerarVideo(id, { previa = false } = {}) {
     const passou = q.log.some(l => /RESULT: PASS/.test(l));
     try { fs.mkdirSync(casa(CFG.entregas), { recursive: true }); fs.copyFileSync(final, path.join(casa(CFG.entregas), `${id}.mp4`)); } catch (e) { job.log.push('não copiei para entregas: ' + e.message); }
     for (const [papel, faixa] of Object.entries(lerProjeto(id, 'roteiro.json')?.musica || {}))
-      fs.appendFileSync(path.join(RAIZ, 'gostos/musicas-usadas.jsonl'), JSON.stringify({ em: new Date().toISOString(), faixa, papel, projeto: id }) + '\n');
+      fs.appendFileSync(path.join(DADOS, 'gostos/musicas-usadas.jsonl'), JSON.stringify({ em: new Date().toISOString(), faixa, papel, projeto: id }) + '\n');
     const p = JSON.parse(fs.readFileSync(path.join(dir, 'projeto.json'), 'utf8')); p.etapa = 'avaliar'; p.video = `${id}.mp4`; p.qa = passou ? 'PASS' : 'FAIL';
     fs.writeFileSync(path.join(dir, 'projeto.json'), JSON.stringify(p, null, 2));
     Object.assign(job, { fase: 'pronto', pronto: true, qa: q.log.filter(l => /PASS|FAIL|LOW|ok /.test(l)), passou, segundos: Math.round((Date.now() - job.inicio) / 1000) });
@@ -422,14 +432,14 @@ async function gerarVideo(id, { previa = false } = {}) {
 function novoProjeto(estilo, modo) {
   const agora = new Date(), id = `${agora.toISOString().slice(0, 10)}-${estilo}-${agora.getTime().toString(36).slice(-5)}`;
   const p = { id, titulo: `Novo vídeo · ${estiloDe(estilo)?.nome || estilo}`, estilo, modo, criado: agora.toISOString(), etapa: 'ideia' };
-  fs.mkdirSync(path.join(RAIZ, 'projetos', id), { recursive: true }); fs.writeFileSync(path.join(RAIZ, 'projetos', id, 'projeto.json'), JSON.stringify(p, null, 2));
-  fs.appendFileSync(path.join(RAIZ, 'gostos/estilos-usados.jsonl'), JSON.stringify({ em: p.criado, estilo, modo, projeto: id }) + '\n');
+  fs.mkdirSync(path.join(DADOS, 'projetos', id), { recursive: true }); fs.writeFileSync(path.join(DADOS, 'projetos', id, 'projeto.json'), JSON.stringify(p, null, 2));
+  fs.appendFileSync(path.join(DADOS, 'gostos/estilos-usados.jsonl'), JSON.stringify({ em: p.criado, estilo, modo, projeto: id }) + '\n');
   if (!motorPronto(estilo)) montarMotor(estilo);
   return p;
 }
 const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
 function projetos() {
-  const dir = path.join(RAIZ, 'projetos');
+  const dir = path.join(DADOS, 'projetos');
   return fs.readdirSync(dir).filter(n => fs.existsSync(path.join(dir, n, 'projeto.json')))
     .map(n => JSON.parse(fs.readFileSync(path.join(dir, n, 'projeto.json'), 'utf8'))).sort((a, b) => b.criado.localeCompare(a.criado));
 }
@@ -459,19 +469,19 @@ http.createServer(async (req, res) => {
     if (u.pathname === '/api/avaliar' && req.method === 'POST') {
       const { alvo, nota, comentario, ref } = await corpo(req);
       if (![1, -1].includes(nota)) return json(res, 400, { erro: 'nota é 1 ou -1' });
-      fs.appendFileSync(path.join(RAIZ, 'gostos/avaliacoes.jsonl'), JSON.stringify({ em: new Date().toISOString(), alvo: String(alvo || '').slice(0, 40), nota, comentario: String(comentario || '').slice(0, 600), ref }) + '\n');
+      fs.appendFileSync(path.join(DADOS, 'gostos/avaliacoes.jsonl'), JSON.stringify({ em: new Date().toISOString(), alvo: String(alvo || '').slice(0, 40), nota, comentario: String(comentario || '').slice(0, 600), ref }) + '\n');
       return json(res, 200, { ok: true });
     }
     if (u.pathname === '/api/escolher' && req.method === 'POST') {
       const { frase, ideia, projeto } = await corpo(req); if (!ideia?.titulo) return json(res, 400, { erro: 'ideia sem título' });
       let p = projeto ? lerProjeto(projeto, 'projeto.json') : null;
       if (!p) p = novoProjeto('cartoon-3d', 'escolha');   // pedido sem projeto (versão antiga da página)
-      const dir = path.join(RAIZ, 'projetos', p.id);
+      const dir = path.join(DADOS, 'projetos', p.id);
       Object.assign(p, { titulo: ideia.titulo, frase, etapa: 'roteiro', ideia }); delete p.video; delete p.qa;
       fs.rmSync(path.join(dir, 'roteiro.json'), { force: true });
       fs.writeFileSync(path.join(dir, 'projeto.json'), JSON.stringify(p, null, 2));
       const id = p.id;
-      fs.appendFileSync(path.join(RAIZ, 'gostos/avaliacoes.jsonl'), JSON.stringify({ em: p.criado, alvo: 'ideia-escolhida', nota: 1, comentario: `escolheu "${ideia.titulo}" para o pedido "${frase}"`, ref: id }) + '\n');
+      fs.appendFileSync(path.join(DADOS, 'gostos/avaliacoes.jsonl'), JSON.stringify({ em: p.criado, alvo: 'ideia-escolhida', nota: 1, comentario: `escolheu "${ideia.titulo}" para o pedido "${frase}"`, ref: id }) + '\n');
       return json(res, 200, p);
     }
     if (u.pathname === '/api/gostos/resumir' && req.method === 'POST') {
@@ -480,17 +490,17 @@ http.createServer(async (req, res) => {
     }
     if (u.pathname === '/api/gostos' && req.method === 'PUT') {
       const { texto } = await corpo(req); if (typeof texto !== 'string' || texto.length < 20) return json(res, 400, { erro: 'texto curto demais' });
-      fs.writeFileSync(path.join(RAIZ, 'gostos/GOSTOS.md'), texto); return json(res, 200, { ok: true });
+      fs.writeFileSync(path.join(DADOS, 'gostos/GOSTOS.md'), texto); return json(res, 200, { ok: true });
     }
     let m;
     if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)\/clonar$/)) && req.method === 'POST') {
       const o = lerProjeto(m[1], 'projeto.json'); if (!o) return json(res, 404, { erro: 'projeto não existe' });
       const agora = new Date(), estilo = o.estilo || 'cartoon-3d', id = `${agora.toISOString().slice(0, 10)}-${estilo}-${agora.getTime().toString(36).slice(-5)}`;
       const p = { id, titulo: o.titulo, estilo, estrutura: o.estrutura, modo: o.modo, frase: o.frase, ideia: o.ideia, criado: agora.toISOString(), etapa: 'editar', clonadoDe: o.id };
-      const dir = path.join(RAIZ, 'projetos', id); fs.mkdirSync(dir, { recursive: true });
+      const dir = path.join(DADOS, 'projetos', id); fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(path.join(dir, 'projeto.json'), JSON.stringify(p, null, 2));
       const rt = lerProjeto(o.id, 'roteiro.json'); if (rt) fs.writeFileSync(path.join(dir, 'roteiro-original.json'), JSON.stringify(rt, null, 2));
-      fs.appendFileSync(path.join(RAIZ, 'gostos/estilos-usados.jsonl'), JSON.stringify({ em: p.criado, estilo, modo: 'clone', projeto: id }) + '\n');
+      fs.appendFileSync(path.join(DADOS, 'gostos/estilos-usados.jsonl'), JSON.stringify({ em: p.criado, estilo, modo: 'clone', projeto: id }) + '\n');
       return json(res, 200, p);
     }
     if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)\/historia$/)) && req.method === 'PUT') {
@@ -501,9 +511,9 @@ http.createServer(async (req, res) => {
       if (Array.isArray(ideia.dor)) nova.dor = ideia.dor.map(x => String(x).trim()).filter(Boolean).slice(0, 12).map(x => x.slice(0, 400));
       const mudou = ['titulo', 'gancho', 'dor', 'virada', 'final'].filter(k => JSON.stringify(antes[k]) !== JSON.stringify(nova[k]));
       Object.assign(p, { ideia: nova, titulo: nova.titulo, etapa: 'roteiro' }); delete p.video; delete p.qa;
-      const dir = path.join(RAIZ, 'projetos', p.id); fs.rmSync(path.join(dir, 'roteiro.json'), { force: true });
+      const dir = path.join(DADOS, 'projetos', p.id); fs.rmSync(path.join(dir, 'roteiro.json'), { force: true });
       fs.writeFileSync(path.join(dir, 'projeto.json'), JSON.stringify(p, null, 2));
-      if (mudou.length) fs.appendFileSync(path.join(RAIZ, 'gostos/avaliacoes.jsonl'), JSON.stringify({ em: new Date().toISOString(), alvo: 'historia-editada', nota: 1,
+      if (mudou.length) fs.appendFileSync(path.join(DADOS, 'gostos/avaliacoes.jsonl'), JSON.stringify({ em: new Date().toISOString(), alvo: 'historia-editada', nota: 1,
         comentario: `editou ${mudou.join(', ')} da história "${antes.titulo}"${p.clonadoDe ? ' (clone de ' + p.clonadoDe + ')' : ''}`, ref: { antes: Object.fromEntries(mudou.map(k => [k, antes[k]])), depois: Object.fromEntries(mudou.map(k => [k, nova[k]])) } }) + '\n');
       return json(res, 200, p);
     }
@@ -515,14 +525,14 @@ http.createServer(async (req, res) => {
         const cores = Object.fromEntries(Object.entries(p.cores || {}).filter(([k, v]) => /^[a-z]{2,12}$/.test(k) && hexOk(v)));
         const novo = { papel: p.papel, nome: txt(p.nome, 60, ''), descricao: txt(p.descricao, 300, ''), cores, estilo: p.estilo === 'longo' ? 'longo' : 'curto', oculos: !!p.oculos, bigode: !!p.bigode };
         const i = atual.findIndex(x => x.papel === p.papel); if (i >= 0) atual[i] = { ...atual[i], ...novo, nome: novo.nome || atual[i].nome, descricao: novo.descricao || atual[i].descricao }; else atual.push(novo); }
-      fs.writeFileSync(path.join(RAIZ, 'gostos/elenco.json'), JSON.stringify({ personagens: atual }, null, 2) + '\n'); return json(res, 200, { personagens: atual });
+      fs.writeFileSync(path.join(DADOS, 'gostos/elenco.json'), JSON.stringify({ personagens: atual }, null, 2) + '\n'); return json(res, 200, { personagens: atual });
     }
     if (u.pathname === '/api/estruturas' && req.method === 'GET') return json(res, 200, { estruturas: estruturas(), ultimas: ultimasEstruturas(2) });
     if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)\/estrutura$/)) && req.method === 'POST') {
       const p = lerProjeto(m[1], 'projeto.json'); if (!p) return json(res, 404, { erro: 'projeto não existe' });
       const { estrutura, modo } = await corpo(req); if (!estruturaDe(estrutura)) return json(res, 400, { erro: 'estrutura desconhecida' });
       Object.assign(p, { estrutura, modoEstrutura: modo === 'aleatorio' ? 'aleatorio' : 'escolha' });
-      fs.writeFileSync(path.join(RAIZ, 'projetos', p.id, 'projeto.json'), JSON.stringify(p, null, 2)); return json(res, 200, p);
+      fs.writeFileSync(path.join(DADOS, 'projetos', p.id, 'projeto.json'), JSON.stringify(p, null, 2)); return json(res, 200, p);
     }
     if (u.pathname === '/api/estilos' && req.method === 'GET') {
       const ult = ultimosEstilos(3);
@@ -568,13 +578,13 @@ Responda SÓ com um bloco \`\`\`json: {"sugestoes":[{"slug":"…","porque":"uma 
         estilo: { ...(estiloDe(est) || { slug: est }), pronto: motorPronto(est), montagem: MONTAGENS[est] ? { fase: MONTAGENS[est].fase, erro: MONTAGENS[est].erro, log: MONTAGENS[est].log.slice(-8) } : null } });
     }
     if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)$/)) && req.method === 'DELETE') {
-      const id = m[1], dir = path.join(RAIZ, 'projetos', id);
+      const id = m[1], dir = path.join(DADOS, 'projetos', id);
       if (JOBS[id] && !JOBS[id].pronto && !JOBS[id].erro) return json(res, 409, { erro: 'este vídeo ainda está sendo gerado' });
       if (!fs.existsSync(path.join(dir, 'projeto.json'))) return json(res, 404, { erro: 'projeto não existe' });
       fs.rmSync(dir, { recursive: true, force: true }); delete JOBS[id]; return json(res, 200, { ok: true });
     }
     if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)\/roteiro$/))) {
-      const id = m[1], dir = path.join(RAIZ, 'projetos', id); const p = lerProjeto(id, 'projeto.json'); if (!p) return json(res, 404, { erro: 'projeto não existe' });
+      const id = m[1], dir = path.join(DADOS, 'projetos', id); const p = lerProjeto(id, 'projeto.json'); if (!p) return json(res, 404, { erro: 'projeto não existe' });
       const valida = r => (p.estilo && p.estilo !== 'cartoon-3d') ? validaGenerico(r, motorInfo(p.estilo)?.roteiroExemplo, p.id) : validaRoteiro(r, p.id);
       if (req.method === 'POST') {
         if (p.estilo && p.estilo !== 'cartoon-3d' && !motorPronto(p.estilo)) return json(res, 409, { erro: 'o motor deste estilo ainda está sendo montado; o roteiro sai assim que ele ficar pronto', esperando: true });
@@ -592,7 +602,7 @@ Responda SÓ com um bloco \`\`\`json: {"sugestoes":[{"slug":"…","porque":"uma 
       gerarVideo(id, { previa: true }); return json(res, 200, { ok: true });
     }
     if ((m = u.pathname.match(/^\/projetos\/([a-z0-9-]+)\/out\/([\w.-]+)$/))) {
-      const f = path.join(RAIZ, 'projetos', m[1], 'out', m[2]); if (!fs.existsSync(f)) { res.writeHead(404); return res.end(); }
+      const f = path.join(DADOS, 'projetos', m[1], 'out', m[2]); if (!fs.existsSync(f)) { res.writeHead(404); return res.end(); }
       const st = fs.statSync(f), tipo = TIPOS[path.extname(f)] || 'text/plain; charset=utf-8', rg = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
       if (rg) { const a = +rg[1] || 0, b = rg[2] ? +rg[2] : st.size - 1; res.writeHead(206, { 'content-type': tipo, 'content-range': `bytes ${a}-${b}/${st.size}`, 'accept-ranges': 'bytes', 'content-length': b - a + 1 }); return fs.createReadStream(f, { start: a, end: b }).pipe(res); }
       res.writeHead(200, { 'content-type': tipo, 'content-length': st.size, 'accept-ranges': 'bytes' }); return fs.createReadStream(f).pipe(res);
