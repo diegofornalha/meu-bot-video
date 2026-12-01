@@ -22,6 +22,13 @@ docs/produto.md       fatos do produto (de agentesgrok.com): o agente não inven
 docs/repos.md         qual repositório usar em cada etapa, avaliado ao longo do tempo
 ```
 
+## Versões
+Mesmo formato do meu-bot: `x.y.z`. A versão vale em três lugares, sempre iguais (o `ferramentas/checar.sh` confere):
+`versao` no `modulos.json` (é por ela que o app mostra **Atualizar** no módulo), a seção de cima do `CHANGELOG.md` e a marca
+`vX.Y.Z` no git. Toda mudança que precisa chegar a quem usa sobe a versão no mesmo commit e ganha uma linha no `CHANGELOG.md`,
+em linguagem de quem usa: `z` para correção, `y` para coisa nova, `x` para o que quebra projeto ou motor antigo. Depois do push:
+`git tag vX.Y.Z && git push origin vX.Y.Z`. Canal de teste separado (staging) ainda não existe: o que está no `main` é o que o app baixa.
+
 ## Onde ficam os dados
 Tudo o que é seu ou é gerado mora **fora do repositório**, em `~/.local/share/meu-bot-video` (ou `MEU_BOT_VIDEO_DADOS`):
 `projetos/`, `gostos/`, `motores/` (os motores de estilo montados) e `.venv` (o Python do render). O app meu-bot baixa

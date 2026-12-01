@@ -15,4 +15,8 @@ curl -fsS -m 3 http://127.0.0.1:8865/api/saude >/dev/null 2>&1 && echo "ok   Est
 DADOS=${MEU_BOT_VIDEO_DADOS:-$HOME/.local/share/meu-bot-video}; PY="$DADOS/.venv/bin/python"; [ -x "$PY" ] || PY=.venv/bin/python
 [ -x "$PY" ] && "$PY" -c "import numpy,soundfile" 2>/dev/null && echo "ok   .venv com numpy e soundfile ($PY)" || { echo "ERRO .venv sem numpy/soundfile"; ERROS=$((ERROS+1)); }
 [ -d "$DADOS/projetos" ] && echo "ok   dados em $DADOS (projetos, gostos e motores montados ficam lá)" || echo "aviso sem pasta de dados ainda ($DADOS): nasce na primeira subida do Estúdio"
+# versão: modulos.json, a seção de cima do CHANGELOG.md e (aviso) a marca do git andam juntas
+V=$(node -e "console.log(require('$RAIZ/modulos.json').modulos[0].versao)"); C=$(sed -n 's/^## \([0-9][0-9.]*\).*/\1/p' CHANGELOG.md | head -1)
+[ "$V" = "$C" ] && echo "ok   versão $V no modulos.json e no CHANGELOG.md" || { echo "ERRO versão: modulos.json diz $V e o CHANGELOG.md diz ${C:-nada}"; ERROS=$((ERROS+1)); }
+git -C "$RAIZ" rev-parse -q --verify "refs/tags/v$V" >/dev/null 2>&1 && echo "ok   marca v$V no git" || echo "aviso falta a marca v$V no git (git tag v$V && git push origin v$V)"
 echo "erros: $ERROS"; [ $ERROS -eq 0 ]

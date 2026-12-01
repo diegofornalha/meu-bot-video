@@ -317,7 +317,11 @@ const LEITURAS = slug => `1. ${path.join(RAIZ, 'estilos', 'CONTRATO.md')} — o 
 5. Só para aprender TÉCNICA: ${path.join(LEMO, 'styles', slug, 'DEMO.md')} e ${path.join(LEMO, 'styles', slug, 'demo')}. Nunca copie a história, os personagens, os planos ou os tempos da demo.
 6. Se precisar: ${path.join(LEMO, 'TECHNIQUE.md')} e ${path.join(LEMO, 'core', 'README.md')}.`;
 // ——— montagem em paralelo (MONTAGEM_PARALELA=1): planta → agentes ao mesmo tempo, cada um com os seus arquivos → integrador ———
-const PARALELA = process.env.MONTAGEM_PARALELA === '1';
+// Opções do módulo que o app grava (MODULO_OPCOES; página Módulos › Vídeo cartoon). Lidas a cada uso: mudar não pede reinício.
+const OPCOES_ARQ = process.env.MODULO_OPCOES || path.join(process.env.HOME, '.local/share/meu-bot/modulos/video-cartoon/opcoes.json');
+const opcao = (k, d) => { try { const v = JSON.parse(fs.readFileSync(OPCOES_ARQ, 'utf8'))[k]; return v === undefined ? d : v; } catch { return d; } };
+// Vários agentes ao mesmo tempo: a opção "MONTAGEM_PARALELA" do módulo; a variável de ambiente (1 ou 0) vence, para testes.
+const paralela = () => process.env.MONTAGEM_PARALELA === '1' || (process.env.MONTAGEM_PARALELA !== '0' && opcao('MONTAGEM_PARALELA', false) === true);
 function promptPlanta(slug) {
   const e = estiloDe(slug) || { nome: slug };
   return `Você é o ARQUITETO do motor do estilo "${e.nome}" (${slug}) do meu-bot-video, na pasta atual (${path.join(MOTORES, slug)}).
@@ -432,7 +436,7 @@ async function montarMotor(slug) {
   const job = MONTAGENS[slug] = { fase: 'o agente está montando o motor', log: [], inicio: Date.now(), tentativa: 1 }; log('MOTOR montagem começou', slug);
   const dir = path.join(MOTORES, slug); fs.mkdirSync(dir, { recursive: true });
   try {
-    if (PARALELA) await montarEmParalelo(slug, job, dir);
+    if (paralela()) await montarEmParalelo(slug, job, dir);
     else await cronometrar(job, dir, 'agente', () => agenteLongo(promptMontar(slug), dir, job));
     await concluirMontagem(slug, job, dir);
   } catch (e) { Object.assign(job, { fase: 'erro', fim: true, erro: e.message }); log('MOTOR ERRO', slug, e.message); }
