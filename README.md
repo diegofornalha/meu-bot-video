@@ -40,6 +40,13 @@ repositório entra a cada subida, sem sobrescrever o que já está lá. O `modul
 
 Catálogo: `node estilos/catalogo.mjs` (refaz `estilos/catalogo.json` a partir do lemo-opuscar).
 
+## Montagem do motor: um agente ou vários ao mesmo tempo
+Por padrão um agente monta o motor inteiro. Com `MONTAGEM_PARALELA=1` (variável de ambiente do `pagina/server.mjs`) a montagem
+vira: **planta** (um arquiteto combina os tempos, o som e os módulos em `planta.json`) → **agentes ao mesmo tempo** (um ou dois
+visuais e um do som, cada um só nos arquivos dele) → **integrador** (junta, confere o conjunto). Nos dois modos o agente roda a
+conferência completa antes de terminar (`ferramentas/conferir-motor.sh <slug> --video`), e o `montagem.log` e a linha "MOTOR pronto"
+do `server.log` mostram os minutos de cada etapa, para comparar um modo com o outro. Formato da planta: `estilos/CONTRATO.md`.
+
 ## Blender (MCP)
 O Estúdio usa o **MCP for Blender** para o agente montar cenários 3D no Blender:
 - add-on `blender_mcp.py` ligado no Blender 4.5 (sobe sozinho em `127.0.0.1:9876` quando o Blender abre);

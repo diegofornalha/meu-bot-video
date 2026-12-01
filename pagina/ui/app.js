@@ -95,9 +95,9 @@ async function montarRoteiro(id) {
   try { const r = await api(`/api/projeto/${id}/roteiro`, { method: 'POST' }); b.remove(); mostraRoteiro(id, r.roteiro, r.cenas); }
   catch (e) {
     if (/sendo montado/.test(e.message)) {   // motor do estilo ainda em montagem: mostra o andamento e tenta de novo sozinho
-      b.replaceChildren(el('span', { class: 'pensando' }, 'O agente está montando o motor deste estilo (só na 1ª vez, ~30 min). O roteiro sai assim que ele ficar pronto'), el('pre', { class: 'log', id: 'log-motor' }));
+      b.replaceChildren(el('span', { class: 'pensando' }, 'O motor deste estilo está sendo montado (só na 1ª vez). O roteiro sai assim que ele ficar pronto'), el('pre', { class: 'log', id: 'log-motor' }));
       poll = setInterval(async () => { const s = await api(`/api/projeto/${id}`).catch(() => null); const mg = s?.estilo?.montagem;
-        if (mg) b.querySelector('#log-motor').textContent = `${mg.fase}\n` + (mg.log || []).join('\n');
+        if (mg) b.querySelector('#log-motor').textContent = textoMontagem(mg);
         if (mg?.erro) { clearInterval(poll); b.replaceWith(balao('erro', 'A montagem do motor falhou: ' + mg.erro, ' ', el('button', { onclick: async () => { await api(`/api/motor/${s.estilo.slug}/montar`, { method: 'POST' }); abrirProjeto(id); } }, 'Tentar montar de novo'))); }
         if (s?.estilo?.pronto) { clearInterval(poll); b.remove(); montarRoteiro(id); } }, 5000);
       return;
@@ -279,9 +279,17 @@ function abrirIdeia(s) {
       s.estrutura ? el('span', {}, el('br'), 'Estrutura: ', el('b', {}, `${s.estrutura.icone} ${s.estrutura.nome}`), ' ', el('button', { class: 'link', onclick: () => abrirEstrutura(s) }, 'trocar')) : null)));
 }
 $('#trocar-estilo').onclick = () => { projAtual = null; tela('estilo'); };
+// Andamento de uma montagem: a fase e os minutos; com vários agentes (montagem em paralelo), uma linha por agente.
+function textoMontagem(mg) {
+  const cab = `${mg.fase}${mg.minutos ? ` · ${mg.minutos} min` : ''}`;
+  const etapas = (mg.etapas || []).length ? '\nfeito: ' + mg.etapas.map(e => `${e.nome} ${e.min} min`).join(' · ') : '';
+  const ICONE = { trabalhando: '⏳', terminou: '✓', erro: '⚠' };
+  if ((mg.agentes || []).length) return cab + etapas + '\n' + mg.agentes.map(a => `${ICONE[a.fase] || '·'} ${a.nome}: ${a.fase === 'trabalhando' ? (a.ultimo || 'começando') : a.fase}`).join('\n');
+  return cab + etapas + '\n' + (mg.log || []).join('\n');
+}
 function desenhaMontagens(ms = {}) {
   const ativas = Object.entries(ms).filter(([, m]) => !m.fim || m.erro);
-  $('#montagens').replaceChildren(...ativas.map(([k, m]) => el('div', { class: `montagem${m.erro ? ' erro' : ''}` }, el('b', {}, m.erro ? '⚠ ' : '🛠 ', k), el('small', {}, m.erro ? 'falhou: ' + m.erro.slice(0, 120) : m.fase))));
+  $('#montagens').replaceChildren(...ativas.map(([k, m]) => el('div', { class: `montagem${m.erro ? ' erro' : ''}` }, el('b', {}, m.erro ? '⚠ ' : '🛠 ', k), el('small', {}, m.erro ? 'falhou: ' + m.erro.slice(0, 120) : `${m.fase}${m.minutos ? ` · ${m.minutos} min` : ''}${(m.agentes || []).length ? ' · ' + m.agentes.map(a => `${a.nome} ${a.fase === 'terminou' ? '✓' : a.fase === 'erro' ? '⚠' : '⏳'}`).join(' ') : ''}`))));
 }
 setInterval(async () => { const r = await api('/api/estilos').catch(() => null); if (r) { desenhaMontagens(r.montagens); if (!$('#tela-estilo').hidden) { ESTILOS = r.estilos; } } }, 8000);
 

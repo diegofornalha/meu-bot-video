@@ -5,6 +5,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 const require_exec = (c, a) => execFileSync(c, a, { encoding: 'utf8' });
 import { fileURLToPath } from 'node:url';
 
@@ -266,13 +267,20 @@ function validaRoteiro(r, id = null) {
 
 // ——— montagem de um motor de estilo (uma vez por estilo, em segundo plano) ———
 const MONTAGENS = {};
+// O que a página vê de uma montagem: a fase, as últimas linhas, uma linha por agente (montagem em paralelo) e os minutos por etapa.
+const vistaMontagem = (v, n) => ({ fase: v.fase, erro: v.erro || null, fim: !!v.fim, log: v.log.slice(-n), minutos: Math.round((Date.now() - (v.inicio || Date.now())) / 60000),
+  agentes: Object.entries(v.agentes || {}).map(([nome, a]) => ({ nome, fase: a.fase, ultimo: a.log.at(-1) || '' })), etapas: (v.etapas || []).map(e => ({ nome: e.nome, min: +(e.s / 60).toFixed(1) })) });
 const PATH_EXTRA = `${process.env.HOME}/.local/bin:/opt/homebrew/bin:/usr/local/bin:${process.env.PATH}`;
 const noArquivo = (dir, linha) => { try { fs.appendFileSync(path.join(dir, 'montagem.log'), `${new Date().toISOString()} ${linha}\n`); } catch {} };
-function agenteLongo(prompt, cwd, job, { continuar = false, timeout = 60 * 60 * 1000 } = {}) {
+// nome: o agente ganha uma linha própria no andamento (job.agentes). sessao: id de sessão do Claude; com retomar=true a
+// conversa daquele agente continua (--resume), o que deixa vários agentes na mesma pasta sem um pegar a conversa do outro.
+function agenteLongo(prompt, cwd, job, { continuar = false, timeout = 60 * 60 * 1000, nome = null, sessao = null, retomar = false } = {}) {
+  const ag = nome ? ((job.agentes ||= {})[nome] ||= { fase: 'trabalhando', log: [] }) : null; if (ag) ag.fase = 'trabalhando';
+  const diz = (curto, longo) => { const pre = nome ? `[${nome}] ` : ''; noArquivo(cwd, pre + longo); job.log.push(pre + curto); if (ag) { ag.log.push(curto); if (ag.log.length > 60) ag.log.shift(); } };
   return new Promise((ok, falha) => {
     const ferramentas = ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash(node:*)', 'Bash(ffmpeg:*)', 'Bash(ffprobe:*)', 'Bash(sh:*)', 'Bash(ls:*)', 'Bash(cp:*)', 'Bash(mkdir:*)', `Bash(${PY}:*)`].join(',');
     const args = ['-p', '--output-format', 'stream-json', '--verbose', '--allowedTools', ferramentas,
-      '--add-dir', path.join(LEMO, 'styles'), '--add-dir', path.join(LEMO, 'core'), '--add-dir', path.join(RAIZ, 'estilos'), '--add-dir', MOTORES, '--add-dir', path.join(RAIZ, 'docs'), ...(continuar ? ['--continue'] : [])];
+      '--add-dir', path.join(LEMO, 'styles'), '--add-dir', path.join(LEMO, 'core'), '--add-dir', path.join(RAIZ, 'estilos'), '--add-dir', MOTORES, '--add-dir', path.join(RAIZ, 'docs'), '--add-dir', path.join(RAIZ, 'ferramentas'), ...(sessao ? (retomar ? ['--resume', sessao] : ['--session-id', sessao]) : continuar ? ['--continue'] : [])];
     const p = spawn('claude', args, { cwd, env: { ...process.env, PATH: PATH_EXTRA } });
     let resto = '', final = null;
     const t = setTimeout(() => p.kill('SIGTERM'), timeout);
@@ -280,18 +288,110 @@ function agenteLongo(prompt, cwd, job, { continuar = false, timeout = 60 * 60 * 
       resto += d; const linhas = resto.split('\n'); resto = linhas.pop();
       for (const l of linhas) { let ev; try { ev = JSON.parse(l); } catch { continue; }
         if (ev.type === 'assistant') for (const c of ev.message?.content || []) {
-          if (c.type === 'tool_use') { const i = c.input || {}; noArquivo(cwd, `🛠 ${c.name} ${(i.file_path || i.command || i.pattern || '').toString().slice(0, 200)}`); job.log.push(`🛠 ${c.name} ${(i.file_path || i.command || i.pattern || '').toString().replace(cwd + '/', '').slice(0, 140)}`); }
-          else if (c.type === 'text' && c.text.trim()) job.log.push('💬 ' + c.text.trim().split('\n')[0].slice(0, 160));
+          if (c.type === 'tool_use') { const i = c.input || {}, o = (i.file_path || i.command || i.pattern || '').toString(); diz(`🛠 ${c.name} ${o.replace(cwd + '/', '').slice(0, 140)}`, `🛠 ${c.name} ${o.slice(0, 200)}`); }
+          else if (c.type === 'text' && c.text.trim()) { const l = '💬 ' + c.text.trim().split('\n')[0].slice(0, 160); job.log.push((nome ? `[${nome}] ` : '') + l); if (ag) ag.log.push(l); }
         }
         if (ev.type === 'result') final = ev;
         if (job.log.length > 300) job.log.splice(0, job.log.length - 300);
       }
     });
     p.stderr.on('data', d => job.log.push(String(d).slice(0, 200)));
-    p.on('error', e => { clearTimeout(t); falha(e); });
-    p.on('close', c => { clearTimeout(t); if (final && !final.is_error) ok(final.result || ''); else falha(new Error(final?.result || `o agente parou (código ${c})`)); });
+    p.on('error', e => { clearTimeout(t); if (ag) ag.fase = 'erro'; falha(e); });
+    p.on('close', c => { clearTimeout(t); if (final && !final.is_error) { if (ag) ag.fase = 'terminou'; ok(final.result || ''); } else { if (ag) ag.fase = 'erro'; falha(new Error(final?.result || `o agente${nome ? ' ' + nome : ''} parou (código ${c})`)); } });
     p.stdin.end(prompt);
   });
+}
+// ——— medição: quanto cada etapa da montagem levou (job.etapas, montagem.log e a linha "MOTOR pronto") ———
+function etapa(job, dir, nome) {
+  const t0 = Date.now(); noArquivo(dir, `⏱ começa: ${nome}`);
+  return () => { const s = Math.round((Date.now() - t0) / 1000); (job.etapas ||= []).push({ nome, s }); noArquivo(dir, `⏱ termina: ${nome} (${s} s)`); };
+}
+const cronometrar = async (job, dir, nome, f) => { const fim = etapa(job, dir, nome); try { return await f(); } finally { fim(); } };
+const resumoEtapas = job => (job.etapas || []).map(e => `${e.nome} ${(e.s / 60).toFixed(1)}`).join(' · ');
+// A mesma conferência do servidor, para o agente rodar antes de dizer que terminou (render de teste + verificação de movimento).
+const CONFERIR = slug => `sh ${JSON.stringify(path.join(RAIZ, 'ferramentas', 'conferir-motor.sh'))} ${slug} --video`;
+const LEITURAS = slug => `1. ${path.join(RAIZ, 'estilos', 'CONTRATO.md')} — o contrato (arquivos, roteiro, história do meu-bot, regras fixas, planta e módulos, conferência). Siga à risca.
+2. ${path.join(LEMO, 'styles', slug, 'STYLE.md')} — a identidade do estilo (fixa).
+3. ${path.join(RAIZ, 'docs', 'produto.md')} — os fatos do produto (não invente nada além disto).
+4. O exemplo que já funciona: ${path.join(MOTORES, 'cartoon-3d')} (main.js, mix.py, estilo.json, index.html, fonts.css).
+5. Só para aprender TÉCNICA: ${path.join(LEMO, 'styles', slug, 'DEMO.md')} e ${path.join(LEMO, 'styles', slug, 'demo')}. Nunca copie a história, os personagens, os planos ou os tempos da demo.
+6. Se precisar: ${path.join(LEMO, 'TECHNIQUE.md')} e ${path.join(LEMO, 'core', 'README.md')}.`;
+// ——— montagem em paralelo (MONTAGEM_PARALELA=1): planta → agentes ao mesmo tempo, cada um com os seus arquivos → integrador ———
+const PARALELA = process.env.MONTAGEM_PARALELA === '1';
+function promptPlanta(slug) {
+  const e = estiloDe(slug) || { nome: slug };
+  return `Você é o ARQUITETO do motor do estilo "${e.nome}" (${slug}) do meu-bot-video, na pasta atual (${path.join(MOTORES, slug)}).
+Depois de você, outros agentes vão escrever AO MESMO TEMPO as cenas e o som, cada um nos seus arquivos. O seu trabalho é curto
+(alvo: 5 minutos) e decide tudo o que eles precisam combinar. NÃO escreva as cenas nem o mix.py.
+
+Leia nesta ordem:
+${LEITURAS(slug)}
+
+Grave nesta pasta:
+- planta.json, no formato da seção "Planta e módulos" do contrato: dur, cenas (com de/ate e a parte da história), som (cada evento
+  com o tempo), paleta, dividirVisual, modulos (arquivo, dono, exporta, janela, o que desenha) e o que o base.js oferece.
+  dividirVisual = true quando a dor e a virada dão para escrever em arquivos separados (o normal); false só se o estilo for uma
+  cena única que não se divide.
+- base.js: o que os módulos compartilham (paleta, fontes, easing, câmera viva de ${path.join(RAIZ, 'estilos', 'lib', 'camera-viva.js')} copiada para cá,
+  pincéis/primitivas do estilo). Pequeno e estável: os outros agentes não podem mudar este arquivo.
+- main.js FINO: lê ./roteiro.json (com padrões), importa os módulos listados na planta e chama cada um na sua janela de tempo;
+  expõe window.DUR, window.render(t) e window.READY. Deve funcionar enquanto um módulo ainda não existe (import dinâmico com
+  try/catch, desenhando só o fundo), para cada agente conferir a sua parte sozinho.
+- index.html, fonts.css e as fontes copiadas para cá; estilo.json inicial (pronto: false, capacidades, roteiroExemplo, duracaoTipica).
+O filme é VERTICAL 1080×1920 (a demo é 16:9: recomponha, não estique).
+Termine respondendo só com o JSON {"ok": true, "resumo": "..."}.`;
+}
+const lerPlanta = dir => { const p = JSON.parse(fs.readFileSync(path.join(dir, 'planta.json'), 'utf8')); if (!(p.dur > 0) || !Array.isArray(p.modulos) || !p.modulos.length) throw new Error('a planta.json veio sem dur ou sem modulos'); return p; };
+function promptVisual(slug, dono, planta) {
+  const meus = planta.modulos.filter(m => m.dono === dono).map(m => m.arquivo), outros = planta.modulos.filter(m => m.dono !== dono).map(m => m.arquivo);
+  return `Você é o agente "${dono}" do motor do estilo ${slug} do meu-bot-video, na pasta atual (${path.join(MOTORES, slug)}).
+Outros agentes estão escrevendo OUTROS arquivos desta pasta agora mesmo. Leia primeiro a planta.json e o base.js daqui, depois:
+${LEITURAS(slug)}
+
+VOCÊ ESCREVE SÓ: ${meus.join(', ')}. Cada um exporta o que a planta diz, para a janela de tempo dele.
+NÃO edite: main.js, base.js, planta.json, estilo.json, mix.py${outros.length ? ', ' + outros.join(', ') : ''}. Se precisar de algo fora da interface da planta,
+escreva o pedido em pendencias-${dono}.md (uma linha por pedido) e siga com o que tem: o integrador resolve depois.
+Capriche: é montado UMA vez e reutilizado em todos os vídeos do estilo; tudo guiado pelo roteiro.json, com padrão no código.
+Confira a SUA parte: quadros dentro das suas janelas com
+  node ${path.join(LEMO, 'core', 'render', 'still.mjs')} <esta pasta> <tempos> --size 1080x1920 --out <esta pasta>/conferencia-${dono}
+(rode com a pasta atual sendo ${LEMO} se ele reclamar de caminho), abra os quadros (Read) e corrija texto cortado, tela vazia, quadro preto, rosto fora do quadro.
+Termine respondendo só com o JSON {"ok": true, "resumo": "..."}.`;
+}
+function promptSom(slug) {
+  return `Você é o agente "som" do motor do estilo ${slug} do meu-bot-video, na pasta atual (${path.join(MOTORES, slug)}).
+Outros agentes estão escrevendo as cenas agora mesmo. Leia primeiro a planta.json daqui (dur e a lista "som", com o tempo de cada evento), depois
+${path.join(RAIZ, 'estilos', 'CONTRATO.md')} (a linha do mix.py e as regras) e o exemplo ${path.join(MOTORES, 'cartoon-3d', 'mix.py')}.
+
+VOCÊ ESCREVE SÓ: mix.py. Ele lê roteiro.json (se existir) e a planta.json, e grava out/mix.wav (48 kHz, estéreo, duração = dur):
+música da biblioteca (campo musica do roteiro, com padrão) + efeitos sintetizados em numpy nos tempos da planta. Só numpy e soundfile.
+NÃO edite nenhum outro arquivo; o que faltar na planta vai em pendencias-som.md.
+Confira: rode ${PY} mix.py e veja que out/mix.wav existe e tem a duração certa.
+Termine respondendo só com o JSON {"ok": true, "resumo": "..."}.`;
+}
+function promptIntegrar(slug, falhas) {
+  return `Você é o INTEGRADOR do motor do estilo ${slug} do meu-bot-video, na pasta atual (${path.join(MOTORES, slug)}).
+A planta.json combinou os tempos e os módulos; agentes separados escreveram as cenas e o mix.py. Agora junte tudo:
+1. Leia a planta.json, o main.js, cada módulo e os arquivos pendencias-*.md (pedidos que os agentes deixaram). Resolva os pedidos e o que não encaixar.
+${falhas.length ? `2. Estes agentes NÃO terminaram: ${falhas.join('; ')}. Escreva você o que faltou, seguindo a planta.
+` : ''}3. Atualize o estilo.json (capacidades e roteiroExemplo fiéis ao que o motor faz de verdade) e escreva o CREDITS.
+4. Faça a conferência completa, a MESMA do servidor: ${CONFERIR(slug)}
+   Ela faz quadros, som, o render de teste e a verificação de movimento. Só termine quando sair "RESULT: PASS"; se reprovar,
+   corrija (câmera viva, cenas paradas, cortes secos) e rode de novo. Abra também os quadros (Read) e corrija o que estiver errado.
+Termine respondendo só com o JSON {"ok": true, "resumo": "..."}.`;
+}
+async function montarEmParalelo(slug, job, dir) {
+  job.sessoes = {}; const sess = n => (job.sessoes[n] = randomUUID());
+  job.fase = 'planta: combinando os tempos e os módulos';
+  await cronometrar(job, dir, 'planta', () => agenteLongo(promptPlanta(slug), dir, job, { nome: 'planta', sessao: sess('planta'), timeout: 20 * 60 * 1000 }));
+  const planta = lerPlanta(dir);
+  const donos = [...new Set(planta.modulos.map(m => m.dono))];
+  const time = [...donos.map(d => [d, promptVisual(slug, d, planta)]), ['som', promptSom(slug)]];
+  job.fase = `${time.length} agentes montando ao mesmo tempo (${time.map(x => x[0]).join(', ')})`;
+  const rs = await Promise.allSettled(time.map(([n, pr]) => cronometrar(job, dir, n, () => agenteLongo(pr, dir, job, { nome: n, sessao: sess(n) }))));
+  const falhas = rs.map((r, i) => r.status === 'rejected' ? `${time[i][0]} (${String(r.reason?.message || r.reason).slice(0, 120)})` : null).filter(Boolean);
+  if (falhas.length === time.length) throw new Error('nenhum agente terminou: ' + falhas.join('; '));
+  job.fase = 'integrando e conferindo o conjunto';
+  await cronometrar(job, dir, 'integrador', () => agenteLongo(promptIntegrar(slug, falhas), dir, job, { nome: 'integrador', sessao: sess('integrador') }));
 }
 function promptMontar(slug) {
   const e = estiloDe(slug) || { nome: slug };
@@ -299,29 +399,28 @@ function promptMontar(slug) {
 É montado UMA vez e reutilizado em todos os vídeos desse estilo, então capriche e deixe tudo guiado pelo roteiro.json.
 
 Leia nesta ordem:
-1. ${path.join(RAIZ, 'estilos', 'CONTRATO.md')} — o contrato (arquivos, roteiro, história do meu-bot, regras fixas, conferência). Siga à risca.
-2. ${path.join(LEMO, 'styles', slug, 'STYLE.md')} — a identidade do estilo (fixa).
-3. ${path.join(RAIZ, 'docs', 'produto.md')} — os fatos do produto (não invente nada além disto).
-4. O exemplo que já funciona: ${path.join(MOTORES, 'cartoon-3d')} (main.js, mix.py, estilo.json, index.html, fonts.css).
-5. Só para aprender TÉCNICA: ${path.join(LEMO, 'styles', slug, 'DEMO.md')} e ${path.join(LEMO, 'styles', slug, 'demo')}. Nunca copie a história, os personagens, os planos ou os tempos da demo.
-6. Se precisar: ${path.join(LEMO, 'TECHNIQUE.md')} e ${path.join(LEMO, 'core', 'README.md')}.
+${LEITURAS(slug)}
 
 O filme é VERTICAL 1080×1920 (a demo é 16:9: recomponha tudo para vertical, não estique). Copie para cá as fontes e o que mais usar.
-No fim faça a conferência descrita no contrato (quadros com still.mjs e o mix.py) e corrija o que achar.
+No fim faça a conferência completa, a MESMA que o servidor faz depois: ${CONFERIR(slug)}
+Ela faz quadros, som, o render de teste e a verificação de movimento. Só termine quando sair "RESULT: PASS"; se reprovar, corrija
+(câmera viva, cenas paradas, cortes secos) e rode de novo. Abra também os quadros (Read) e corrija o que estiver errado.
 Termine respondendo só com o JSON {"ok": true, "resumo": "..."}.`;
 }
 async function conferirMotor(slug, job) {
   const dir = path.join(MOTORES, slug);
   for (const f of ['index.html', 'main.js', 'mix.py', 'estilo.json']) if (!fs.existsSync(path.join(dir, f))) throw new Error(`falta o arquivo ${f}`);
   const conf = path.join(dir, 'conferencia'); fs.rmSync(conf, { recursive: true, force: true });
-  job.fase = 'conferindo quadros';
-  await rodar('node', ['core/render/still.mjs', dir, '2', '12', '24', '36', '--size', '1080x1920', '--out', conf], { cwd: LEMO }, job);
-  job.fase = 'conferindo som'; fs.mkdirSync(path.join(dir, 'out'), { recursive: true });
-  await rodar(PY, [path.join(dir, 'mix.py')], { cwd: dir }, job);
-  if (!fs.existsSync(path.join(dir, 'out', 'mix.wav'))) throw new Error('o mix.py não gravou out/mix.wav');
+  job.fase = 'conferindo quadros e som'; fs.mkdirSync(path.join(dir, 'out'), { recursive: true });
+  // quadros e som não disputam nada: rodam juntos. O render de teste vem depois, sozinho (um render pesado por vez neste Mac).
+  await cronometrar(job, dir, 'conferência: quadros e som', () => Promise.all([
+    rodar('node', ['core/render/still.mjs', dir, '2', '12', '24', '36', '--size', '1080x1920', '--out', conf], { cwd: LEMO }, job),
+    rodar(PY, [path.join(dir, 'mix.py')], { cwd: dir }, job).catch(e => { throw new Error('mix.py: ' + e.message); }),
+  ]));
+  if (!fs.existsSync(path.join(dir, 'out', 'mix.wav'))) throw new Error('mix.py: não gravou out/mix.wav');
   job.fase = 'conferindo movimento (render de teste)';
   const teste = path.join(dir, 'out', 'teste.mp4');
-  await rodar('node', ['core/render/video.mjs', dir, '--fps', '30', '--workers', '4', '--size', '1080x1920', '--out', teste], { cwd: LEMO, env: { RENDER_SLOTS: '1' } }, job);   // um render pesado por vez neste Mac
+  await cronometrar(job, dir, 'conferência: render de teste', () => rodar('node', ['core/render/video.mjs', dir, '--fps', '30', '--workers', '4', '--size', '1080x1920', '--out', teste], { cwd: LEMO, env: { RENDER_SLOTS: '1' } }, job));
   const q = { log: [] }; await rodar(PY, ['-I', path.join(RAIZ, 'pagina', 'qa.py'), teste, '--kit', KIT, '--estilo', path.join(dir, 'estilo.json')], {}, q).catch(() => {});
   job.qa = q.log.filter(l => /PASS|FAIL|LOW|ok /.test(l));
   if (!q.log.some(l => /RESULT: PASS/.test(l))) throw new Error('o render de teste não passou no qa_motion: ' + job.qa.filter(l => /FAIL/.test(l)).join(' | '));
@@ -333,7 +432,8 @@ async function montarMotor(slug) {
   const job = MONTAGENS[slug] = { fase: 'o agente está montando o motor', log: [], inicio: Date.now(), tentativa: 1 }; log('MOTOR montagem começou', slug);
   const dir = path.join(MOTORES, slug); fs.mkdirSync(dir, { recursive: true });
   try {
-    await agenteLongo(promptMontar(slug), dir, job);
+    if (PARALELA) await montarEmParalelo(slug, job, dir);
+    else await cronometrar(job, dir, 'agente', () => agenteLongo(promptMontar(slug), dir, job));
     await concluirMontagem(slug, job, dir);
   } catch (e) { Object.assign(job, { fase: 'erro', fim: true, erro: e.message }); log('MOTOR ERRO', slug, e.message); }
   proximaDaFila();
@@ -344,26 +444,32 @@ async function concluirMontagem(slug, job, dir) {
       catch (e) {
         if (job.tentativa >= 3) throw e;
         job.tentativa++; job.fase = `o agente está corrigindo (tentativa ${job.tentativa})`; job.log.push('⚠ ' + e.message); log('MOTOR conferência falhou, corrigindo', slug, e.message);
-        await agenteLongo(`A conferência automática do motor falhou: ${e.message}\nÚltimas linhas do log:\n${job.log.slice(-15).join('\n')}\nCorrija o motor nesta pasta, refaça a sua conferência e termine com o JSON {"ok": true, "resumo": "..."}.`, dir, job, { continuar: true });
+        const dono = job.sessoes ? (/^mix\.py/.test(e.message) && job.sessoes.som ? 'som' : 'integrador') : null;   // montagem em paralelo: a correção volta para quem escreveu
+        const pedido = `A conferência automática do motor falhou: ${e.message}\nÚltimas linhas do log:\n${job.log.slice(-15).join('\n')}\nCorrija o motor nesta pasta, refaça a conferência (${CONFERIR(slug)}) e termine com o JSON {"ok": true, "resumo": "..."}.`;
+        await cronometrar(job, dir, `correção ${job.tentativa}${dono ? ' (' + dono + ')' : ''}`, () => agenteLongo(pedido, dir, job, dono ? { nome: dono, sessao: job.sessoes[dono], retomar: true } : { continuar: true }));
       }
     }
     const info = motorInfo(slug) || {}; info.pronto = true; info.slug = slug; info.montadoEm = new Date().toISOString();
     fs.writeFileSync(path.join(dir, 'estilo.json'), JSON.stringify(info, null, 1));
-    Object.assign(job, { fase: 'pronto', fim: true, pronto: true, minutos: Math.round((Date.now() - job.inicio) / 60000) }); log('MOTOR pronto', slug, `${job.minutos} min`);
+    Object.assign(job, { fase: 'pronto', fim: true, pronto: true, minutos: Math.round((Date.now() - job.inicio) / 60000) }); log('MOTOR pronto', slug, `${job.minutos} min`, resumoEtapas(job) ? `(${resumoEtapas(job)})` : '');
+    noArquivo(dir, `⏱ pronto em ${job.minutos} min: ${resumoEtapas(job)}`);
 }
 function proximaDaFila() { const prox = Object.entries(MONTAGENS).find(([, m]) => m.fila); if (prox) { delete MONTAGENS[prox[0]]; montarMotor(prox[0]); } }
 // Ao subir: adota montagens que continuaram rodando depois de um reinício do servidor (o agente não morre com o servidor)
 function adotarMontagens() {
   let pids = [];
   try { pids = require_exec('pgrep', ['-f', 'claude -p --output-format stream-json']).split('\n').filter(Boolean).map(Number); } catch {}
+  const porPasta = {};
   for (const pid of pids) {
     let cwd = ''; try { cwd = require_exec('lsof', ['-a', '-p', String(pid), '-d', 'cwd', '-Fn']).split('\n').find(l => l.startsWith('n'))?.slice(1) || ''; } catch {}
-    if (!cwd.startsWith(MOTORES + path.sep)) continue;
+    if (cwd.startsWith(MOTORES + path.sep)) (porPasta[cwd] ||= []).push(pid);
+  }
+  for (const [cwd, vivos] of Object.entries(porPasta)) {
     const slug = path.basename(cwd); if (motorPronto(slug) || MONTAGENS[slug]) continue;
-    const job = MONTAGENS[slug] = { fase: 'o agente está montando o motor (acompanhamento retomado)', log: ['(andamento anterior em montagem.log)'], inicio: Date.now(), tentativa: 1, adotado: pid };
-    log('MOTOR adotado depois do reinício', slug, 'pid', pid);
+    const job = MONTAGENS[slug] = { fase: `o agente está montando o motor (acompanhamento retomado${vivos.length > 1 ? `, ${vivos.length} agentes` : ''})`, log: ['(andamento anterior em montagem.log)'], inicio: Date.now(), tentativa: 1, adotado: vivos };
+    log('MOTOR adotado depois do reinício', slug, 'pids', vivos.join(','));
     const t = setInterval(async () => {
-      try { process.kill(pid, 0); return; } catch {}
+      if (vivos.some(pid => { try { process.kill(pid, 0); return true; } catch { return false; } })) return;
       clearInterval(t); job.fase = 'o agente terminou; conferindo';
       try { await concluirMontagem(slug, job, cwd); } catch (e) { Object.assign(job, { fase: 'erro', fim: true, erro: e.message }); log('MOTOR ERRO', slug, e.message); }
       proximaDaFila();
@@ -537,7 +643,7 @@ http.createServer(async (req, res) => {
     if (u.pathname === '/api/estilos' && req.method === 'GET') {
       const ult = ultimosEstilos(3);
       return json(res, 200, { ultimos: ult, estilos: catalogo().map(e => ({ ...e, pronto: motorPronto(e.slug), montando: !!(MONTAGENS[e.slug] && !MONTAGENS[e.slug].fim), recente: ult.includes(e.slug) })),
-        montagens: Object.fromEntries(Object.entries(MONTAGENS).map(([k, v]) => [k, { fase: v.fase, erro: v.erro || null, fim: !!v.fim, log: v.log.slice(-6) }])) });
+        montagens: Object.fromEntries(Object.entries(MONTAGENS).map(([k, v]) => [k, vistaMontagem(v, 6)])) });
     }
     if ((m = u.pathname.match(/^\/estilos\/poster\/([a-z0-9-]+)\.jpg$/))) {
       const s1 = m[1], f = [path.join(MOTORES, s1, 'poster.jpg'), path.join(LEMO, 'styles', s1, 'poster.jpg')].find(x => fs.existsSync(x));
@@ -575,7 +681,7 @@ Responda SÓ com um bloco \`\`\`json: {"sugestoes":[{"slug":"…","porque":"uma 
       const id = m[1]; const p = lerProjeto(id, 'projeto.json'); if (!p) return json(res, 404, { erro: 'projeto não existe' });
       const est = p.estilo || 'cartoon-3d';
       return json(res, 200, { estrutura: estruturaDe(p.estrutura) || null, projeto: p, roteiro: lerProjeto(id, 'roteiro.json'), job: JOBS[id] || null, cenas: est === 'cartoon-3d' ? CENAS : null,
-        estilo: { ...(estiloDe(est) || { slug: est }), pronto: motorPronto(est), montagem: MONTAGENS[est] ? { fase: MONTAGENS[est].fase, erro: MONTAGENS[est].erro, log: MONTAGENS[est].log.slice(-8) } : null } });
+        estilo: { ...(estiloDe(est) || { slug: est }), pronto: motorPronto(est), montagem: MONTAGENS[est] ? vistaMontagem(MONTAGENS[est], 8) : null } });
     }
     if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)$/)) && req.method === 'DELETE') {
       const id = m[1], dir = path.join(DADOS, 'projetos', id);

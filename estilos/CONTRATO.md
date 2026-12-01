@@ -73,11 +73,36 @@ Frases permitidas para `textos.ordem`: "Responda quem perguntar preço e horári
 - **Cartão final:** nenhum personagem ou elemento em cima dos textos; tudo acima da faixa de 380 px de baixo.
 - **Acabamento:** não faça brilho/grão no motor. O servidor aplica `pagina/acabamento.sh` (brilho em RGB, grão, −14 LUFS).
 
+## Planta e módulos (montagem em paralelo)
+Com `MONTAGEM_PARALELA=1` o motor é montado por vários agentes ao mesmo tempo. Para não se atropelarem, um **arquiteto**
+grava antes a `planta.json`, e cada agente escreve só os arquivos dele:
+
+```json
+{ "dur": 52,
+  "cenas": [ { "id": "caixa-cheia", "parte": "dor", "de": 0, "ate": 9.5, "descricao": "…" } ],
+  "som":   [ { "t": 23.4, "evento": "virada", "descricao": "a música troca; acorde de alívio" } ],
+  "paleta": { "fundo": "#…", "tinta": "#…", "agente": "#1f6feb" },
+  "dividirVisual": true,
+  "base": "o que o base.js exporta (paleta, easing, câmera viva, pincéis do estilo)",
+  "modulos": [ { "arquivo": "dor.js", "dono": "visual-a", "exporta": "desenhar(g, t, ctx)", "janela": [0, 23.4], "descricao": "…" },
+               { "arquivo": "virada.js", "dono": "visual-b", "exporta": "desenhar(g, t, ctx)", "janela": [23.4, 52], "descricao": "…" } ] }
+```
+- `parte` é uma de: `dor`, `virada`, `ok`, `alivio`, `final`. `dono` é `visual-a` ou `visual-b` (com `dividirVisual: false`, só `visual-a`).
+- **Arquiteto** escreve: `planta.json`, `base.js`, o `main.js` fino (carrega o roteiro, chama cada módulo na janela dele, funciona
+  mesmo com módulo faltando), `index.html`, `fonts.css`, as fontes e o `estilo.json` inicial.
+- **Agentes visuais** escrevem só os módulos de que são donos; o **agente do som** escreve só o `mix.py`, nos tempos de `som`.
+- Ninguém edita arquivo de outro. O que faltar na planta vai em `pendencias-<agente>.md`; o **integrador** resolve, atualiza o
+  `estilo.json`, escreve o `CREDITS` e faz a conferência do conjunto.
+
 ## Conferência que você mesmo faz antes de terminar
 ```sh
 L=~/Desktop/video-mkt-meu-bot/lemo-opuscar
 node $L/core/render/still.mjs <esta pasta> 2 8 16 24 32 40 --size 1080x1920 --out <esta pasta>/conferencia
 ```
 Abra os quadros (Read) e corrija: texto cortado, tela vazia, quadro preto, rosto fora do quadro, cartão final errado.
-Depois rode `python mix.py` (com `~/Desktop/meu-bot-video/.venv/bin/python`) e confira que `out/mix.wav` existe.
+Depois faça a conferência completa, a mesma do servidor (quadros, som, render de teste e verificação de movimento):
+```sh
+sh <repositório>/ferramentas/conferir-motor.sh <slug> --video
+```
+Só termine quando sair `RESULT: PASS`. Reprovar aqui custa minutos; reprovar depois, no servidor, custa uma rodada inteira de correção.
 Termine respondendo com um JSON curto: `{"ok": true, "resumo": "o que o motor faz"}`.

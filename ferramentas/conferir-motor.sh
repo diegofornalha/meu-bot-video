@@ -20,5 +20,6 @@ mkdir -p "$DIR/out" && (cd "$DIR" && "$PY" mix.py) && [ -f "$DIR/out/mix.wav" ] 
 if [ "$1" = "--video" ]; then
   T="$DIR/out/teste.mp4"
   (cd "$LEMO" && node core/render/video.mjs "$DIR" --fps 30 --workers 2 --size 1080x1920 --out "$T")
-  "$PY" -I "$KIT/tools/study/qa_motion.py" "$T"
+  # a mesma verificação do servidor: pagina/qa.py aplica as metas do estilo (campo qa do estilo.json) por cima do kit
+  "$PY" -I "$RAIZ/pagina/qa.py" "$T" --kit "$KIT" --estilo "$DIR/estilo.json"
 fi
