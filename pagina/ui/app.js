@@ -138,7 +138,7 @@ function mostraRoteiro(id, r, cenas) {
   };
 }
 const cores = p => ['pele', 'camisa', 'gravata', 'cabelo'].map(k => el('span', { class: 'cor', title: k, style: `background:${p[k]}` }));
-const FASES = { 'compondo a trilha': 'Compondo a trilha (gerada em código, sem repetir música)', 'junção com o som': 'Juntando a prévia com o som', 'esperando o motor do estilo': 'Esperando o agente terminar o motor do estilo (só na 1ª vez)', preparando: 'Preparando o motor', som: 'Fazendo a trilha e os efeitos', render: 'Renderizando os quadros', acabamento: 'Brilho suave e junção com o som', 'verificação': 'Verificando com o kit (movimento, quadros parados, cortes)' };
+const FASES = { 'na fila': 'Na fila: outro vídeo está sendo gerado; este começa sozinho em seguida', 'compondo a trilha': 'Compondo a trilha (gerada em código, sem repetir música)', 'junção com o som': 'Juntando a prévia com o som', 'esperando o motor do estilo': 'Esperando o agente terminar o motor do estilo (só na 1ª vez)', preparando: 'Preparando o motor', som: 'Fazendo a trilha e os efeitos', render: 'Renderizando os quadros', acabamento: 'Brilho suave e junção com o som', 'verificação': 'Verificando com o kit (movimento, quadros parados, cortes)' };
 function acompanhar(id) {
   const b = balao('agente', el('span', { class: 'pensando', id: 'fase' }, 'Gerando o vídeo'), el('pre', { id: 'log', class: 'log' }));
   corpoP(b);

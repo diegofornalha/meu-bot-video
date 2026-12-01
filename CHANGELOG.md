@@ -4,6 +4,9 @@ Uma seção por versão, a mais nova em cima, em linguagem de quem usa. A versã
 formato `x.y.z`, como no meu-bot): é por ela que o app mostra o botão **Atualizar** no módulo. Regra em `README.md` › Versões.
 
 ## 0.3.0 · 1 dez 2026
+### Novo
+- Dá para trabalhar em vários vídeos ao mesmo tempo: o agente atende até 3 pedidos juntos (as ideias de um vídeo enquanto escreve o roteiro de outro) e o que passar disso espera a vez. Saiu o aviso "o agente já está trabalhando em outro pedido".
+- Pedir um vídeo enquanto outro está sendo gerado não dá mais erro: ele entra na fila e começa sozinho quando o anterior termina. A geração continua sendo um vídeo por vez, porque cada uma usa a máquina inteira.
 ### Mudou
 - O cartão final dos vídeos passa a divulgar o **meu-bot-video**: ícone, "meu-bot-video" e agentesgrok.com/meu-bot-video. Saem "Testar grátis por 3 dias" e "Sem cartão de crédito". Vale para os estilos montados daqui em diante; os estilos já prontos trocam o cartão numa próxima versão.
 - O personagem principal não tem mais nome nem profissão fixos (era o "Dr. Rafael", advogado): a profissão e o nome do negócio vêm do seu pedido.

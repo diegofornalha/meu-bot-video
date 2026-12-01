@@ -34,18 +34,22 @@ const ler = (p, d = '') => { try { return fs.readFileSync(path.join(p.startsWith
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.json': 'application/json' };
 
 // ——— o agente: Claude Code deste Mac em modo não interativo ———
-let ocupado = false;
-function agente(prompt, { timeout = 240000, ferramentas = null } = {}) {
+// Vários vídeos ao mesmo tempo: até AGENTES_MAX pedidos ao agente rodam juntos (ideias de um vídeo, roteiro de outro);
+// o que passar disso espera a vez em vez de ser recusado. O tempo limite conta a partir de quando o pedido começa.
+const AGENTES_MAX = Math.max(1, Number(process.env.MEU_BOT_VIDEO_AGENTES) || 3);
+let agentesEmCurso = 0; const esperaDoAgente = [];
+const vezDoAgente = () => new Promise(ok => { if (agentesEmCurso < AGENTES_MAX) { agentesEmCurso++; ok(); } else esperaDoAgente.push(ok); });
+const soltaAgente = () => { const prox = esperaDoAgente.shift(); if (prox) prox(); else agentesEmCurso--; };
+async function agente(prompt, opt = {}) { await vezDoAgente(); try { return await umAgente(prompt, opt); } finally { soltaAgente(); } }
+function umAgente(prompt, { timeout = 240000, ferramentas = null } = {}) {
   return new Promise((ok, falha) => {
-    if (ocupado) return falha(new Error('o agente já está trabalhando em outro pedido'));
-    ocupado = true;
     const p = spawn('claude', ['-p', '--output-format', 'json', ...(ferramentas ? ['--allowedTools', ferramentas] : [])], { cwd: RAIZ, env: { ...process.env, PATH: `${process.env.HOME}/.local/bin:/opt/homebrew/bin:/usr/local/bin:${process.env.PATH}` } });
     let out = '', err = '';
     const t = setTimeout(() => { p.kill('SIGTERM'); }, timeout);
     p.stdout.on('data', d => out += d); p.stderr.on('data', d => err += d);
-    p.on('error', e => { clearTimeout(t); ocupado = false; falha(new Error('não achei o comando claude neste Mac: ' + e.message)); });
+    p.on('error', e => { clearTimeout(t); falha(new Error('não achei o comando claude neste Mac: ' + e.message)); });
     p.on('close', code => {
-      clearTimeout(t); ocupado = false;
+      clearTimeout(t);
       try { const r = JSON.parse(out); if (r.is_error) throw new Error(r.result || 'erro do agente'); ok(String(r.result || '')); }
       catch (e) { log('AGENTE falhou', code, (err || out).slice(-200).replace(/\n/g, ' ')); falha(new Error(code ? `o agente parou (código ${code}): ${(err || out).slice(-400)}` : 'resposta do agente ilegível: ' + e.message)); }
     });
@@ -481,8 +485,18 @@ function adotarMontagens() {
   }
 }
 
-// ——— etapas 6–8: render, verificação, entrega (um trabalho por vez, rodando neste Mac) ———
+// ——— etapas 6–8: render, verificação, entrega (um render por vez neste Mac; os outros pedidos esperam na fila) ———
 const JOBS = {};
+// O render usa a máquina inteira (4 trabalhadores): dois juntos ficam mais lentos que um depois do outro. Então o pedido
+// de um segundo vídeo não é recusado: entra na fila e começa sozinho quando o anterior termina.
+let filaDoRender = Promise.resolve();
+const jobAtivo = id => !!(JOBS[id] && !JOBS[id].pronto && !JOBS[id].erro);
+function pedirVideo(id, opt = {}) {
+  const naFrente = Object.values(JOBS).filter(j => !j.pronto && !j.erro).length;
+  JOBS[id] = { fase: naFrente > 0 ? 'na fila' : 'preparando', log: [], pronto: false, erro: null, inicio: Date.now(), previa: !!opt.previa, fila: naFrente > 0 };
+  filaDoRender = filaDoRender.then(() => gerarVideo(id, opt)).catch(() => {});
+  return { naFila: naFrente };
+}
 function rodar(cmd, args, opt, job) {
   return new Promise((ok, falha) => {
     const p = spawn(cmd, args, { ...opt, env: { ...process.env, PATH: `${process.env.HOME}/.local/bin:/opt/homebrew/bin:/usr/local/bin:${process.env.PATH}`, ...(opt.env || {}) } });
@@ -569,7 +583,7 @@ http.createServer(async (req, res) => {
   }
   try {
     if (u.pathname === '/api/saude') return json(res, 200, { ok: true });
-    if (u.pathname === '/api/estado' && req.method === 'GET') return json(res, 200, { projetos: projetos(), gostos: ler('gostos/GOSTOS.md'), ocupado, avaliacoes: avaliacoes(200).split('\n').filter(Boolean).length });
+    if (u.pathname === '/api/estado' && req.method === 'GET') return json(res, 200, { projetos: projetos(), gostos: ler('gostos/GOSTOS.md'), ocupado: agentesEmCurso > 0, avaliacoes: avaliacoes(200).split('\n').filter(Boolean).length });
     if (u.pathname === '/api/ideias' && req.method === 'POST') {
       const { frase, projeto } = await corpo(req); if (!frase || frase.length > 600) return json(res, 400, { erro: 'escreva sobre o que é o vídeo (até 600 caracteres)' });
       const pj = projeto ? lerProjeto(projeto, 'projeto.json') : null, estilo = pj?.estilo || 'cartoon-3d';
@@ -703,13 +717,13 @@ Responda SÓ com um bloco \`\`\`json: {"sugestoes":[{"slug":"…","porque":"uma 
     }
     if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)\/gerar$/)) && req.method === 'POST') {
       const id = m[1]; if (!lerProjeto(id, 'roteiro.json')) return json(res, 400, { erro: 'aprove o roteiro antes' });
-      if (Object.values(JOBS).some(j => !j.pronto && !j.erro)) return json(res, 409, { erro: 'já tem um vídeo sendo gerado' });
-      gerarVideo(id); return json(res, 200, { ok: true });
+      if (jobAtivo(id)) return json(res, 409, { erro: 'este vídeo já está sendo gerado ou na fila' });
+      return json(res, 200, { ok: true, ...pedirVideo(id) });
     }
     if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)\/previa$/)) && req.method === 'POST') {
       const id = m[1]; if (!lerProjeto(id, 'roteiro.json')) return json(res, 400, { erro: 'salve o roteiro antes' });
-      if (Object.values(JOBS).some(j => !j.pronto && !j.erro)) return json(res, 409, { erro: 'já tem um vídeo sendo gerado' });
-      gerarVideo(id, { previa: true }); return json(res, 200, { ok: true });
+      if (jobAtivo(id)) return json(res, 409, { erro: 'este vídeo já está sendo gerado ou na fila' });
+      return json(res, 200, { ok: true, ...pedirVideo(id, { previa: true }) });
     }
     if ((m = u.pathname.match(/^\/projetos\/([a-z0-9-]+)\/out\/([\w.-]+)$/))) {
       const f = path.join(DADOS, 'projetos', m[1], 'out', m[2]); if (!fs.existsSync(f)) { res.writeHead(404); return res.end(); }
