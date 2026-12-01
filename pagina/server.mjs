@@ -258,7 +258,7 @@ function validaRoteiro(r, id = null) {
   return {
     cenas,
     textos: { whatsapp: lista(r.textos?.whatsapp, 6, 28, undefined), emails: lista(r.textos?.emails, 8, 28, undefined), ordem: ORDENS.includes(r.textos?.ordem) ? r.textos.ordem : ORDENS[0] },
-    placas: { diploma1: txt(r.placas?.diploma1, 10, 'DIPLOMA').toUpperCase(), diploma2: txt(r.placas?.diploma2, 10, 'DIREITO').toUpperCase(), pote: txt(r.placas?.pote, 11, 'HONORÁRIOS').toUpperCase() },
+    placas: { diploma1: txt(r.placas?.diploma1, 10, 'DIPLOMA').toUpperCase(), diploma2: txt(r.placas?.diploma2, 10, 'CURSO').toUpperCase(), pote: txt(r.placas?.pote, 11, 'CAIXA').toUpperCase() },
     elenco: { voce: pessoa({ ...fixo('voce'), ...(r.elenco?.voce || {}) }, { pele: '#f2c49c', camisa: '#1e3a5f', gravata: '#c0353a', cabelo: '#3a2a20', ...fixo('voce') }), rival: pessoa({ ...fixo('rival'), ...(r.elenco?.rival || {}) }, { pele: '#c99067', camisa: '#2f8f8a', gravata: '#f2c230', cabelo: '#2a1a14', ...fixo('rival') }) },
     musica: escolheMusica(r.musica, id),
     resumo: (r.resumo || []).slice(0, 30).map(x => txt(x, 200, '')), naoDaAinda: (r.naoDaAinda || []).slice(0, 12).map(x => txt(x, 240, '')),

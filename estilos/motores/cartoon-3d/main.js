@@ -76,7 +76,7 @@ const coins = makePool(scene, 'coin', 26), envs = makePool(scene, 'env', 26); en
 const bills = makePool(scene, 'env', 14); bills.forEach(b => b.rotation.order = 'YXZ'); bills.forEach(b => b.children[0].material = new THREE.MeshToonMaterial({ color: '#f6e7b0' }));
 const toon = c => new THREE.MeshToonMaterial({ color: c });
 const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.2, 0.36, 24, 1, true), new THREE.MeshToonMaterial({ color: '#cfe8f0', side: THREE.DoubleSide })); jar.position.set(1.55, 0.18, -0.25); scene.add(jar);
-const jarLab = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.15), signMat(RT.placas?.pote || 'HONORÁRIOS', '#f2c230', '#5a3a00', { w: 512, h: 150, font: 'Inter', size: 62 })); jarLab.position.set(1.55, 0.48, -0.03); scene.add(jarLab);
+const jarLab = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.15), signMat(RT.placas?.pote || 'CAIXA', '#f2c230', '#5a3a00', { w: 512, h: 150, font: 'Inter', size: 62 })); jarLab.position.set(1.55, 0.48, -0.03); scene.add(jarLab);
 const tray = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.36), toon('#c0353a')); tray.position.set(-1.25, DT + 0.04, -0.15); scene.add(tray);
 const trayLab = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.13), signMat('URGENTE', '#c0353a', '#ffffff', { w: 400, h: 124, font: 'Inter', size: 66 })); trayLab.position.set(-1.25, DT + 0.2, 0.04); scene.add(trayLab);
 const cal = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), signMat('SEXTA', '#ffffff', '#c0353a', { w: 400, h: 400, font: 'Inter', size: 96 })); cal.position.set(-3.95, 2.0, -3.38); scene.add(cal);

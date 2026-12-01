@@ -39,9 +39,10 @@ Campos a mais, próprios do estilo, são bem-vindos (cores, elenco, placas), sem
    ("A Ana pediu a proposta. Montei com a sua tabela: R$ 2.400 em 3 vezes. Envio?") e os botões Confirmar e Recusar;
    ele confirma.
 4. **Alívio**: ele vai embora / descansa enquanto os agentes seguem trabalhando.
-5. **Cartão final** (obrigatório, textos exatos): ícone azul `#1f6feb` com "mb" branco, **meu-bot**, "O sistema operacional
-   agêntico do empresário", **Testar grátis por 3 dias**, **Sem cartão de crédito**, **agentesgrok.com**,
-   "Para Mac com chip Apple (M1 ou mais novo)". Fica de pé com movimento suave até o fim.
+5. **Cartão final** (obrigatório, textos exatos, os de `estilos/lib/cartao-final.json`): ícone azul `#1f6feb` com "mb"
+   branco, **meu-bot-video**, **agentesgrok.com/meu-bot-video**, "Para Mac com chip Apple (M1 ou mais novo)". Sem
+   "Testar grátis por 3 dias" e sem "Sem cartão de crédito" (é a oferta do meu-bot, não a do meu-bot-video). O endereço é
+   comprido: tem de caber inteiro na largura do quadro, sem quebrar. Fica de pé com movimento suave até o fim.
 
 Frases permitidas para `textos.ordem`: "Responda quem perguntar preço e horário. Se pedirem desconto, me chame." ·
 "Paguei R$ 320 de luz hoje." · "Anote que a Ana quer a proposta até sexta." · "Veja no site do fornecedor se o pedido 1042 já saiu." ·

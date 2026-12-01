@@ -101,7 +101,7 @@ export function buildRoom(scene, ox, pal, door) {
   // diplomas e relógio
   const dip = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.55), signMat(pal.dip1 || 'DIPLOMA', '#fffaf0', '#7a2f2a', { w: 400, h: 300, size: 64 })); dip.position.set(0.0, 2.35, bz + 0.13); G.add(dip);
   box(0.85, 0.65, 0.04, toon('#c8a24a'), 0.0, 2.35, bz + 0.09, G);
-  const dip2 = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.45), signMat(pal.dip2 || 'DIREITO', '#fffaf0', '#1e3a5f', { w: 400, h: 300, size: 64 })); dip2.position.set(0.95, 2.15, bz + 0.13); G.add(dip2);
+  const dip2 = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.45), signMat(pal.dip2 || 'CURSO', '#fffaf0', '#1e3a5f', { w: 400, h: 300, size: 64 })); dip2.position.set(0.95, 2.15, bz + 0.13); G.add(dip2);
   box(0.7, 0.55, 0.04, toon('#3a2a20'), 0.95, 2.15, bz + 0.09, G);
   const clockFace = new THREE.Mesh(new THREE.CircleGeometry(0.34, 32), new THREE.MeshBasicMaterial({ map: (() => { const c = cv(256, 256), g = c.getContext('2d'); g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(128, 128, 124, 0, 7); g.fill(); g.lineWidth = 12; g.strokeStyle = '#0b0a0c'; g.stroke(); g.fillStyle = '#0b0a0c'; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.fillRect(128 + Math.sin(a) * 100 - 5, 128 - Math.cos(a) * 100 - 5, 10, 10); } return tex(c); })() }));
   clockFace.position.set(-0.4, 3.0, bz + 0.135); G.add(clockFace); box(0.76, 0.76, 0.06, toon('#3a2a20'), -0.4, 3.0, bz + 0.08, G).geometry = new THREE.CylinderGeometry(0.38, 0.38, 0.06, 32).rotateX(Math.PI / 2);

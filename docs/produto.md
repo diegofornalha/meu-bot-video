@@ -10,4 +10,4 @@
   - Aguardando você: "A Ana pediu a proposta. Montei com a sua tabela: R$ 2.400 em 3 vezes. Envio?" [Confirmar] [Recusar]
 - Antes/depois: "Mensagem das 22h fica para amanhã, e o cliente já fechou com outro." → "O agente responde na hora, com as suas regras, e te chama só quando precisa." · "A caixa de entrada decide a sua manhã." → "Você recebe o resumo do que é urgente e decide o resto depois."
 - Planos: teste **3 dias grátis, sem cartão** (a capa antiga diz 14 dias: está desatualizada, use 3). R$ 97/mês com chip da Coflow.
-
+- **Cartão final dos vídeos (CTA):** o vídeo divulga o **meu-bot-video**: ícone, "meu-bot-video" e **agentesgrok.com/meu-bot-video** (textos em `estilos/lib/cartao-final.json`). A oferta "3 dias grátis, sem cartão" é do meu-bot e não vai no cartão final.
