@@ -3,6 +3,13 @@
 Uma seção por versão, a mais nova em cima, em linguagem de quem usa. A versão é a do `modulos.json` (campo `versao`,
 formato `x.y.z`, como no meu-bot): é por ela que o app mostra o botão **Atualizar** no módulo. Regra em `README.md` › Versões.
 
+## 0.5.0 · 2 dez 2026
+### Novo
+- Minutagem editável em mais quatro estilos: Art Deco (por grupo de planos), Blueprint, Crayon Book e Archive Lighttable. Cada estilo tem a sua faixa, medida: o Crayon Book e o Blueprint só encolhem, porque esticados reprovam na verificação de ritmo.
+- Os estilos Art Deco, Blueprint e Crayon Book passam a vir com o módulo.
+### Fica como está
+- No Rhythm Game Show os tempos aparecem mas não dá para mexer: ele é todo na batida da música, e esticar uma cena tiraria os efeitos do compasso.
+
 ## 0.4.0 · 2 dez 2026
 ### Novo
 - O roteiro mostra a minutagem: cada cena com o segundo em que começa e quanto dura, e você muda os segundos de cada uma. "Ajustar ao alvo" leva o total para a duração alvo do módulo (a opção "Duração alvo" passa a valer). Por enquanto nos estilos Cartoon 3D e Assembly-Line Diagram; nos outros os tempos aparecem sem deixar mexer.

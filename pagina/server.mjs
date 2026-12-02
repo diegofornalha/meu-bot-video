@@ -337,7 +337,7 @@ const CONFERIR = slug => `sh ${JSON.stringify(path.join(RAIZ, 'ferramentas', 'co
 const LEITURAS = slug => `1. ${path.join(RAIZ, 'estilos', 'CONTRATO.md')} — o contrato (arquivos, roteiro, história do meu-bot, regras fixas, planta e módulos, conferência). Siga à risca.
 2. ${path.join(LEMO, 'styles', slug, 'STYLE.md')} — a identidade do estilo (fixa).
 3. ${path.join(RAIZ, 'docs', 'produto.md')} — os fatos do produto (não invente nada além disto).
-4. O exemplo que já funciona: ${path.join(MOTORES, 'cartoon-3d')} (main.js, mix.py, tempos.json, estilo.json, index.html, fonts.css). Repare na minutagem: uma tabela só (tempos.json), o relógio entortado por cena (paraBase) igual no desenho e no som, e as marcas.
+4. O exemplo que já funciona: ${path.join(MOTORES, 'cartoon-3d')} (main.js, mix.py, tempos.json, estilo.json, index.html, fonts.css). Repare na minutagem: uma tabela só (tempos.json), o relógio entortado por cena (paraBase) igual no desenho e no som, e as marcas. A conta pronta está em ${path.join(RAIZ, 'estilos', 'lib', 'relogio.js')} e relogio.py: copie os dois para a pasta do motor.
 5. Só para aprender TÉCNICA: ${path.join(LEMO, 'styles', slug, 'DEMO.md')} e ${path.join(LEMO, 'styles', slug, 'demo')}. Nunca copie a história, os personagens, os planos ou os tempos da demo.
 6. Se precisar: ${path.join(LEMO, 'TECHNIQUE.md')} e ${path.join(LEMO, 'core', 'README.md')}.`;
 // ——— montagem em paralelo (MONTAGEM_PARALELA=1): planta → agentes ao mesmo tempo, cada um com os seus arquivos → integrador ———

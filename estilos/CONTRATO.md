@@ -41,13 +41,19 @@ Na tela do roteiro a pessoa vê as cenas com os segundos e pode mudar cada uma. 
     "cenas": [ { "id": "pilha", "rotulo": "A pilha de papéis tomba", "parte": "dor", "d": 4.5, "min": 3.6, "max": 6.3, "opcional": true } ] }
   ```
   na ordem do filme, com os mesmos ids e durações do `tempos.json`. `min` e `max` são até onde a cena ainda fica boa
-  (comece por 0,8× e 1,4× e **meça**: renderize tudo no `max` e passe o `qa`; se reprovar, baixe o `max`).
+  (comece por 0,8× e 1,2× e **meça**: renderize tudo no `min` e tudo no `max` e passe o `qa`; se reprovar, estreite. Motor
+  montado rente à meta de "enquadramento novo a cada ≤ 2,2 s" quase não aguenta esticar: o `crayon-book` e o `blueprint` só encolhem).
 - lê `roteiro.tempos[<cena>]` por cima da duração padrão, no `main.js` e no `mix.py`. A regra de empacotar é uma só:
   cenas ligadas, na ordem, somando as durações. Sem `minutagem` o motor continua valendo, só que a tela mostra os tempos sem deixar mexer.
 - **O som casa com a imagem em qualquer minutagem.** O jeito que funciona: escreva o motor inteiro num **tempo-base** (as
   durações do `tempos.json`) e deixe a minutagem só entortar o relógio, por cena: `window.render = t => frame(paraBase(t))`
   no desenho e a mesma conta no `mix.py` para pôr cada som (`R(tempoBase)`) e para os ganhos da música. Nunca desloque uma
   coisa em segundos fixos de um lado e proporcional do outro: é assim que o barulho da pilha cai antes da pilha.
+  A conta já está pronta: copie `estilos/lib/relogio.js` e `estilos/lib/relogio.py` para a pasta do motor (veja o uso no
+  `art-deco`, que estica por grupo de planos, e no `blueprint`). O que soa no relógio real e não deve mudar de tom nem de
+  compasso (zumbido, música) fica fora do relógio entortado; só os ganhos seguem as cenas.
+- Motor preso à batida da música (ex.: `game-show`, tudo a 120 BPM) **não declara `minutagem`**: esticar uma cena tiraria os
+  efeitos do compasso.
 - publica os **instantes com nome** dos dois lados, em segundos reais: `window.MARCAS = { nome: t }` no `main.js` e
   `out/marcas.json` no `mix.py`, tirados de `tempos.json.marcas`. Ponha ali o começo de cada cena e todo momento em que um
   som tem de cair em cima de um gesto (a pilha tomba, o clique no Confirmar).

@@ -568,8 +568,12 @@ function render(t) {
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   overlay(t, st);
 }
-window.DUR = DUR;
+// minutagem: o filme é desenhado no tempo-base (linha.json); roteiro.tempos entorta o relógio por cena (a mesma conta do mix.py, em relogio.py)
+const { relogio } = await import('./relogio.js');
+const REL = relogio(LN.cenas.filter(([k]) => ON[k]).map(([k, d]) => ({ id: k, d })), RT.tempos);
+window.DUR = REL.dur;
 window.T = T;
-window.render = render;
+window.MARCAS = REL.marcas({ ...Object.fromEntries(LN.cenas.filter(([k]) => ON[k]).map(([k]) => [k, T[k]])), ...Object.fromEntries(Object.entries(LN.marcas || {}).filter(([, [k]]) => ON[k]).map(([n, [k, dt]]) => [n, T[k] + dt])) });
+window.render = t => render(REL.paraBase(t));
 render(0);
 window.READY = true;
