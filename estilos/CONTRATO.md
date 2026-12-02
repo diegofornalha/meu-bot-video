@@ -84,7 +84,11 @@ Frases permitidas para `textos.ordem`: "Responda quem perguntar preço e horári
 ## Regras fixas
 - **1080×1920**, 30 fps, 40–60 s. Zona segura do Reels: nada importante nos 250 px de cima, nos 380 px de baixo e nos 120 px
   da direita.
-- **Sem narração e sem legenda**: texto só dentro da cena (telas, cartões, placas), em português do Brasil.
+- **O motor não narra e não põe legenda**: texto só dentro da cena (telas, cartões, placas), em português do Brasil. A narração é
+  opcional e é do Estúdio, não do motor: as falas vêm no roteiro (`falas`, `voz`), a duração de cada fala entra em
+  `roteiro.tempos` antes de o motor rodar, e a voz é posta por cima do `out/mix.wav` com a trilha abaixando
+  (`pagina/voz.mjs`, `pagina/voz_mix.py`). Por isso só motor com `minutagem` aceita narração, e o `mix.py` precisa deixar
+  espaço: efeitos pontuais e trilha, sem nada contínuo e alto que brigue com uma voz.
 - Fatos do produto só de `docs/produto.md`. Sem logotipo de WhatsApp, Apple ou xAI desenhado (o nome em texto pode).
 - Siga o `STYLE.md` do estilo à risca (é a identidade dele). Do `DEMO.md` e de `demo/` aprenda só **técnica** (pincel, shader,
   rig, papel); nunca copie a história, os personagens, os planos ou os tempos da demo.

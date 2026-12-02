@@ -142,7 +142,7 @@ function mostraRoteiro(id, r, cenas) {
   };
 }
 const cores = p => ['pele', 'camisa', 'gravata', 'cabelo'].map(k => el('span', { class: 'cor', title: k, style: `background:${p[k]}` }));
-const FASES = { 'na fila': 'Na fila: outro vídeo está sendo gerado; este começa sozinho em seguida', 'compondo a trilha': 'Compondo a trilha (gerada em código, sem repetir música)', 'junção com o som': 'Juntando a prévia com o som', 'esperando o motor do estilo': 'Esperando o agente terminar o motor do estilo (só na 1ª vez)', preparando: 'Preparando o motor', som: 'Fazendo a trilha e os efeitos', render: 'Renderizando os quadros', acabamento: 'Brilho suave e junção com o som', 'verificação': 'Verificando com o kit (movimento, quadros parados, cortes)' };
+const FASES = { 'na fila': 'Na fila: outro vídeo está sendo gerado; este começa sozinho em seguida', 'compondo a trilha': 'Compondo a trilha (gerada em código, sem repetir música)', 'junção com o som': 'Juntando a prévia com o som', 'esperando o motor do estilo': 'Esperando o agente terminar o motor do estilo (só na 1ª vez)', preparando: 'Preparando o motor', voz: 'Gravando as falas com a voz local', som: 'Fazendo a trilha e os efeitos', render: 'Renderizando os quadros', acabamento: 'Brilho suave e junção com o som', 'verificação': 'Verificando com o kit (movimento, quadros parados, cortes)' };
 function acompanhar(id) {
   const b = balao('agente', el('span', { class: 'pensando', id: 'fase' }, 'Gerando o vídeo'), el('pre', { id: 'log', class: 'log' }));
   corpoP(b);
@@ -256,21 +256,59 @@ async function mostraAudio(id) {
     for (const [v, t] of ops) if (v) sel.append(el('option', { value: v }, t));
     card.append(el('label', { class: 'campo' }, rot, sel)); return sel; };
   const dor = seletor('dor', 'Na dor'), virada = seletor('virada', 'Na virada');
-  const roteiro = () => ({ ...r, musica: { dor: dor.value, virada: virada.value } });
+  // narração (opcional): voz local, uma fala por cena; a duração da fala manda nos segundos da cena
+  const nar = el('div', { class: 'narracao' }); card.append(nar);
+  let voz = { ligada: false, provedor: 'kokoro', voz: s.voz?.vozes?.[0]?.id, velocidade: 1, ...(r.voz || {}) }, falas = { ...(r.falas || {}) }, estadoVoz = s.voz || {};
+  const cabe = c => Math.max(20, Math.floor((c.max - .5) * 12));
+  const desenhaVoz = () => {
+    nar.replaceChildren(el('h5', {}, 'Narração (opcional)'));
+    if (!s.minutagem) return nar.append(el('p', { class: 'sub' }, 'Este estilo ainda não aceita narração (só os que deixam mudar os tempos das cenas).'));
+    if (!estadoVoz.pronta) {
+      const b = el('button', {}, 'Preparar a voz local'), info = el('p', { class: 'sub' }, 'A voz roda neste Mac, sem conta e sem enviar nada para fora. Preparar baixa cerca de 350 MB, uma vez só.');
+      const acompanha = () => { b.disabled = true; const t2 = setInterval(async () => { const v = await api('/api/voz').catch(() => null); if (!v) return;
+        info.textContent = v.preparo?.fase === 'instalando' ? `Instalando a voz local… ${v.preparo.log.slice(-1)[0] || ''}`.slice(0, 160) : info.textContent;
+        if (v.pronta) { clearInterval(t2); estadoVoz = v; voz.ligada = true; desenhaVoz(); } else if (v.preparo?.fase === 'erro') { clearInterval(t2); b.disabled = false; nar.append(balao('erro', 'A voz não instalou: ' + v.preparo.erro)); } }, 2000); };
+      b.onclick = async () => { await api('/api/voz/preparar', { method: 'POST' }).catch(e => nar.append(balao('erro', e.message))); acompanha(); };
+      if (estadoVoz.preparo?.fase === 'instalando') acompanha();
+      return nar.append(info, b);
+    }
+    const liga = el('input', { type: 'checkbox' }); liga.checked = !!voz.ligada; liga.onchange = () => { voz.ligada = liga.checked; desenhaVoz(); };
+    nar.append(el('label', { class: 'cena' }, liga, ' Narrar este vídeo com a voz local'));
+    if (!voz.ligada) return;
+    const qual = el('select', { class: 'coment' }, (estadoVoz.vozes || []).map(v => el('option', { value: v.id }, v.nome))); qual.value = voz.voz; qual.onchange = () => { voz.voz = qual.value; };
+    const vel = el('select', { class: 'coment' }, [[0.9, 'mais devagar'], [1, 'normal'], [1.1, 'mais rápida']].map(([v, t]) => el('option', { value: String(v) }, t))); vel.value = String(voz.velocidade); vel.onchange = () => { voz.velocidade = Number(vel.value); };
+    const escrever = el('button', {}, Object.keys(falas).length ? 'Escrever as falas de novo' : 'Escrever as falas');
+    escrever.onclick = async () => { escrever.disabled = true; escrever.textContent = 'Escrevendo as falas…';
+      try { await api(`/api/projeto/${id}/roteiro`, { method: 'PUT', body: roteiro() }); const x = await api(`/api/projeto/${id}/falas`, { method: 'POST' }); falas = { ...(x.roteiro.falas || {}) }; desenhaVoz(); }
+      catch (e) { nar.append(balao('erro', e.message)); escrever.disabled = false; escrever.textContent = 'Escrever as falas'; } };
+    nar.append(el('label', { class: 'campo' }, 'Voz', qual), el('label', { class: 'campo' }, 'Ritmo', vel),
+      el('p', { class: 'sub' }, 'Uma fala curta por cena (deixe em branco onde só o som basta). Se a fala for mais longa que a cena, a cena estica até o limite dela.'), escrever);
+    const tab = el('div', { class: 'falas' });
+    for (const c of s.minutagem.cenas.filter(x => x.ligada)) {
+      const i = el('input', { class: 'coment', maxlength: String(estadoVoz.limite || 160), placeholder: 'sem fala', value: falas[c.id] || '' }), n = el('small', {}, '');
+      const conta = () => { n.textContent = `${i.value.length}/${cabe(c)}`; n.className = i.value.length > cabe(c) ? 'passou' : ''; };
+      i.oninput = () => { if (i.value.trim()) falas[c.id] = i.value; else delete falas[c.id]; conta(); }; conta();
+      tab.append(el('div', { class: 'fala' }, el('span', {}, c.rotulo), i, n));
+    }
+    nar.append(tab);
+  };
+  const roteiro = () => ({ ...r, musica: { dor: dor.value, virada: virada.value }, falas, voz });
+  desenhaVoz();
   const ouvir = el('button', {}, '♪ Ouvir o som'), gerar = el('button', { class: 'primario' }, 'Gerar vídeo'), voltar = el('button', {}, 'Mudar o roteiro');
   const area = el('div', { class: 'previa' });
   card.append(area, el('div', { class: 'acoes' }, ouvir, gerar, voltar, el('small', { class: 'sub' }, 'O som leva alguns segundos · o vídeo final ~1 min neste Mac.')));
   corpoP(card);
   let t = null; const trava = v => { ouvir.disabled = gerar.disabled = voltar.disabled = v; };
   ouvir.onclick = async () => {
-    trava(true); area.replaceChildren(el('span', { class: 'pensando' }, 'Fazendo a trilha e os efeitos…'), el('pre', { class: 'log' }));
+    trava(true); area.replaceChildren(el('span', { class: 'pensando' }, voz.ligada && Object.keys(falas).length ? 'Gravando as falas e fazendo a trilha e os efeitos…' : 'Fazendo a trilha e os efeitos…'), el('pre', { class: 'log' }));
     try { await api(`/api/projeto/${id}/roteiro`, { method: 'PUT', body: roteiro() }); await api(`/api/projeto/${id}/som`, { method: 'POST' }); }
     catch (e) { area.replaceChildren(balao('erro', e.message)); trava(false); return; }
     t = setInterval(async () => {
       const x = await api(`/api/projeto/${id}`).catch(() => null), j = x?.job; if (!j?.som) return;
       area.querySelector('pre')?.replaceChildren(document.createTextNode(`${FASES[j.fase] || j.fase}\n${j.log.slice(-3).join('\n')}`));
       if (j.erro) { clearInterval(t); area.replaceChildren(balao('erro', 'O som não saiu: ' + j.erro)); trava(false); }
-      if (j.pronto) { clearInterval(t); trava(false); ouvir.textContent = '♪ Ouvir de novo'; area.replaceChildren(...tocador(id, x.minutagem)); }
+      if (j.pronto) { clearInterval(t); trava(false); ouvir.textContent = '♪ Ouvir de novo'; s.minutagem = x.minutagem; if (x.roteiro?.tempos) r.tempos = x.roteiro.tempos; else delete r.tempos;
+        const u = x.voz?.ultima; area.replaceChildren(...tocador(id, x.minutagem, u), ...(u?.avisos || []).map(a => balao('erro', a))); }
     }, 1200);
   };
   gerar.onclick = async () => { trava(true); clearInterval(t);
@@ -282,13 +320,14 @@ async function mostraAudio(id) {
     catch (e) { corpoP(balao('erro', e.message)); trava(false); } };
 }
 // o som com a régua das cenas: clicar numa cena leva o som até ela; a cena que está tocando fica marcada
-function tocador(id, m) {
+function tocador(id, m, narr = null) {
   const a = el('audio', { src: `/projetos/${id}/out/som.mp3?v=${Date.now()}`, controls: '', class: 'som' });
-  if (!m) return [el('h5', {}, 'Som do vídeo (trilha e efeitos)'), a];
+  const com = narr?.falas?.length ? `trilha, efeitos e ${narr.falas.length} fala${narr.falas.length > 1 ? 's' : ''}` : 'trilha e efeitos';
+  if (!m) return [el('h5', {}, `Som do vídeo (${com})`), a];
   const on = m.cenas.filter(c => c.ligada), agora = el('p', { class: 'sub' }, '');
   const regua = el('div', { class: 'regua' }, on.map(c => { const b = el('button', { class: `trecho p-${c.parte}`, style: `flex:${c.dur} 1 0`, title: `${relogio(c.ini)} · ${c.rotulo} (${seg(c.dur)})` }, c.rotulo); b.onclick = () => { a.currentTime = c.ini; a.play(); }; c.b = b; return b; }));
   a.addEventListener('timeupdate', () => { const c = on.findLast(x => a.currentTime >= x.ini) || on[0]; for (const x of on) x.b.classList.toggle('tocando', x === c); agora.textContent = `${relogio(a.currentTime)} · ${c.rotulo}`; });
-  return [el('h5', {}, `Som do vídeo (${seg(m.total)}) · clique numa cena para ouvir a partir dela`), a, regua, agora];
+  return [el('h5', {}, `Som do vídeo (${seg(m.total)} · ${com}) · clique numa cena para ouvir a partir dela`), a, regua, agora];
 }
 
 // ——— roteiro de motores novos: textos editáveis, cenas liga/desliga ———

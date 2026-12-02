@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto';
 const require_exec = (c, a) => execFileSync(c, a, { encoding: 'utf8' });
 import { fileURLToPath } from 'node:url';
 import { lerMinutagem, minutagemDe, normalizaTempos, cenasLigadas, ajustarAoAlvo } from './minutagem.mjs';
+import { falar, temposComVoz, validaVoz, validaFalas, vozPronta, vozesDe, FOLGA, LIMITE_FALA } from './voz.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const UI = path.join(RAIZ, 'pagina', 'ui');
@@ -286,6 +287,8 @@ function comMinutagem(slug, bruto, o) {
   const mt = minutagemDoMotor(slug); if (!mt) return o;
   if (o.cenas) { const lig = cenasLigadas(mt, o.cenas); for (const c of mt.cenas) if (c.opcional && c.id in o.cenas) o.cenas[c.id] = lig[c.id]; }
   const tp = normalizaTempos(mt, bruto?.tempos); if (Object.keys(tp).length) o.tempos = tp;
+  const fl = validaFalas(mt, bruto?.falas); if (Object.keys(fl).length) o.falas = fl;      // narração opcional (pagina/voz.mjs)
+  if (bruto?.voz) o.voz = validaVoz(bruto.voz);
   return o;
 }
 
@@ -528,6 +531,53 @@ function rodar(cmd, args, opt, job) {
     p.on('error', falha); p.on('close', c => c === 0 ? ok() : falha(new Error(`${path.basename(cmd)} terminou com código ${c}`)));
   });
 }
+// ——— narração (opcional): fala de cada cena pela voz local, antes do som, porque a duração da fala manda nos segundos da cena ———
+const VOZ_PREP = { fase: null, log: [], erro: null };
+function prepararVoz() {      // instala a voz local nas fontes de render (pacotes + modelo, ~350 MB, uma vez)
+  if (VOZ_PREP.fase === 'instalando') return; Object.assign(VOZ_PREP, { fase: 'instalando', log: [], erro: null }); log('VOZ preparo começou');
+  rodar('sh', ['plugin/skills/lemo-opuscar/scripts/setup.sh', 'deps', 'voice'], { cwd: LEMO, env: { LEMO_OPUSCAR_HOME: LEMO } }, VOZ_PREP)
+    .then(() => { VOZ_PREP.fase = vozPronta({ lemo: LEMO }) ? 'pronta' : 'erro'; if (VOZ_PREP.fase === 'erro') VOZ_PREP.erro = 'a instalação terminou mas o modelo de voz não apareceu'; log('VOZ preparo', VOZ_PREP.fase); })
+    .catch(e => { VOZ_PREP.fase = 'erro'; VOZ_PREP.erro = e.message + ' | ' + VOZ_PREP.log.slice(-2).join(' / '); log('VOZ preparo ERRO', VOZ_PREP.erro); });
+}
+const estadoDaVoz = id => ({ pronta: vozPronta({ lemo: LEMO }), vozes: vozesDe(), limite: LIMITE_FALA, preparo: VOZ_PREP.fase ? { fase: VOZ_PREP.fase, erro: VOZ_PREP.erro, log: VOZ_PREP.log.slice(-2) } : null, ultima: id ? lerProjeto(id, 'out/voz.json') : null });
+// Gera as falas do roteiro, acerta `tempos` (a cena dura pelo menos a fala) no roteiro do projeto e devolve onde cada fala entra.
+async function narrar(id, estilo, rt, job) {
+  const dir = path.join(DADOS, 'projetos', id), relato = path.join(dir, 'out', 'voz.json'), mt = minutagemDoMotor(estilo);
+  if (!mt || !rt.voz?.ligada || !Object.keys(rt.falas || {}).length) { fs.rmSync(relato, { force: true }); return []; }
+  job.fase = 'voz';
+  const m0 = minutagemDe(mt, rt), feitas = await falar({ falas: rt.falas, voz: rt.voz, cenas: m0.cenas.filter(c => c.ligada).map(c => c.id), pasta: path.join(dir, 'voz'), lemo: LEMO, rodar, job });
+  const { tempos, avisos } = temposComVoz(mt, m0, rt.tempos, feitas), tp = normalizaTempos(mt, tempos);
+  if (JSON.stringify(tp) !== JSON.stringify(normalizaTempos(mt, rt.tempos))) {      // a fala pediu mais tempo: vale para a tela também
+    if (Object.keys(tp).length) rt.tempos = tp; else delete rt.tempos;
+    fs.writeFileSync(path.join(dir, 'roteiro.json'), JSON.stringify(rt, null, 2));
+  }
+  const falas = minutagemDe(mt, rt).cenas.filter(c => c.ligada && feitas[c.id]).map(c => ({ cena: c.id, rotulo: c.rotulo, t: Math.round((c.ini + FOLGA.antes) * 1000) / 1000, dur: feitas[c.id].dur, cenaDur: c.dur, texto: feitas[c.id].texto, arquivo: feitas[c.id].arquivo }));
+  fs.writeFileSync(relato, JSON.stringify({ voz: rt.voz, avisos, falas: falas.map(({ arquivo, ...f }) => f) }, null, 1));
+  return falas;
+}
+function promptFalas(p, rt, m) {
+  const cenas = m.cenas.filter(c => c.ligada);
+  return `Você escreve a NARRAÇÃO de um vídeo vertical curto (Reels) do meu-bot-video, em português do Brasil. O vídeo já está roteirizado;
+a narração é uma voz que acompanha as cenas. Escreva UMA fala curta por cena, para ser OUVIDA (frases simples, sem siglas, sem
+parênteses, sem emoji). Uma voz sintética vai ler: escreva números por extenso quando soar melhor ("quarenta mensagens") e evite
+palavras em inglês. Fatos do produto só os deste texto:
+${ler('docs/produto.md').slice(0, 2500)}
+
+HISTÓRIA:
+${JSON.stringify(p.ideia, null, 1)}
+
+O QUE O ESPECTADOR VÊ (resumo do roteiro): ${JSON.stringify(rt.resumo || [])}
+A frase que o dono digita na virada: ${JSON.stringify(rt.textos?.ordem || '')}
+
+CENAS (na ordem; números em caracteres: até o "ideal" a fala cabe na cena como está; entre o "ideal" e o "max" a cena estica para caber, e o vídeo fica mais longo; acima do "max" não cabe):
+${cenas.map(c => `- ${c.id}: ${c.rotulo} (${c.parte}) · ideal até ${Math.max(16, Math.floor((c.dur - FOLGA.antes - FOLGA.depois) * 14))} · max ${Math.max(20, Math.floor((c.max - FOLGA.antes - FOLGA.depois) * 12))}`).join('\n')}
+
+Regras: a fala diz o que a imagem NÃO diz sozinha (o sentimento, a consequência), sem descrever o desenho; a dor na 2ª pessoa
+("você"); a virada e o OK no presente; a última cena (cartão final) convida a conhecer o meu-bot-video. Cena que fica melhor só
+com som pode ficar sem fala (deixe de fora). Prefira ficar no "ideal"; nunca passe do "max".
+
+Responda SÓ com um bloco \`\`\`json: { "falas": { "<id da cena>": "texto" } }`;
+}
 // O som de um projeto (trilha + efeitos do motor), sem render: copia o motor para build/, compõe a trilha gerada se o roteiro
 // pedir e roda o mix.py. É o começo de todo vídeo e, sozinho, a etapa de Áudio (ouvir antes de renderizar).
 async function prepararSom(id, job) {
@@ -539,6 +589,7 @@ async function prepararSom(id, job) {
   }
   fs.rmSync(build, { recursive: true, force: true }); fs.cpSync(path.join(MOTORES, estilo), build, { recursive: true, filter: f => !/\/(out|conferencia)(\/|$)/.test(f) }); fs.mkdirSync(out, { recursive: true }); fs.mkdirSync(path.join(build, 'out'), { recursive: true });
   const rt = JSON.parse(fs.readFileSync(path.join(dir, 'roteiro.json'), 'utf8'));
+  const falas = await narrar(id, estilo, rt, job);      // antes de tudo: a fala pode esticar cenas
   for (const [papel, v] of Object.entries(rt.musica || {})) if (String(v).startsWith('gerada:')) {   // trilha em código, gravada onde os motores procuram
     job.fase = 'compondo a trilha'; const nome = `mbv-gerada-${id}-${papel}-${v.slice(7)}`, wav = path.join(build, 'out', nome + '.wav');
     const pasta = path.join(path.dirname(casa(CFG.musicas)), 'tracks');
@@ -549,6 +600,10 @@ async function prepararSom(id, job) {
   }
   fs.writeFileSync(path.join(build, 'roteiro.json'), JSON.stringify(rt, null, 2));
   job.fase = 'som'; await rodar(PY, [path.join(build, 'mix.py')], { cwd: build }, job);
+  if (falas.length) {      // a narração por cima do som do motor, com a trilha abaixando sob a voz
+    const plano = path.join(build, 'out', 'voz-plano.json'); fs.writeFileSync(plano, JSON.stringify(falas.map(f => ({ arquivo: f.arquivo, t: f.t }))));
+    await rodar(PY, [path.join(RAIZ, 'pagina', 'voz_mix.py'), path.join(build, 'out', 'mix.wav'), plano], {}, job);
+  }
   return { dir, build, out, estilo };
 }
 async function gerarSom(id) {
@@ -738,7 +793,7 @@ Responda SÓ com um bloco \`\`\`json: {"sugestoes":[{"slug":"…","porque":"uma 
       const est = p.estilo || 'cartoon-3d';
       return json(res, 200, { estrutura: estruturaDe(p.estrutura) || null, projeto: p, roteiro: lerProjeto(id, 'roteiro.json'), job: JOBS[id] || null, cenas: est === 'cartoon-3d' ? CENAS : null,
         minutagem: minutagemDe(minutagemDoMotor(est), lerProjeto(id, 'roteiro.json') || {}), alvo: Number(opcao('DURACAO', 55)) || 55, duracaoTipica: motorInfo(est)?.duracaoTipica || null,
-        trilhas: { livres: musicas().filter(x => !usadas(id).includes(x.id)), climas: CLIMAS },
+        trilhas: { livres: musicas().filter(x => !usadas(id).includes(x.id)), climas: CLIMAS }, voz: estadoDaVoz(id),
         estilo: { ...(estiloDe(est) || { slug: est }), pronto: motorPronto(est), montagem: MONTAGENS[est] ? vistaMontagem(MONTAGENS[est], 8) : null } });
     }
     if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)$/)) && req.method === 'DELETE') {
@@ -763,6 +818,15 @@ Responda SÓ com um bloco \`\`\`json: {"sugestoes":[{"slug":"…","porque":"uma 
       const mt = minutagemDoMotor(p.estilo || 'cartoon-3d'); if (!mt) return json(res, 400, { erro: 'este estilo ainda não deixa mudar os tempos das cenas' });
       const b = await corpo(req), alvo = Number(b.alvo) > 0 ? Number(b.alvo) : Number(opcao('DURACAO', 55)) || 55, tempos = ajustarAoAlvo(mt, b.roteiro || {}, alvo);
       return json(res, 200, { tempos, minutagem: minutagemDe(mt, { ...(b.roteiro || {}), tempos }) });
+    }
+    if (u.pathname === '/api/voz' && req.method === 'GET') return json(res, 200, estadoDaVoz());
+    if (u.pathname === '/api/voz/preparar' && req.method === 'POST') { if (!vozPronta({ lemo: LEMO })) prepararVoz(); return json(res, 200, estadoDaVoz()); }
+    if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)\/falas$/)) && req.method === 'POST') {   // o agente escreve uma fala por cena, no tamanho que cabe em cada uma
+      const id = m[1], p = lerProjeto(id, 'projeto.json'), rt = lerProjeto(id, 'roteiro.json'); if (!p || !rt) return json(res, 400, { erro: 'aprove o roteiro antes' });
+      const est = p.estilo || 'cartoon-3d', mt = minutagemDoMotor(est); if (!mt) return json(res, 400, { erro: 'a narração só existe nos estilos que deixam mudar os tempos das cenas' });
+      const falas = validaFalas(mt, extrairJSON(await agente(promptFalas(p, rt, minutagemDe(mt, rt)))).falas);
+      rt.falas = falas; rt.voz = validaVoz({ ...(rt.voz || {}), ligada: true }); fs.writeFileSync(path.join(DADOS, 'projetos', id, 'roteiro.json'), JSON.stringify(rt, null, 2));
+      return json(res, 200, { roteiro: rt, minutagem: minutagemDe(mt, rt) });
     }
     if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)\/som$/)) && req.method === 'POST') {   // etapa de Áudio: só o som (trilha + efeitos), para ouvir antes do render
       const id = m[1]; if (!lerProjeto(id, 'roteiro.json')) return json(res, 400, { erro: 'aprove o roteiro antes' });

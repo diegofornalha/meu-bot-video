@@ -3,6 +3,13 @@
 Uma seção por versão, a mais nova em cima, em linguagem de quem usa. A versão é a do `modulos.json` (campo `versao`,
 formato `x.y.z`, como no meu-bot): é por ela que o app mostra o botão **Atualizar** no módulo. Regra em `README.md` › Versões.
 
+## 0.6.0 · 2 dez 2026
+### Novo
+- Narração opcional, na etapa Áudio: uma voz local (roda neste Mac, sem conta e sem enviar nada para fora) lê uma fala curta por cena. O agente escreve as falas e você edita; três vozes em português e três ritmos.
+- A fala manda no tempo: a cena dura pelo menos a fala dela (dentro do limite da cena), e a trilha e os efeitos abaixam enquanto a voz fala.
+- Aviso quando a fala não cabe na cena ("encurte o texto") e quando a gravação soa diferente do texto ("confira a pronúncia").
+- "Preparar a voz local" baixa a voz (cerca de 350 MB) uma vez só. Vale nos estilos com minutagem editável.
+
 ## 0.5.0 · 2 dez 2026
 ### Novo
 - Minutagem editável em mais quatro estilos: Art Deco (por grupo de planos), Blueprint, Crayon Book e Archive Lighttable. Cada estilo tem a sua faixa, medida: o Crayon Book e o Blueprint só encolhem, porque esticados reprovam na verificação de ritmo.
