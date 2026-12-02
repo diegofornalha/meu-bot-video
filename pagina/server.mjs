@@ -8,6 +8,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 const require_exec = (c, a) => execFileSync(c, a, { encoding: 'utf8' });
 import { fileURLToPath } from 'node:url';
+import { lerMinutagem, minutagemDe, normalizaTempos, cenasLigadas, ajustarAoAlvo } from './minutagem.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const UI = path.join(RAIZ, 'pagina', 'ui');
@@ -24,6 +25,15 @@ fs.mkdirSync(DADOS, { recursive: true });
 for (const d of ['projetos', 'gostos']) if (!fs.existsSync(path.join(DADOS, d))) { try { fs.cpSync(path.join(RAIZ, d), path.join(DADOS, d), { recursive: true }); } catch { fs.mkdirSync(path.join(DADOS, d), { recursive: true }); } }
 { const de = path.join(RAIZ, 'estilos', 'motores'), para = path.join(DADOS, 'motores'); fs.mkdirSync(para, { recursive: true });
   for (const slug of (fs.existsSync(de) ? fs.readdirSync(de) : [])) if (!fs.existsSync(path.join(para, slug)) && fs.statSync(path.join(de, slug)).isDirectory()) fs.cpSync(path.join(de, slug), path.join(para, slug), { recursive: true }); }
+// Motor que já está nos dados e saiu melhorado no repositório: troca quando a `versao` do estilo.json do repositório é maior
+// (o antigo fica em copias/). Motor montado por agente neste Mac e que não existe no repositório nunca é tocado.
+{ const de = path.join(RAIZ, 'estilos', 'motores'), para = path.join(DADOS, 'motores'), ver = d => { try { return Number(JSON.parse(fs.readFileSync(path.join(d, 'estilo.json'), 'utf8')).versao) || 1; } catch { return 0; } };
+  for (const slug of (fs.existsSync(de) ? fs.readdirSync(de) : [])) { const a = path.join(de, slug), b = path.join(para, slug);
+    if (!fs.existsSync(path.join(a, 'estilo.json')) || !fs.existsSync(b) || !(ver(a) > ver(b))) continue;
+    try { const copia = path.join(DADOS, 'copias', `${slug}-v${ver(b)}-${new Date().toISOString().slice(0, 10)}`);
+      if (!fs.existsSync(copia)) fs.cpSync(b, copia, { recursive: true, filter: f => !/\/(out|conferencia[^/]*)(\/|$)/.test(f) });
+      fs.rmSync(b, { recursive: true, force: true }); fs.cpSync(a, b, { recursive: true }); console.log(`motor ${slug} atualizado para a versão ${ver(a)} (o anterior ficou em ${copia})`);
+    } catch (e) { console.log(`não atualizei o motor ${slug}: ${e.message}`); } } }
 // Python do render e da verificação: o .venv dos dados (o instalar.sh cria), senão o do repositório (desenvolvimento).
 const PY = [path.join(DADOS, '.venv/bin/python'), path.join(RAIZ, '.venv/bin/python')].find(x => fs.existsSync(x)) || path.join(DADOS, '.venv/bin/python');
 const VIRALSTICK = casa(CFG.viralstick || '~/Desktop/video-mkt-meu-bot/filmes/v15-viralstick');   // gerador de trilha (audio/music.py)
@@ -31,7 +41,7 @@ const log = (...a) => console.log(new Date().toLocaleTimeString('pt-BR'), ...a);
 process.on('uncaughtException', e => log('ERRO FATAL', e.stack || e.message));
 process.on('unhandledRejection', e => log('ERRO PROMESSA', e?.stack || e));
 const ler = (p, d = '') => { try { return fs.readFileSync(path.join(p.startsWith('gostos/') || p.startsWith('projetos/') ? DADOS : RAIZ, p), 'utf8'); } catch { return d; } };
-const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.json': 'application/json' };
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.json': 'application/json' };
 
 // ——— o agente: Claude Code deste Mac em modo não interativo ———
 // Vários vídeos ao mesmo tempo: até AGENTES_MAX pedidos ao agente rodam juntos (ideias de um vídeo, roteiro de outro);
@@ -269,6 +279,16 @@ function validaRoteiro(r, id = null) {
   };
 }
 
+// ——— minutagem: os segundos de cada cena, pelo que o motor declara no estilo.json e o roteiro troca em `tempos` ———
+const minutagemDoMotor = slug => lerMinutagem(motorInfo(slug));
+// junta ao roteiro já validado o que vale para qualquer motor com minutagem: `tempos` limpos e o mínimo de cenas opcionais ligadas
+function comMinutagem(slug, bruto, o) {
+  const mt = minutagemDoMotor(slug); if (!mt) return o;
+  if (o.cenas) { const lig = cenasLigadas(mt, o.cenas); for (const c of mt.cenas) if (c.opcional && c.id in o.cenas) o.cenas[c.id] = lig[c.id]; }
+  const tp = normalizaTempos(mt, bruto?.tempos); if (Object.keys(tp).length) o.tempos = tp;
+  return o;
+}
+
 // ——— montagem de um motor de estilo (uma vez por estilo, em segundo plano) ———
 const MONTAGENS = {};
 // O que a página vê de uma montagem: a fase, as últimas linhas, uma linha por agente (montagem em paralelo) e os minutos por etapa.
@@ -493,8 +513,8 @@ let filaDoRender = Promise.resolve();
 const jobAtivo = id => !!(JOBS[id] && !JOBS[id].pronto && !JOBS[id].erro);
 function pedirVideo(id, opt = {}) {
   const naFrente = Object.values(JOBS).filter(j => !j.pronto && !j.erro).length;
-  JOBS[id] = { fase: naFrente > 0 ? 'na fila' : 'preparando', log: [], pronto: false, erro: null, inicio: Date.now(), previa: !!opt.previa, fila: naFrente > 0 };
-  filaDoRender = filaDoRender.then(() => gerarVideo(id, opt)).catch(() => {});
+  JOBS[id] = { fase: naFrente > 0 ? 'na fila' : 'preparando', log: [], pronto: false, erro: null, inicio: Date.now(), previa: !!opt.previa, som: !!opt.som, fila: naFrente > 0 };
+  filaDoRender = filaDoRender.then(() => (opt.som ? gerarSom(id) : gerarVideo(id, opt))).catch(() => {});
   return { naFila: naFrente };
 }
 function rodar(cmd, args, opt, job) {
@@ -505,27 +525,42 @@ function rodar(cmd, args, opt, job) {
     p.on('error', falha); p.on('close', c => c === 0 ? ok() : falha(new Error(`${path.basename(cmd)} terminou com código ${c}`)));
   });
 }
+// O som de um projeto (trilha + efeitos do motor), sem render: copia o motor para build/, compõe a trilha gerada se o roteiro
+// pedir e roda o mix.py. É o começo de todo vídeo e, sozinho, a etapa de Áudio (ouvir antes de renderizar).
+async function prepararSom(id, job) {
+  const dir = path.join(DADOS, 'projetos', id), build = path.join(dir, 'build'), out = path.join(dir, 'out');
+  const estilo = lerProjeto(id, 'projeto.json')?.estilo || 'cartoon-3d';
+  while (!motorPronto(estilo)) {   // o motor ainda está sendo montado: espera
+    const m = MONTAGENS[estilo]; if (!m) montarMotor(estilo); else if (m.erro) throw new Error('a montagem do motor do estilo falhou: ' + m.erro);
+    job.fase = 'esperando o motor do estilo'; await new Promise(r => setTimeout(r, 5000));
+  }
+  fs.rmSync(build, { recursive: true, force: true }); fs.cpSync(path.join(MOTORES, estilo), build, { recursive: true, filter: f => !/\/(out|conferencia)(\/|$)/.test(f) }); fs.mkdirSync(out, { recursive: true }); fs.mkdirSync(path.join(build, 'out'), { recursive: true });
+  const rt = JSON.parse(fs.readFileSync(path.join(dir, 'roteiro.json'), 'utf8'));
+  for (const [papel, v] of Object.entries(rt.musica || {})) if (String(v).startsWith('gerada:')) {   // trilha em código, gravada onde os motores procuram
+    job.fase = 'compondo a trilha'; const nome = `mbv-gerada-${id}-${papel}-${v.slice(7)}`, wav = path.join(build, 'out', nome + '.wav');
+    const pasta = path.join(path.dirname(casa(CFG.musicas)), 'tracks');
+    if (!fs.existsSync(path.join(pasta, nome + '.mp3'))) {   // a mesma semente dá a mesma trilha: não compõe de novo a que já existe
+      await rodar(PY, [path.join(VIRALSTICK, 'audio', 'music.py'), '--mood', v.slice(7), '--intensity', papel === 'dor' ? '0.45' : '0.65', '--dur', '75', '--seed', String(id.length * 7 + papel.length), '--out', wav], {}, job);
+      await rodar('ffmpeg', ['-loglevel', 'error', '-y', '-i', wav, '-b:a', '192k', path.join(pasta, nome + '.mp3')], {}, job); }
+    rt.musica[papel] = nome;
+  }
+  fs.writeFileSync(path.join(build, 'roteiro.json'), JSON.stringify(rt, null, 2));
+  job.fase = 'som'; await rodar(PY, [path.join(build, 'mix.py')], { cwd: build }, job);
+  return { dir, build, out, estilo };
+}
+async function gerarSom(id) {
+  const job = JOBS[id] = { fase: 'preparando', log: [], pronto: false, erro: null, inicio: Date.now(), previa: false, som: true }; log('SOM começou', id);
+  try {
+    const { build, out } = await prepararSom(id, job);
+    await rodar('ffmpeg', ['-loglevel', 'error', '-y', '-i', path.join(build, 'out', 'mix.wav'), '-b:a', '160k', path.join(out, 'som.mp3')], {}, job);
+    Object.assign(job, { fase: 'pronto', pronto: true, segundos: Math.round((Date.now() - job.inicio) / 1000) }); log(`SOM pronto ${id} em ${job.segundos}s`);
+  } catch (e) { job.erro = e.message; job.fase = 'erro'; log('SOM ERRO', id, e.message, '|', job.log.slice(-3).join(' / ')); }
+}
 // previa = render rápido (12 quadros/s, reduzido para 432×768) para aprovar antes do final: sem acabamento, sem verificação, sem entrega, sem marcar a música como usada
 async function gerarVideo(id, { previa = false } = {}) {
-  const dir = path.join(DADOS, 'projetos', id), build = path.join(dir, 'build'), out = path.join(dir, 'out');
   const job = JOBS[id] = { fase: 'preparando', log: [], pronto: false, erro: null, inicio: Date.now(), previa }; log(previa ? 'PRÉVIA começou' : 'VÍDEO começou', id);
   try {
-    const estilo = lerProjeto(id, 'projeto.json')?.estilo || 'cartoon-3d';
-    while (!motorPronto(estilo)) {   // o motor ainda está sendo montado: espera
-      const m = MONTAGENS[estilo]; if (!m) montarMotor(estilo); else if (m.erro) throw new Error('a montagem do motor do estilo falhou: ' + m.erro);
-      job.fase = 'esperando o motor do estilo'; await new Promise(r => setTimeout(r, 5000));
-    }
-    fs.rmSync(build, { recursive: true, force: true }); fs.cpSync(path.join(MOTORES, estilo), build, { recursive: true, filter: f => !/\/(out|conferencia)(\/|$)/.test(f) }); fs.mkdirSync(out, { recursive: true }); fs.mkdirSync(path.join(build, 'out'), { recursive: true });
-    const rt = JSON.parse(fs.readFileSync(path.join(dir, 'roteiro.json'), 'utf8'));
-    for (const [papel, v] of Object.entries(rt.musica || {})) if (String(v).startsWith('gerada:')) {   // trilha em código, gravada onde os motores procuram
-      job.fase = 'compondo a trilha'; const nome = `mbv-gerada-${id}-${papel}`, wav = path.join(build, 'out', nome + '.wav');
-      const pasta = path.join(path.dirname(casa(CFG.musicas)), 'tracks');
-      await rodar(PY, [path.join(VIRALSTICK, 'audio', 'music.py'), '--mood', v.slice(7), '--intensity', papel === 'dor' ? '0.45' : '0.65', '--dur', '75', '--seed', String(id.length * 7 + papel.length), '--out', wav], {}, job);
-      await rodar('ffmpeg', ['-loglevel', 'error', '-y', '-i', wav, '-b:a', '192k', path.join(pasta, nome + '.mp3')], {}, job);
-      rt.musica[papel] = nome;
-    }
-    fs.writeFileSync(path.join(build, 'roteiro.json'), JSON.stringify(rt, null, 2));
-    job.fase = 'som'; await rodar(PY, [path.join(build, 'mix.py')], { cwd: build }, job);
+    const { dir, build, out } = await prepararSom(id, job);
     job.fase = 'render'; await rodar('node', ['core/render/video.mjs', build, '--fps', previa ? '12' : '30', '--workers', '4', '--size', '1080x1920', '--out', path.join(build, 'out', 'video.mp4')], { cwd: LEMO, env: { RENDER_SLOTS: '1' } }, job);   // o motor sempre desenha em 1080×1920: a prévia reduz depois
     if (previa) {
       const pv = path.join(out, 'previa.mp4'), peq = path.join(build, 'out', 'previa-peq.mp4'); job.fase = 'junção com o som';
@@ -699,6 +734,8 @@ Responda SÓ com um bloco \`\`\`json: {"sugestoes":[{"slug":"…","porque":"uma 
       const id = m[1]; const p = lerProjeto(id, 'projeto.json'); if (!p) return json(res, 404, { erro: 'projeto não existe' });
       const est = p.estilo || 'cartoon-3d';
       return json(res, 200, { estrutura: estruturaDe(p.estrutura) || null, projeto: p, roteiro: lerProjeto(id, 'roteiro.json'), job: JOBS[id] || null, cenas: est === 'cartoon-3d' ? CENAS : null,
+        minutagem: minutagemDe(minutagemDoMotor(est), lerProjeto(id, 'roteiro.json') || {}), alvo: Number(opcao('DURACAO', 55)) || 55, duracaoTipica: motorInfo(est)?.duracaoTipica || null,
+        trilhas: { livres: musicas().filter(x => !usadas(id).includes(x.id)), climas: CLIMAS },
         estilo: { ...(estiloDe(est) || { slug: est }), pronto: motorPronto(est), montagem: MONTAGENS[est] ? vistaMontagem(MONTAGENS[est], 8) : null } });
     }
     if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)$/)) && req.method === 'DELETE') {
@@ -709,11 +746,25 @@ Responda SÓ com um bloco \`\`\`json: {"sugestoes":[{"slug":"…","porque":"uma 
     }
     if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)\/roteiro$/))) {
       const id = m[1], dir = path.join(DADOS, 'projetos', id); const p = lerProjeto(id, 'projeto.json'); if (!p) return json(res, 404, { erro: 'projeto não existe' });
-      const valida = r => (p.estilo && p.estilo !== 'cartoon-3d') ? validaGenerico(r, motorInfo(p.estilo)?.roteiroExemplo, p.id) : validaRoteiro(r, p.id);
+      const est = p.estilo || 'cartoon-3d', marca = etapa => { if (p.etapa !== etapa) { p.etapa = etapa; fs.writeFileSync(path.join(dir, 'projeto.json'), JSON.stringify(p, null, 2)); } };
+      const valida = r => comMinutagem(est, r, est !== 'cartoon-3d' ? validaGenerico(r, motorInfo(est)?.roteiroExemplo, p.id) : validaRoteiro(r, p.id));
       if (req.method === 'POST') {
         if (p.estilo && p.estilo !== 'cartoon-3d' && !motorPronto(p.estilo)) return json(res, 409, { erro: 'o motor deste estilo ainda está sendo montado; o roteiro sai assim que ele ficar pronto', esperando: true });
-        const r = valida(extrairJSON(await agente(promptRoteiro(p)))); fs.writeFileSync(path.join(dir, 'roteiro.json'), JSON.stringify(r, null, 2)); return json(res, 200, { roteiro: r, cenas: (p.estilo || 'cartoon-3d') === 'cartoon-3d' ? CENAS : null }); }
-      if (req.method === 'PUT') { const r = valida(await corpo(req)); fs.writeFileSync(path.join(dir, 'roteiro.json'), JSON.stringify(r, null, 2)); return json(res, 200, { roteiro: r }); }
+        const r = valida(extrairJSON(await agente(promptRoteiro(p)))); fs.writeFileSync(path.join(dir, 'roteiro.json'), JSON.stringify(r, null, 2)); if (p.etapa === 'audio') marca('roteiro'); return json(res, 200, { roteiro: r, cenas: est === 'cartoon-3d' ? CENAS : null, minutagem: minutagemDe(minutagemDoMotor(est), r) }); }
+      if (req.method === 'PUT') { const r = valida(await corpo(req)); fs.writeFileSync(path.join(dir, 'roteiro.json'), JSON.stringify(r, null, 2));
+        if (u.searchParams.get('aprovar') === '1') marca('audio'); else if (u.searchParams.get('aprovar') === '0') marca('roteiro');   // roteiro aprovado → etapa de Áudio; "mudar o roteiro" volta
+        return json(res, 200, { roteiro: r, minutagem: minutagemDe(minutagemDoMotor(est), r) }); }
+    }
+    if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)\/ajustar$/)) && req.method === 'POST') {   // tempos que levam o total do roteiro enviado até a duração alvo
+      const p = lerProjeto(m[1], 'projeto.json'); if (!p) return json(res, 404, { erro: 'projeto não existe' });
+      const mt = minutagemDoMotor(p.estilo || 'cartoon-3d'); if (!mt) return json(res, 400, { erro: 'este estilo ainda não deixa mudar os tempos das cenas' });
+      const b = await corpo(req), alvo = Number(b.alvo) > 0 ? Number(b.alvo) : Number(opcao('DURACAO', 55)) || 55, tempos = ajustarAoAlvo(mt, b.roteiro || {}, alvo);
+      return json(res, 200, { tempos, minutagem: minutagemDe(mt, { ...(b.roteiro || {}), tempos }) });
+    }
+    if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)\/som$/)) && req.method === 'POST') {   // etapa de Áudio: só o som (trilha + efeitos), para ouvir antes do render
+      const id = m[1]; if (!lerProjeto(id, 'roteiro.json')) return json(res, 400, { erro: 'aprove o roteiro antes' });
+      if (jobAtivo(id)) return json(res, 409, { erro: 'este vídeo já está sendo gerado ou na fila' });
+      return json(res, 200, { ok: true, ...pedirVideo(id, { som: true }) });
     }
     if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)\/gerar$/)) && req.method === 'POST') {
       const id = m[1]; if (!lerProjeto(id, 'roteiro.json')) return json(res, 400, { erro: 'aprove o roteiro antes' });
