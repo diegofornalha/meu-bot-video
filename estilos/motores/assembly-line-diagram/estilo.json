@@ -1,0 +1,198 @@
+{
+ "slug": "assembly-line-diagram",
+ "nome": "Assembly-Line Diagram",
+ "pronto": true,
+ "criado": "2026-12-02",
+ "capacidades": "Vertical. O negócio é UM prédio-fábrica cortado em elevação (papel, tinta, chão vinho, cor chapada, canos, placas numeradas); a câmera desce com a carga. A cor é a legenda: verde-água = mensagens, vermelhão = e-mails, ocre = contas, azul = meu-bot. Personagens sem rosto: o dono (gravata), a cliente vista pela vigia do balcão e os agentes azuis \"mb\". Dor: carga chovendo nas três bocas do telhado sob a placa do negócio (sempre); opcionais (ficam pelo menos 2): mensagens (balões com os textos, contador NA FILA), emails (envelopes com assuntos, NÃO LIDOS), contas (conta gigante com R$ e carimbo VENCE HOJE), espera (cliente no balcão, minutos contando, FECHOU COM OUTRO); sempre: o GARGALO (três canos num funil entupido, o dono carimba um por vez, estações PARADAS) e a noite (relógio até 22:00, ele dorme na bancada). Virada: ele datilografa a ordem num bilhete que vai pelo tubo azul à CENTRAL meu-bot; cinco agentes ligam as estações 1 ATENDE (WhatsApp), 2 LANÇA (financeiro), 3 ANOTA (CRM, ficha da Ana), 4 CONSULTA (navegador, pedido 1042), 5 RESUME (Gmail); agente com placa PARE e cartão \"Aguardando você\" com Confirmar; o dono sai às 18:00 e o prédio segue aceso; placa final na rua. Sem outros cenários, rostos ou falas; o conteúdo das cinco estações é fixo (fatos do site).",
+ "roteiroExemplo": {
+  "cenas": {
+   "mensagens": true,
+   "emails": true,
+   "contas": true,
+   "espera": true
+  },
+  "textos": {
+   "ordem": "uma das frases do site",
+   "whatsapp": [
+    "4 mensagens curtas de clientes, até 18 caracteres cada"
+   ],
+   "emails": [
+    "4 assuntos de e-mail do nicho, até 16 caracteres"
+   ],
+   "conta": "nome da conta que vence hoje, até 16 caracteres (ex.: Conta de luz)",
+   "cliente": "mensagem da cliente que espera no balcão, até 44 caracteres"
+  },
+  "numeros": {
+   "mensagens": "inteiro 2–999 (mensagens na fila)",
+   "emails": "inteiro 2–999 (e-mails não lidos)",
+   "conta": "valor da conta em reais, inteiro (ex.: 320)",
+   "espera": "minutos que a cliente espera, 2–99"
+  },
+  "placas": {
+   "negocio": "nome do negócio na placa do telhado, até 16 caracteres"
+  },
+  "paleta": "vinho|ameixa",
+  "musica": {
+   "dor": "id calmo/tenso da biblioteca",
+   "virada": "id animado da biblioteca (marcha ~120 BPM combina)"
+  },
+  "resumo": [
+   "uma linha por cena, na ordem, dizendo o que o espectador vê"
+  ],
+  "naoDaAinda": [
+   "o que a história pede e o motor ainda não faz"
+  ],
+  "tempos": {
+   "<id da cena>": "segundos, só se for diferente do padrão (veja minutagem)"
+  }
+ },
+ "duracaoTipica": 55,
+ "montadoEm": "2026-12-02T15:31:57.989Z",
+ "versao": 2,
+ "minutagem": {
+  "passo": 0.1,
+  "minimoOpcionais": 2,
+  "cenas": [
+   {
+    "id": "abre",
+    "rotulo": "A carga chove no telhado",
+    "parte": "dor",
+    "d": 3.6,
+    "min": 2.9,
+    "max": 4.3
+   },
+   {
+    "id": "mensagens",
+    "rotulo": "Mensagens na fila",
+    "parte": "dor",
+    "d": 3.2,
+    "min": 2.6,
+    "max": 3.8,
+    "opcional": true
+   },
+   {
+    "id": "emails",
+    "rotulo": "E-mails não lidos",
+    "parte": "dor",
+    "d": 3.2,
+    "min": 2.6,
+    "max": 3.8,
+    "opcional": true
+   },
+   {
+    "id": "contas",
+    "rotulo": "A conta que vence hoje",
+    "parte": "dor",
+    "d": 3.2,
+    "min": 2.6,
+    "max": 3.8,
+    "opcional": true
+   },
+   {
+    "id": "espera",
+    "rotulo": "A cliente espera no balcão",
+    "parte": "dor",
+    "d": 3.2,
+    "min": 2.6,
+    "max": 3.8,
+    "opcional": true
+   },
+   {
+    "id": "gargalo",
+    "rotulo": "O gargalo",
+    "parte": "dor",
+    "d": 3.6,
+    "min": 2.9,
+    "max": 4.3
+   },
+   {
+    "id": "noite",
+    "rotulo": "A noite na bancada",
+    "parte": "dor",
+    "d": 3.4,
+    "min": 2.8,
+    "max": 4.0
+   },
+   {
+    "id": "ordem",
+    "rotulo": "A ordem vai para a central",
+    "parte": "virada",
+    "d": 3.8,
+    "min": 3.1,
+    "max": 4.5
+   },
+   {
+    "id": "agentes",
+    "rotulo": "Os agentes chegam",
+    "parte": "virada",
+    "d": 2.2,
+    "min": 1.8,
+    "max": 2.6
+   },
+   {
+    "id": "stW",
+    "rotulo": "Estação 1 · Atende",
+    "parte": "virada",
+    "d": 2.4,
+    "min": 2.0,
+    "max": 2.8
+   },
+   {
+    "id": "stF",
+    "rotulo": "Estação 2 · Lança",
+    "parte": "virada",
+    "d": 2.4,
+    "min": 2.0,
+    "max": 2.8
+   },
+   {
+    "id": "stC",
+    "rotulo": "Estação 3 · Anota",
+    "parte": "virada",
+    "d": 2.4,
+    "min": 2.0,
+    "max": 2.8
+   },
+   {
+    "id": "stN",
+    "rotulo": "Estação 4 · Consulta",
+    "parte": "virada",
+    "d": 2.4,
+    "min": 2.0,
+    "max": 2.8
+   },
+   {
+    "id": "stE",
+    "rotulo": "Estação 5 · Resume",
+    "parte": "virada",
+    "d": 2.4,
+    "min": 2.0,
+    "max": 2.8
+   },
+   {
+    "id": "ok",
+    "rotulo": "Aguardando você · Confirmar",
+    "parte": "ok",
+    "d": 4.4,
+    "min": 3.6,
+    "max": 5.2
+   },
+   {
+    "id": "alivio",
+    "rotulo": "Ele sai às 18:00",
+    "parte": "alivio",
+    "d": 4.0,
+    "min": 3.2,
+    "max": 4.8
+   },
+   {
+    "id": "fim",
+    "rotulo": "Placa final",
+    "parte": "final",
+    "d": 5.2,
+    "min": 4.2,
+    "max": 6.2
+   }
+  ]
+ }
+}

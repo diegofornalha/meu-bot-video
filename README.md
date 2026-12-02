@@ -42,8 +42,11 @@ repositório entra a cada subida, sem sobrescrever o que já está lá. O `modul
    (`estilos/motores/<slug>/`, contrato em `estilos/CONTRATO.md`, ~30 min, em segundo plano) e o servidor confere (quadros, som,
    render de teste no `qa_motion.py`) antes de marcar pronto. Daí em diante esse estilo gera vídeo em ~2 min.
 1. **Ideia e história** — 3 histórias a partir da frase, do estilo e dos gostos; você avalia e escolhe.
-2. **Roteiro** — a história vira o `roteiro.json` do motor do estilo; você revisa e aprova.
-3. **Render** · 4. **Verificação** (`qa_motion.py` do kit ricksclips-style) · 5. **Entrega** (vídeo no app + cópia em `entregas/`).
+2. **Roteiro** — a história vira o `roteiro.json` do motor do estilo; você revisa, muda os segundos de cada cena (minutagem; "Ajustar ao alvo"
+   leva o total para a duração alvo do módulo) e aprova. Motor sem `minutagem` no `estilo.json` mostra os tempos sem deixar mexer.
+3. **Áudio** (opcional) — escolha a trilha da dor e a da virada e ouça o som do vídeo (trilha + efeitos, em segundos, sem render), com as cenas
+   marcadas na régua. Dá para gerar o vídeo sem passar por aqui.
+4. **Render** · 5. **Verificação** (`qa_motion.py` do kit ricksclips-style) · 6. **Entrega** (vídeo no app + cópia em `entregas/`).
 
 Catálogo: `node estilos/catalogo.mjs` (refaz `estilos/catalogo.json` a partir do lemo-opuscar).
 
@@ -73,5 +76,6 @@ O render ainda depende do `lemo-opuscar` em `~/Desktop/video-mkt-meu-bot/lemo-op
 - `estilos/catalogo.mjs` agora mantém no catálogo os motores próprios que têm um bloco `"catalogo"` no `estilo.json`.
 
 ## Ferramentas (só leitura, não mudam nada)
+- `node ferramentas/conferir-minutagem.mjs <slug>` — para motor com minutagem: em 4 roteiros (padrão, mínimo, máximo, opcionais desligadas), a duração do servidor, do desenho e do som tem de ser a mesma, e cada marca tem de cair no mesmo quadro no desenho e no som. `--quadros <pasta>` tira quadros de cada cena.
 - `sh ferramentas/checar.sh` — sintaxe do JS, JSONs (config, catálogo, motores, projetos, gostos), motores completos, Estúdio no ar e `.venv`.
 - `sh ferramentas/conferir-motor.sh <slug> [--video | --qa arquivo.mp4]` — a mesma conferência do servidor, sem marcar `pronto`.

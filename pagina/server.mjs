@@ -337,7 +337,7 @@ const CONFERIR = slug => `sh ${JSON.stringify(path.join(RAIZ, 'ferramentas', 'co
 const LEITURAS = slug => `1. ${path.join(RAIZ, 'estilos', 'CONTRATO.md')} — o contrato (arquivos, roteiro, história do meu-bot, regras fixas, planta e módulos, conferência). Siga à risca.
 2. ${path.join(LEMO, 'styles', slug, 'STYLE.md')} — a identidade do estilo (fixa).
 3. ${path.join(RAIZ, 'docs', 'produto.md')} — os fatos do produto (não invente nada além disto).
-4. O exemplo que já funciona: ${path.join(MOTORES, 'cartoon-3d')} (main.js, mix.py, estilo.json, index.html, fonts.css).
+4. O exemplo que já funciona: ${path.join(MOTORES, 'cartoon-3d')} (main.js, mix.py, tempos.json, estilo.json, index.html, fonts.css). Repare na minutagem: uma tabela só (tempos.json), o relógio entortado por cena (paraBase) igual no desenho e no som, e as marcas.
 5. Só para aprender TÉCNICA: ${path.join(LEMO, 'styles', slug, 'DEMO.md')} e ${path.join(LEMO, 'styles', slug, 'demo')}. Nunca copie a história, os personagens, os planos ou os tempos da demo.
 6. Se precisar: ${path.join(LEMO, 'TECHNIQUE.md')} e ${path.join(LEMO, 'core', 'README.md')}.`;
 // ——— montagem em paralelo (MONTAGEM_PARALELA=1): planta → agentes ao mesmo tempo, cada um com os seus arquivos → integrador ———
@@ -365,7 +365,9 @@ Grave nesta pasta:
 - main.js FINO: lê ./roteiro.json (com padrões), importa os módulos listados na planta e chama cada um na sua janela de tempo;
   expõe window.DUR, window.render(t) e window.READY. Deve funcionar enquanto um módulo ainda não existe (import dinâmico com
   try/catch, desenhando só o fundo), para cada agente conferir a sua parte sozinho.
-- index.html, fonts.css e as fontes copiadas para cá; estilo.json inicial (pronto: false, capacidades, roteiroExemplo, duracaoTipica).
+- tempos.json (a tabela única: cenas na ordem com a duração padrão, opcionais e marcas; os tempos da planta saem dela) e, no main.js,
+  a leitura de roteiro.tempos com o relógio entortado por cena (seção "Minutagem" do contrato): window.render = t => frame(paraBase(t)) e window.MARCAS.
+- index.html, fonts.css e as fontes copiadas para cá; estilo.json inicial (pronto: false, versao: 1, capacidades, roteiroExemplo, duracaoTipica, minutagem).
 O filme é VERTICAL 1080×1920 (a demo é 16:9: recomponha, não estique).
 Termine respondendo só com o JSON {"ok": true, "resumo": "..."}.`;
 }
@@ -390,7 +392,8 @@ function promptSom(slug) {
 Outros agentes estão escrevendo as cenas agora mesmo. Leia primeiro a planta.json daqui (dur e a lista "som", com o tempo de cada evento), depois
 ${path.join(RAIZ, 'estilos', 'CONTRATO.md')} (a linha do mix.py e as regras) e o exemplo ${path.join(MOTORES, 'cartoon-3d', 'mix.py')}.
 
-VOCÊ ESCREVE SÓ: mix.py. Ele lê roteiro.json (se existir) e a planta.json, e grava out/mix.wav (48 kHz, estéreo, duração = dur):
+VOCÊ ESCREVE SÓ: mix.py. Ele lê roteiro.json (se existir), a planta.json e o tempos.json, e grava out/mix.wav (48 kHz, estéreo, duração = a soma das cenas ligadas,
+com roteiro.tempos por cima do padrão) e out/marcas.json; cada som é posto pelo mesmo relógio entortado do main.js (seção "Minutagem" do contrato), para casar com a imagem em qualquer minutagem:
 música da biblioteca (campo musica do roteiro, com padrão) + efeitos sintetizados em numpy nos tempos da planta. Só numpy e soundfile.
 NÃO edite nenhum outro arquivo; o que faltar na planta vai em pendencias-som.md.
 Confira: rode ${PY} mix.py e veja que out/mix.wav existe e tem a duração certa.

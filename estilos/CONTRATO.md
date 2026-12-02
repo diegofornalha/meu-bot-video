@@ -10,7 +10,8 @@ visual. É montado **uma vez** pelo agente e reutilizado em todos os vídeos des
 | `index.html` | página 1080×1920 (sem `<script>` externo: tudo local), carrega `main.js` como módulo |
 | `main.js` | expõe `window.DUR` (segundos), `window.render(t)` (desenha o instante `t`, função pura de `t`) e `window.READY = true` quando fontes e recursos carregaram. Lê `./roteiro.json` com `fetch` e **funciona sem ele** (usa padrões), porque a conferência roda sem roteiro |
 | `mix.py` | lê `roteiro.json` (se existir) e grava `out/mix.wav` (48 kHz, estéreo, duração = `DUR`): música de `~/.cache/huashu-motion/music/tracks/<id>.mp3` (licença livre) + efeitos sintetizados em numpy, amarrados aos mesmos tempos do `main.js`. Só usa `numpy` e `soundfile` |
-| `estilo.json` | `{ slug, nome, pronto: false, criado, capacidades, roteiroExemplo, duracaoTipica, qa? }` (o servidor marca `pronto: true` depois de conferir; `qa` opcional, ver abaixo) |
+| `estilo.json` | `{ slug, nome, versao, pronto: false, criado, capacidades, roteiroExemplo, duracaoTipica, minutagem, qa? }` (o servidor marca `pronto: true` depois de conferir; `qa` opcional, ver abaixo) |
+| `tempos.json` | a **tabela única de tempos** do motor: as cenas na ordem, com a duração padrão de cada uma, as opcionais e as `marcas`. O `main.js` e o `mix.py` leem **este arquivo**; nenhum dos dois repete os números (ver "Minutagem") |
 | `poster.jpg` | um quadro representativo 540×960 |
 | `CREDITS` | o aviso MIT da LemoLab se você adaptou código de `lemo-opuscar/styles/<slug>/demo/`; fontes e licenças usadas |
 
@@ -22,11 +23,37 @@ prontas da dor e da virada, o que dá para ligar e desligar. Ele entra no prompt
 ```json
 { "cenas": { "<cena-opcional>": true },
   "textos": { "ordem": "uma das frases do site (lista abaixo)", "...": "textos que aparecem DENTRO da cena" },
+  "tempos": { "<cena>": 4.2 },
   "musica": { "dor": "<id da biblioteca>", "virada": "<id da biblioteca>" },
   "resumo": ["o que o espectador vê, uma linha por cena"],
   "naoDaAinda": ["o que a história pede e o motor não faz"] }
 ```
 Campos a mais, próprios do estilo, são bem-vindos (cores, elenco, placas), sempre com padrão no código.
+
+## Minutagem (os segundos de cada cena são da pessoa)
+Na tela do roteiro a pessoa vê as cenas com os segundos e pode mudar cada uma. Para isso o motor:
+
+- declara no `estilo.json` o campo `minutagem` (e sobe `versao`, inteiro, a cada mudança do motor: é por ela que o servidor
+  troca o motor já copiado para a pasta de dados):
+  ```json
+  "versao": 2,
+  "minutagem": { "passo": 0.1, "minimoOpcionais": 0,
+    "cenas": [ { "id": "pilha", "rotulo": "A pilha de papéis tomba", "parte": "dor", "d": 4.5, "min": 3.6, "max": 6.3, "opcional": true } ] }
+  ```
+  na ordem do filme, com os mesmos ids e durações do `tempos.json`. `min` e `max` são até onde a cena ainda fica boa
+  (comece por 0,8× e 1,4× e **meça**: renderize tudo no `max` e passe o `qa`; se reprovar, baixe o `max`).
+- lê `roteiro.tempos[<cena>]` por cima da duração padrão, no `main.js` e no `mix.py`. A regra de empacotar é uma só:
+  cenas ligadas, na ordem, somando as durações. Sem `minutagem` o motor continua valendo, só que a tela mostra os tempos sem deixar mexer.
+- **O som casa com a imagem em qualquer minutagem.** O jeito que funciona: escreva o motor inteiro num **tempo-base** (as
+  durações do `tempos.json`) e deixe a minutagem só entortar o relógio, por cena: `window.render = t => frame(paraBase(t))`
+  no desenho e a mesma conta no `mix.py` para pôr cada som (`R(tempoBase)`) e para os ganhos da música. Nunca desloque uma
+  coisa em segundos fixos de um lado e proporcional do outro: é assim que o barulho da pilha cai antes da pilha.
+- publica os **instantes com nome** dos dois lados, em segundos reais: `window.MARCAS = { nome: t }` no `main.js` e
+  `out/marcas.json` no `mix.py`, tirados de `tempos.json.marcas`. Ponha ali o começo de cada cena e todo momento em que um
+  som tem de cair em cima de um gesto (a pilha tomba, o clique no Confirmar).
+- confere: `node <repositório>/ferramentas/conferir-minutagem.mjs <slug>` roda 4 roteiros (padrão, tudo no mínimo, tudo no
+  máximo, opcionais desligadas) e exige a mesma duração no servidor, no desenho e no som, e cada marca no mesmo quadro
+  (1/30 s) no desenho e no som.
 
 ## A história que todo motor conta (estrutura do meu-bot)
 1. **Gancho + dor** (~45% do tempo): o dono do negócio sobrecarregado, em ações físicas que dá para entender sem palavras
@@ -105,5 +132,6 @@ Depois faça a conferência completa, a mesma do servidor (quadros, som, render 
 ```sh
 sh <repositório>/ferramentas/conferir-motor.sh <slug> --video
 ```
+Se o motor declara `minutagem`: `node <repositório>/ferramentas/conferir-minutagem.mjs <slug>` (tem de sair tudo `ok`).
 Só termine quando sair `RESULT: PASS`. Reprovar aqui custa minutos; reprovar depois, no servidor, custa uma rodada inteira de correção.
 Termine respondendo com um JSON curto: `{"ok": true, "resumo": "o que o motor faz"}`.
