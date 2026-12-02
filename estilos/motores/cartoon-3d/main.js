@@ -2,7 +2,7 @@
 // A história é contada só pela imagem: ato 1 (a dor, 7h → 23h), ato 2 (o meu-bot resolve), ato 3 (ele vai embora às 18h).
 // Regras de movimento do kit ricksclips-style (câmera sempre andando, enquadramento novo a cada ≤ 2,2 s, rostos vivos, objetos 3D).
 import * as THREE from './vendor/three.module.js';
-import { drawOwner, drawAgent, INK } from './toon.js';
+import { drawOwner, drawAgent, INK, SOMBRA } from './toon.js';
 import * as K from './cards.js';
 import { makeSky } from './world.js';
 import { buildRoom, makeStack, makePool, signMat } from './office.js';
@@ -56,11 +56,16 @@ const R = new THREE.WebGLRenderer({ canvas: document.getElementById('gl'), antia
 R.setPixelRatio(1); R.setSize(W, H, false);
 const rtN = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(W, H) });
 const rtC = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 });
+const rtP = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType });   // cena já com o contorno, antes do desfoque
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(44, W / H, 0.05, 200);
 const sky = makeSky(); scene.add(sky);
 const hemi = new THREE.HemisphereLight('#eef4ff', '#b59a7a', 1.9); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff2dc', 2.6); sun.position.set(-4, 8, 6); scene.add(sun); scene.add(sun.target);
+// Só os personagens projetam sombra (o sol "atravessa" as paredes: é um cenário de teatro); o mundo todo a recebe.
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 5;
+{ const sc = sun.shadow.camera; sc.left = -7; sc.right = 7; sc.top = 7; sc.bottom = -7; sc.near = 0.5; sc.far = 40; sc.updateProjectionMatrix(); }
 const lamp = new THREE.PointLight('#ffc070', 0, 7, 1.4); lamp.position.set(-1.0, 1.5, -0.6); scene.add(lamp);
 const moon = new THREE.PointLight('#8fa8ff', 0, 10, 1.2); moon.position.set(-2.2, 2.2, -2.8); scene.add(moon);
 
@@ -99,6 +104,59 @@ const cards = [];
 const maskMat = (map) => new THREE.ShaderMaterial({ uniforms: { map: { value: map } }, side: THREE.DoubleSide,
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
   fragmentShader: `uniform sampler2D map; varying vec2 vUv; void main(){ if(texture2D(map,vUv).a < .5) discard; gl_FragColor = vec4(.5,.5,1.,0.); }` });
+// ——— personagens planos dentro da luz da cena ———
+// O personagem continua sendo um desenho 2D num plano virado para a câmera. O que o prende à cena é receber a mesma luz
+// (cor e força do céu, do sol/lua e do abajur, calculadas no ponto onde ele está), um degradê e um filete de luz do lado
+// de onde ela vem, sombra projetada de verdade no chão e nos móveis e o mesmo desfoque de profundidade do cenário.
+const litMat = (map) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true,
+  uniforms: { map: { value: map }, luz: { value: new THREE.Color(1, 1, 1) }, chave: { value: new THREE.Color(1, 1, 1) }, dir: { value: new THREE.Vector2(-0.6, 0.6) }, proprio: { value: 0 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `uniform sampler2D map; uniform vec3 luz, chave; uniform vec2 dir; uniform float proprio; varying vec2 vUv;
+    void main(){ vec4 c = texture2D(map, vUv); if (c.a < .02) discard;
+      vec2 p = (vUv - .5) * vec2(1.2, 2.);                       // posição no plano, em "metros" do desenho
+      float g = smoothstep(-.75, .75, dot(dir, p));             // lado da luz ↔ lado da sombra
+      vec3 l = luz * mix(.80, 1.10, g);
+      float tinta = smoothstep(.03, .12, dot(c.rgb, vec3(.33)));  // o contorno ameixa não recebe filete
+      float borda = c.a * (1. - texture2D(map, vUv + dir * vec2(.05, .03)).a);
+      l += chave * borda * tinta * .55;
+      l = max(l, vec3(proprio));                                 // quem tem luz própria (os agentes) não apaga
+      gl_FragColor = vec4(c.rgb * l, c.a); }` });
+const sombraMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
+const lit = [];
+function iluminado(c, proprio = 0) {
+  const tx = c.m.userData.mat.map; c.m.userData.mat = c.m.material = litMat(tx); c.m.material.uniforms.proprio.value = proprio;
+  // projetor da sombra: o mesmo recorte, virado para o sol (sombra inteira mesmo com o personagem de lado para a luz)
+  const s = new THREE.Mesh(c.m.geometry, sombraMat); s.layers.set(1); s.castShadow = true; s.visible = false;
+  s.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tx, alphaTest: 0.5, side: THREE.DoubleSide });
+  scene.add(s); c.sombra = s; lit.push(c); return c;
+}
+const _c = new THREE.Color(), _d = new THREE.Vector3(), _p = new THREE.Vector3();
+// Luz que chega num ponto da sala (linear, já dividida por π como nos materiais do mundo) e de onde vem a principal.
+function luzEm(pos, out) {
+  out.luz.copy(hemi.color).multiplyScalar(0.62).add(_c.copy(hemi.groundColor).multiplyScalar(0.38)).multiplyScalar(hemi.intensity);
+  let melhor = sun.intensity * 0.55; out.chave.copy(sun.color).multiplyScalar(melhor); out.de.copy(sun.position).sub(sun.target.position).normalize();
+  out.luz.add(out.chave);
+  for (const pl of [lamp, moon]) { if (pl.intensity <= 0) continue;
+    _d.copy(pl.position).sub(pos); const d = Math.max(0.35, _d.length());
+    const k = pl.intensity * Math.pow(d, -pl.decay) * Math.pow(clamp(1 - Math.pow(d / pl.distance, 4)), 2) * 0.3;
+    _c.copy(pl.color).multiplyScalar(k); out.luz.add(_c);
+    if (k > melhor) { melhor = k; out.chave.copy(_c); out.de.copy(_d).normalize(); } }
+  out.luz.multiplyScalar(1 / Math.PI); out.chave.multiplyScalar(1 / Math.PI);
+  // piso de leitura: o rosto nunca some no escuro, mas guarda a cor da luz
+  let y = out.luz.r * 0.2126 + out.luz.g * 0.7152 + out.luz.b * 0.0722;
+  out.luz.lerp(_c.setScalar(y), 0.3);                                  // pele e roupa guardam a cor própria: a luz tinge, não pinta
+  const alvo = clamp(y, 0.55, 1.02); out.luz.multiplyScalar(alvo / Math.max(y, 1e-3));
+  return out;
+}
+const _luz = { luz: new THREE.Color(), chave: new THREE.Color(), de: new THREE.Vector3() };
+function integrar() {
+  const sx = sun.position.x - sun.target.position.x, sz = sun.position.z - sun.target.position.z;
+  for (const c of lit) { const m = c.m, s = c.sombra; s.visible = m.visible; if (!m.visible) continue;
+    s.position.copy(m.position); s.scale.copy(m.scale); s.rotation.set(0, Math.atan2(sx, sz), 0);
+    _p.copy(m.position); _p.y += 1.0 * m.scale.y; luzEm(_p, _luz);
+    const u = m.material.uniforms; u.luz.value.copy(_luz.luz); u.chave.value.copy(_luz.chave);
+    const ry = m.rotation.y; u.dir.value.set(_luz.de.x * Math.cos(ry) - _luz.de.z * Math.sin(ry), _luz.de.y).normalize(); }
+}
 function card(wm, hm, cw, ch, { face = 'yaw', anchor = 'bottom' } = {}) {
   const c0 = document.createElement('canvas'); c0.width = cw; c0.height = ch;
   const tx = new THREE.CanvasTexture(c0); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
@@ -108,9 +166,9 @@ function card(wm, hm, cw, ch, { face = 'yaw', anchor = 'bottom' } = {}) {
   const c = { m, g: c0.getContext('2d'), draw(fn) { fn(this.g, cw, ch); tx.needsUpdate = true; } };
   scene.add(m); cards.push(c); return c;
 }
-const person = () => card(1.2, 2.0, 600, 1000);
+const person = () => iluminado(card(1.2, 2.0, 600, 1000));
 const voce = person(), rival = person(), cliente = person(), zap = person(), ana = person();
-const agents = [0, 1, 2, 3, 4, 5].map(() => card(0.68, 1.13, 600, 1000));
+const agents = [0, 1, 2, 3, 4, 5].map(() => iluminado(card(0.68, 1.13, 600, 1000), 0.62));
 const notifs = [0, 1, 2, 3, 4, 5].map(() => card(1.0, 0.45, 620, 280, { face: 'screen', anchor: 'center' }));
 const inbox = card(1.0, 1.15, 640, 740, { face: 'screen', anchor: 'center' });
 const prompt = card(1.3, 0.7, 820, 440, { face: 'screen', anchor: 'center' });
@@ -152,12 +210,33 @@ const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
         float nd = max(1.-dot(na.rgb*2.-1., n0.rgb*2.-1.), 1.-dot(nb.rgb*2.-1., n0.rgb*2.-1.)); e = max(e, smoothstep(.22,.4,nd)*.85); }
       col = mix(col, vec3(.0012,.0011,.0013), e*mask);
       float l = dot(col, vec3(.2126,.7152,.0722)); col = mix(vec3(l), col, 1.1);
+      gl_FragColor = vec4(col, 1.); }`,
+}));
+// desfoque de profundidade: o que está longe (ou colado na lente) em relação ao foco perde nitidez, cenário e personagens juntos
+const dof = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+  depthTest: false, depthWrite: false,
+  uniforms: { tP: { value: rtP.texture }, tD: { value: rtN.depthTexture }, px: { value: new THREE.Vector2(1 / W, 1 / H) }, near: { value: 0.05 }, far: { value: 200 }, foco: { value: 4 }, forca: { value: 1 } },
+  vertexShader: `varying vec2 uv0; void main(){ uv0 = uv; gl_Position = vec4(position.xy,0.,1.); }`,
+  fragmentShader: `
+    uniform sampler2D tP, tD; uniform vec2 px; uniform float near, far, foco, forca; varying vec2 uv0;
+    float dist(vec2 u){ float z = texture2D(tD,u).r*2.-1.; return (2.*near*far)/(far+near-z*(far-near)); }
+    float coc(float d){ float k = (d - foco)/foco; return forca * (k > 0. ? smoothstep(.35, 1.6, k) * 7. : smoothstep(.45, .85, -k) * 9.); }
+    vec3 toSRGB(vec3 c){ c = max(c, 0.); return mix(c*12.92, 1.055*pow(c, vec3(1./2.4))-.055, step(.0031308, c)); }
+    void main(){
+      float d0 = dist(uv0), r0 = coc(d0); vec3 acc = texture2D(tP, uv0).rgb; float w = 1.;
+      for (int i = 1; i <= 24; i++){ float fi = float(i); float a = fi * 2.39996, rpx = sqrt(fi / 24.) * 9.;
+        vec2 u = uv0 + vec2(cos(a), sin(a)) * rpx * px; float dt = dist(u), rt = coc(dt);
+        // espalhar-como-juntar: o vizinho só entra se o desfoque dele alcança este ponto; o fundo não invade quem está mais nítido na frente
+        float alc = dt > d0 + .1 ? min(rt, r0) : rt; float k = smoothstep(rpx - 1., rpx + 1., alc);
+        acc += texture2D(tP, u).rgb * k; w += k; }
+      vec3 col = acc / w;
       vec2 q = uv0-.5; col *= 1. - .3*dot(q*vec2(1.3,.9), q*vec2(1.3,.9));
       gl_FragColor = vec4(toSRGB(col), 1.); }`,
 }));
+const dofScene = new THREE.Scene(); dofScene.add(dof);
 const postScene = new THREE.Scene(); postScene.add(post);
 const normalMat = new THREE.MeshNormalMaterial();
-const worldMeshes = []; scene.traverse(o => { if (o.isMesh && o.layers.mask === 1) worldMeshes.push({ o, mat: o.material }); });
+const worldMeshes = []; scene.traverse(o => { if (o.isMesh && o.layers.mask === 1) { worldMeshes.push({ o, mat: o.material }); o.receiveShadow = true; } });
 
 const cl = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k);
 function setLight(n) {
@@ -267,6 +346,7 @@ function actRival(t) {
 }
 
 function frame(t) {
+  SOMBRA.pintada = false;
   cards.forEach(c => c.m.visible = false); [...coins, ...envs, ...steam, ...conf, ...bills, ...nuvem].forEach(m => m.visible = false);
   bag.visible = false; bang.visible = false;
   const n = nightAt(t); setLight(n);
@@ -398,11 +478,16 @@ function frame(t) {
   cards.forEach(cd => { if (!cd.m.visible) return; const f = cd.m.userData.face;
     if (f === 'screen') cd.m.quaternion.copy(cam.quaternion);
     else if (f === 'yaw') { const d = cam.position.clone().sub(cd.m.position); cd.m.rotation.set(0, Math.atan2(d.x, d.z), 0); } });
+  sun.target.position.set(c.l.x, 0, c.l.z); sun.position.set(c.l.x - 4, 8, c.l.z + 6); sun.target.updateMatrixWorld();   // mesma direção; a área de sombra acompanha o que a câmera olha
+  integrar(); R.shadowMap.needsUpdate = true;
+  dof.material.uniforms.foco.value = Math.max(1.2, c.p.distanceTo(c.l));
   worldMeshes.forEach(w => w.o.material = normalMat); cards.forEach(cd => cd.m.material = cd.m.userData.mask);
   cam.layers.set(0); cam.layers.enable(1); R.setRenderTarget(rtN); R.setClearColor(new THREE.Color(0.5, 0.5, 1.0), 1); R.clear(); R.render(scene, cam);
   worldMeshes.forEach(w => w.o.material = w.mat); cards.forEach(cd => cd.m.material = cd.m.userData.mat);
   cam.layers.enable(2); R.setRenderTarget(rtC); R.setClearColor('#000000', 1); R.clear(); R.render(scene, cam);
-  R.setRenderTarget(null); R.render(postScene, quadCam);
+  R.setRenderTarget(rtP); R.render(postScene, quadCam);
+  R.setRenderTarget(null); R.render(dofScene, quadCam);
+  SOMBRA.pintada = true;
   overlay(t);
 }
 function poseLabel(t) { const cnt = t < T.pilha ? 9 : Math.min(40, 9 + (t - T.pilha) / 0.1); stack.label.position.set(stack.x, stack.y + cnt * 0.058 + 0.15, stack.z + 0.2); }
