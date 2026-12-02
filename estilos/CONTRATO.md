@@ -97,6 +97,18 @@ Frases permitidas para `textos.ordem`: "Responda quem perguntar preço e horári
 - **Vazamento de luz, brilho e véus por cima da cena:** no máximo ~30% de opacidade (a 100% cobrem tudo, visto na v14).
 - **Tamanho:** os agentes do meu-bot ficam do tamanho de uma criança (~0,6 da altura do dono), nunca maiores que ele;
   personagem sempre com o rosto dentro do quadro.
+- **Personagem 2D em cenário 3D (não pode parecer colado):** o personagem continua plano (desenho num plano, sem
+  volume) e sempre virado para a câmera (gira só em torno do eixo vertical, fica de pé). O que o prende à cena é receber o
+  que o cenário recebe: (1) **a luz** do lugar onde está (cor e força do céu, do sol/lua e das luminárias; de noite ele
+  escurece e esquenta perto do abajur junto com a sala), com um degradê e um filete de luz do lado de onde ela vem;
+  (2) **sombra projetada de verdade** no chão e nos móveis, nunca uma elipse pintada no próprio desenho; (3) **o mesmo
+  desfoque de profundidade** do cenário, no pós-processamento. Modelo pronto: `litMat`, `iluminado`, `luzEm`, `integrar` e
+  o passo `dof` no `main.js` do cartoon-3d. Quem tem luz própria (os agentes do meu-bot) guarda um piso de brilho.
+- **Personagem bem assentado:** pés no chão (a sola encosta onde a sombra começa) e objeto na mão alinhado com a mão em
+  todo quadro. Em cima de algo que se move (carro, barco, esteira), o personagem é filho dessa plataforma e vira para a
+  câmera no espaço dela, senão escorrega ou gira errado quando ela anda.
+- **Cortes conferidos nas pontas:** ao conferir, abra o último quadro de um plano e o primeiro do seguinte (não só o meio):
+  é ali que aparecem quadro preto, personagem fora do lugar e salto de luz ou de cor.
 - **Números:** todo número que a história usa (R$ 320, 40 mensagens, 18:00) aparece na cena como contador ou cartão animado.
 - **Cartão final:** nenhum personagem ou elemento em cima dos textos; tudo acima da faixa de 380 px de baixo.
 - **Acabamento:** não faça brilho/grão no motor. O servidor aplica `pagina/acabamento.sh` (brilho em RGB, grão, −14 LUFS).
