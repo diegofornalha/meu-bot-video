@@ -9,7 +9,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { gravar } from './captura.mjs';
 import { montar, avisosDeTexto, DESTINOS } from './edicao.mjs';
-import { acaoPerigosa } from './olhar.mjs';
+import { acaoPerigosa, mudaOApp } from './olhar.mjs';
 import { executavel, versaoInstalada, versaoOk, VERSAO_RECOMENDADA } from './openscreen.mjs';
 import { stagings, novidadesDe, versaoDoApp, compara } from './lancamentos.mjs';
 import { APPS, acessoDoApp, controle } from './controle.mjs';
@@ -72,7 +72,7 @@ export function validaRoteiro(rt) {
   const confere = (a, onde) => {
     const k = Object.keys(a || {}).filter(x => ACOES.includes(x));
     if (k.length !== 1) throw new Error(`${onde}: cada ação é uma de ${ACOES.join(', ')}`);
-    if (a.clicar) { const r = typeof a.clicar === 'string' ? a.clicar : a.clicar.texto; if (r && acaoPerigosa(r)) throw new Error(`${onde}: o Estúdio não clica em "${r}" (muda a conta ou apaga algo)`); }
+    if (a.clicar) { const r = typeof a.clicar === 'string' ? a.clicar : a.clicar.texto; if (r && acaoPerigosa(r)) throw new Error(`${onde}: o Estúdio não clica em "${r}" (muda a conta ou apaga algo)`); if (r && mudaOApp(r)) throw new Error(`${onde}: o Estúdio não clica em "${r}" (cria, renomeia ou pula algo: o app ficaria diferente depois da gravação)`); }
   };
   (rt.preparo || []).forEach((a, i) => confere(a, `preparo, ação ${i + 1}`));
   passos.forEach((p, i) => { if (!Array.isArray(p.acoes) || !p.acoes.length) throw new Error(`passo ${i + 1} sem ações`); p.acoes.forEach((a, j) => confere(a, `passo ${i + 1}, ação ${j + 1}`)); });
@@ -98,6 +98,8 @@ ${p.origem === 'lancamento' ? `Uma novidade do lançamento ${p.release} do meu-b
 - **O preparo parte de qualquer estado.** Não dependa de botão que só existe por causa do que você clicou olhando (um tour pausado mostra "Retomar"; feito, "Rever"; novo, "Começar"): leve o app ao ponto de partida por um caminho que valha nos três casos, ou mostre outra coisa.
 - A barra do topo pode estar recolhida (só "Mostrar a barra" à vista): se um passo usa Buscar ou Configurações, o preparo clica em "Mostrar a barra" antes.
 - Depois de abrir algo para mostrar (paleta, menu, diálogo), espere pelo menos 1500 ms antes de fechar: quem assiste precisa ver o que abriu.
+- **O roteiro também não muda o app**: a gravação clica de verdade nas contas da pessoa. Nada que cria (Novo, Nova conversa), renomeia, pula, fixa, arquiva, envia ou liga e desliga; termine com tudo fechado como começou. O Estúdio recusa esses cliques.
+- **Mostre o que foi pedido, não a interface em volta.** Se o pedido é um tour ou tutorial, os passos seguem o próprio tour: cada passo faz o que o balão daquela etapa pede, e o tour avança sozinho. Etapa que pede para criar algo ("clique em Novo") só aparece: o vídeo termina com o balão dela na tela.
 
 ## As regras (siga à risca)
 ${regras().split('## Captura')[0]}
@@ -126,7 +128,14 @@ async function escreverRoteiro(id) {
     await appNoAr(p.app);   // sem o app, o agente escreveria de memória: melhor parar e dizer
     const r = extrairJSON(await agente(promptRoteiro(p), { ferramentas: `Read,Bash(node tela/olhar.mjs:*)` }));
     if (r.visivel === false) { muda(id, x => { x.etapa = 'fora'; x.motivo = r.motivo || 'não aparece nas telas do app'; }); anota(id, `sem passo a passo: ${r.motivo || 'não aparece nas telas do app'}`); return false; }
-    const { roteiro, avisos } = validaRoteiro(r);
+    let roteiro, avisos;
+    try { ({ roteiro, avisos } = validaRoteiro(r)); }
+    catch (e) {   // uma chance de corrigir: o agente vê por que o roteiro foi recusado
+      anota(id, `roteiro recusado (${e.message}): o agente corrige`);
+      const r2 = extrairJSON(await agente(`${promptRoteiro(p)}\n\n## Seu roteiro anterior foi recusado\nMotivo: ${e.message}\nRoteiro: ${JSON.stringify(r)}\nEscreva outro que respeite a regra.`, { ferramentas: `Read,Bash(node tela/olhar.mjs:*)` }));
+      if (r2.visivel === false) { muda(id, x => { x.etapa = 'fora'; x.motivo = r2.motivo || 'não aparece nas telas do app'; }); anota(id, `sem passo a passo: ${r2.motivo || 'não aparece nas telas do app'}`); return false; }
+      ({ roteiro, avisos } = validaRoteiro(r2));
+    }
     muda(id, x => { x.roteiro = roteiro; x.avisos = avisos; x.etapa = 'roteiro-pronto'; });
     anota(id, `roteiro pronto: ${roteiro.passos.length} passos`);
     return true;
@@ -157,12 +166,13 @@ async function revisar(p, cap, pasta) {
 As folhas abaixo têm a gravação a 1 quadro por segundo: cada folha tem 6 quadros em 3 colunas e 2 linhas, lidos da esquerda para a direita e de cima para baixo. A folha 1 tem os segundos 0 a 5, a folha 2 os segundos 6 a 11, e assim por diante (folha k, posição i de 0 a 5 = segundo 6×(k−1)+i).
 Leia cada folha com Read: ${folhas.join(' ')}
 
-Roteiro (o que devia acontecer, em ordem): ${JSON.stringify(p.roteiro.passos.map(x => x.legenda))}
+A gravação tem ${Math.round(cap.segundos)} s: células pretas depois disso na última folha são só o fim da folha, não da gravação.
+Roteiro (o que devia acontecer, em ordem, com as ações que a gravação fez de propósito): ${JSON.stringify(p.roteiro.passos.map(x => ({ legenda: x.legenda, acoes: x.acoes })))}
 
 Procure:
 1. Dado pessoal visível: endereço de e-mail, nome de pessoa, telefone, token, chave, senha, caminho com nome de usuário, conversa, notificação. Para cada um, um desfoque cobrindo o tempo todo em que aparece, com folga de meio segundo antes e depois (só enquanto o dado está na tela).
 2. Se cada passo do roteiro aconteceu, na ordem, com o resultado na tela por pelo menos 1 segundo.
-3. O que mudou na tela sem estar no roteiro: aba entrando em edição, texto sendo digitado, interruptor mudando, janela trocando, algo abrindo ou fechando sozinho. Isso é interferência (mão de fora) ou efeito colateral, e estraga o vídeo.
+3. O que mudou na tela sem estar no roteiro: aba entrando em edição, texto sendo digitado, interruptor mudando, janela trocando, algo abrindo ou fechando sozinho. Isso é interferência (mão de fora) ou efeito colateral, e estraga o vídeo. Não conta o que as ações acima fazem (abrir e fechar a lista, trocar de seção, apertar esc) nem a resposta do próprio app a elas (um tour que avança, uma página que ele abre ao terminar).
 Posições em porcentagem do quadro: x e y são o CENTRO da área (0 a 100, x da esquerda, y de cima), w e h a largura e a altura (dê 3 pontos de folga em cada lado).
 
 Responda só um JSON:
