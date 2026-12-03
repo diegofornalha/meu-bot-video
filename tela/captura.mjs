@@ -42,8 +42,11 @@ export async function gravar(roteiro, pasta, { log = console.log } = {}) {
   try { await c.chama('depuracao', { on: false }); } catch {}   // a faixa de depuração não entra no vídeo
   await dorme(1200);
   if (roteiro.preparo) for (const a of roteiro.preparo) await executa(a, true);   // estado da primeira cena, antes de gravar
+  // Modo gravação do app (meu-bot ≥ PR #592): esconde e-mail e prévias e anota mão de fora. App mais velho: segue sem.
+  let modoGravacao = false;
+  try { await c.chama('ui_gravacao', { maquina, on: true }); modoGravacao = true; } catch { log('o app não tem o modo gravação (meu-bot antigo): o e-mail fica para o desfoque'); }
 
-  const lista = []; let gravando = true, erroCaptura = null;
+  const lista = []; let gravando = true, erroCaptura = null, fora = [];
   const loop = (async () => {
     while (gravando) {
       try { const img = await c.imagem({ maquina }); const f = path.join(quadros, `${String(lista.length).padStart(5, '0')}.png`); fs.writeFileSync(f, img); lista.push({ f, t: Date.now() }); }
@@ -94,6 +97,7 @@ export async function gravar(roteiro, pasta, { log = console.log } = {}) {
     await dorme(RITMO.fim + RITMO.movimento);
   } finally {
     gravando = false; await loop;
+    if (modoGravacao) { try { fora = (await c.chama('ui_gravacao', { maquina, on: false }))?.fora || []; } catch {} }
     try { await c.chama('depuracao', { on: typeof depuracaoAntes === 'boolean' ? depuracaoAntes : null }); } catch {}
   }
   if (erroCaptura) throw erroCaptura;
@@ -112,7 +116,8 @@ export async function gravar(roteiro, pasta, { log = console.log } = {}) {
   fs.writeFileSync(path.join(pasta, 'marcas.json'), JSON.stringify(marcas, null, 1));
   const qps = lista.length / segundos;
   log(`gravado: ${segundos.toFixed(1)} s, ${qps.toFixed(0)} imagens por segundo, ${ponteiro.events.filter(e => e.click).length} cliques`);
-  return { video, ponteiro, marcas, segundos, qps };
+  if (fora.length) log(`mexeram na janela durante a gravação: ${fora.slice(0, 5).map(f => `${f.tipo}${f.em ? ` em "${f.em}"` : ''} aos ${(f.ms / 1000).toFixed(1)} s`).join(', ')}`);
+  return { video, ponteiro, marcas, segundos, qps, fora, modoGravacao };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
