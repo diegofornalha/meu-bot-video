@@ -29,6 +29,14 @@ Mesmo formato do meu-bot: `x.y.z`. A versão vale em três lugares, sempre iguai
 em linguagem de quem usa: `z` para correção, `y` para coisa nova, `x` para o que quebra projeto ou motor antigo. Depois do push:
 `git tag vX.Y.Z && git push origin vX.Y.Z`. Canal de teste separado (staging) ainda não existe: o que está no `main` é o que o app baixa.
 
+## PR entra sozinha
+Como no meu-bot, nenhuma pessoa é gargalo: PR de quem é do repositório entra na `main` sem ninguém apertar botão.
+- `Revisão Claude` (`.github/workflows/revisao-pr.yml`) comenta a PR quando ela abre. Precisa do segredo `CLAUDE_CODE_OAUTH_TOKEN`; sem ele, avisa e a PR segue.
+- `Entrar` (`.github/workflows/entrar.yml` + `ferramentas/entrar.mjs`) roda ao fim da revisão e a cada commit, rótulo ou título novo: junta a PR com a `main` de agora, roda o `ferramentas/checar.sh` no resultado e, passando, mescla, apaga o branch, aponta para a `main` as PRs empilhadas nele e cria a marca `v<versão>`.
+- Segura a PR: rascunho, rótulo `nao-mesclar`, "NÃO MESCLAR" no título, conversa da revisão sem resolver, conflito ou checagem falhando. Depois de resolver as conversas, chame de novo: `gh workflow run entrar.yml`.
+- PR empilhada (base em outro branch) espera a de baixo entrar. PR que mexe em `.github/workflows` entra à mão (o token do Actions não pode).
+- Quem usa o app recebe sozinho: o meu-bot-video-staging faz `git pull` da `main` deste repositório e reinstala o módulo quando a versão do `modulos.json` sobe.
+
 ## Onde ficam os dados
 Tudo o que é seu ou é gerado mora **fora do repositório**, em `~/.local/share/meu-bot-video` (ou `MEU_BOT_VIDEO_DADOS`):
 `projetos/`, `gostos/`, `motores/` (os motores de estilo montados) e `.venv` (o Python do render). O app meu-bot baixa
