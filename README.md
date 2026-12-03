@@ -45,7 +45,10 @@ repositório entra a cada subida, sem sobrescrever o que já está lá. O `modul
 2. **Roteiro** — a história vira o `roteiro.json` do motor do estilo; você revisa, muda os segundos de cada cena (minutagem; "Ajustar ao alvo"
    leva o total para a duração alvo do módulo) e aprova. Motor sem `minutagem` no `estilo.json` mostra os tempos sem deixar mexer.
 3. **Áudio** (opcional) — escolha a trilha da dor e a da virada e ouça o som do vídeo (trilha + efeitos, em segundos, sem render), com as cenas
-   marcadas na régua. Dá para gerar o vídeo sem passar por aqui.
+   marcadas na régua. Dá para gerar o vídeo sem passar por aqui. **Narração** (opcional, só nos estilos com minutagem): voz local
+   (Kokoro, neste Mac, sem conta; "Preparar a voz local" baixa ~350 MB uma vez), uma fala por cena, escrita pelo agente e
+   editável. A fala é gravada antes do som: a cena dura pelo menos a fala dela, e a trilha abaixa 9 dB sob a voz. O reconhecimento
+   de fala confere cada gravação e avisa quando entende outra coisa. Outro provedor de voz entra em `pagina/voz.mjs` (`PROVEDORES`).
 4. **Render** · 5. **Verificação** (`qa_motion.py` do kit ricksclips-style) · 6. **Entrega** (vídeo no app + cópia em `entregas/`).
 
 Catálogo: `node estilos/catalogo.mjs` (refaz `estilos/catalogo.json` a partir do lemo-opuscar).

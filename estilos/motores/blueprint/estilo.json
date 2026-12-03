@@ -1,0 +1,195 @@
+{
+ "slug": "blueprint",
+ "nome": "Blueprint",
+ "pronto": true,
+ "criado": "2026-12-01",
+ "capacidades": "Vertical, desenho técnico vivo numa única folha de cianótipo (linhas brancas sobre azul da Prússia; só azul e branco, mais UM carimbo de cor). Não há pessoas desenhadas: o dono é a sombra da mão com a caneta e do corpo debruçado; a personagem é a 'máquina do negócio' (FIG. 1, operação manual). Dor, cenas opcionais (fica pelo menos 1): mensagens (balões de WhatsApp chovem no funil e entalam no 'GARGALO: VOCÊ', contador da fila, manômetro), emails (envelopes com assuntos empilham e transbordam, cota de não lidos), papeis (pilha de contas cresce e tomba, conta com valor em R$ e 'VENCE HOJE'), espera (campainha do balcão, mensagem do cliente, minutos contando, mensagem riscada 'já fechou com outro'). Sempre: a máquina se traça, manivela girada pela mão, relógio até 22h, a máquina para e a luz apaga. Virada: a mão escreve a ordem, a central 'meu-bot' pulsa e os balões de peça 1–5 saem do papel como agentes azuis 'mb'; cinco postos fixos (WhatsApp, Financeiro R$ 320, CRM da Ana, Navegador pedido 1042, Gmail resumo); cartão 'Aguardando você' com Confirmar e carimbo verde; saída às 18:00; noite 'Trabalha enquanto você dorme'; cartão final. Sem outros cenários nem personagens com rosto. Meta própria de área em movimento (15): traço fino sobre papel escuro e liso, de fundo parado.",
+ "roteiroExemplo": {
+  "cenas": {
+   "mensagens": true,
+   "emails": true,
+   "papeis": true,
+   "espera": true
+  },
+  "textos": {
+   "ordem": "uma das frases do site",
+   "whatsapp": [
+    "6 mensagens curtas de clientes, até 18 caracteres cada"
+   ],
+   "emails": [
+    "4 assuntos de e-mail do nicho, até 22 caracteres"
+   ],
+   "conta": "nome da conta que vence, até 16 caracteres (ex.: Conta de luz)",
+   "cliente": "mensagem do cliente que fica esperando, até 44 caracteres"
+  },
+  "numeros": {
+   "mensagens": "inteiro 2–999 (mensagens na fila)",
+   "emails": "inteiro 2–999 (não lidos)",
+   "conta": "valor em reais da conta, inteiro (ex.: 320)",
+   "espera": "minutos que o cliente espera, 2–99"
+  },
+  "placas": {
+   "titulo": "título da folha, até 26 caracteres (ex.: Um dia no seu negócio)",
+   "negocio": "nome do negócio no cabeçalho, até 18 caracteres",
+   "carimbo": "palavra do carimbo, até 11 letras (padrão CONFIRMADO)",
+   "carimboCor": "verde|vermelho|preto"
+  },
+  "musica": {
+   "dor": "id calmo/tenso da biblioteca",
+   "virada": "id animado da biblioteca"
+  },
+  "resumo": [
+   "uma linha por cena, na ordem, dizendo o que o espectador vê"
+  ],
+  "naoDaAinda": [
+   "o que a história pede e o motor ainda não faz"
+  ],
+  "tempos": {
+   "<id da cena>": "segundos, só se for diferente do padrão (veja minutagem)"
+  }
+ },
+ "duracaoTipica": 54,
+ "qa": {
+  "avg moving area %": 15
+ },
+ "montadoEm": "2026-12-01T18:18:34.896Z",
+ "versao": 2,
+ "minutagem": {
+  "passo": 0.1,
+  "minimoOpcionais": 1,
+  "cenas": [
+   {
+    "id": "abre",
+    "rotulo": "A folha se abre",
+    "parte": "dor",
+    "d": 4,
+    "min": 3.6,
+    "max": 4
+   },
+   {
+    "id": "mensagens",
+    "rotulo": "Mensagens chegando",
+    "parte": "dor",
+    "d": 3.6,
+    "min": 3.3,
+    "max": 3.6,
+    "opcional": true
+   },
+   {
+    "id": "emails",
+    "rotulo": "E-mails acumulando",
+    "parte": "dor",
+    "d": 3.6,
+    "min": 3.3,
+    "max": 3.6,
+    "opcional": true
+   },
+   {
+    "id": "papeis",
+    "rotulo": "A conta e os papéis",
+    "parte": "dor",
+    "d": 3.6,
+    "min": 3.3,
+    "max": 3.6,
+    "opcional": true
+   },
+   {
+    "id": "espera",
+    "rotulo": "A cliente esperando",
+    "parte": "dor",
+    "d": 3.6,
+    "min": 3.3,
+    "max": 3.6,
+    "opcional": true
+   },
+   {
+    "id": "noite",
+    "rotulo": "A noite na prancheta",
+    "parte": "dor",
+    "d": 4,
+    "min": 3.6,
+    "max": 4
+   },
+   {
+    "id": "ordem",
+    "rotulo": "Ele escreve a ordem",
+    "parte": "virada",
+    "d": 4,
+    "min": 3.6,
+    "max": 4
+   },
+   {
+    "id": "agentes",
+    "rotulo": "Os agentes chegam",
+    "parte": "virada",
+    "d": 2,
+    "min": 1.8,
+    "max": 2
+   },
+   {
+    "id": "stW",
+    "rotulo": "Agente no WhatsApp",
+    "parte": "virada",
+    "d": 2.2,
+    "min": 2.0,
+    "max": 2.2
+   },
+   {
+    "id": "stF",
+    "rotulo": "Agente no financeiro",
+    "parte": "virada",
+    "d": 2.2,
+    "min": 2.0,
+    "max": 2.2
+   },
+   {
+    "id": "stC",
+    "rotulo": "Agente no CRM",
+    "parte": "virada",
+    "d": 2.2,
+    "min": 2.0,
+    "max": 2.2
+   },
+   {
+    "id": "stN",
+    "rotulo": "Agente no navegador",
+    "parte": "virada",
+    "d": 2.2,
+    "min": 2.0,
+    "max": 2.2
+   },
+   {
+    "id": "stE",
+    "rotulo": "Agente no Gmail",
+    "parte": "virada",
+    "d": 2.2,
+    "min": 2.0,
+    "max": 2.2
+   },
+   {
+    "id": "ok",
+    "rotulo": "Aguardando você · carimbo",
+    "parte": "ok",
+    "d": 4.6,
+    "min": 4.2,
+    "max": 4.6
+   },
+   {
+    "id": "alivio",
+    "rotulo": "Alívio",
+    "parte": "alivio",
+    "d": 4,
+    "min": 3.6,
+    "max": 4
+   },
+   {
+    "id": "fim",
+    "rotulo": "Cartão final",
+    "parte": "final",
+    "d": 5.6,
+    "min": 5.1,
+    "max": 5.6
+   }
+  ]
+ }
+}

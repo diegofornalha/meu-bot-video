@@ -1,0 +1,28 @@
+meu-bot · motor "Crayon Picture Book" (crayon-book)
+
+História, personagens (o dono, a Ana, os agentes "mb"), planos, tempos, cenas e som: originais deste motor.
+
+Técnica adaptada de lemo-opuscar/styles/crayon-book/demo (gl.js, crayon.js, rig.js) e core/lib.js:
+  compositor WebGL2 de papel, aderência da cera, recorte de papel, aguada com resistência da cera; traço e hachura de giz.
+  Recompostos para quadro vertical 1080x1920, câmera com inclinação e traço preso à página.
+
+  MIT License
+  Copyright (c) 2026 SecondFirst Pty Ltd, trading as LemoLab (Lemo-Opuscar, https://github.com/lemomo-ai/lemo-opuscar)
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+  documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+  persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and
+  this permission notice shall be included in all copies or substantial portions of the Software.
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+  WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+  COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+  OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+camera-viva.js: meu-bot-video (estilos/lib).
+
+Fontes (SIL Open Font License 1.1, licenças em fonts/):
+  Patrick Hand — Patrick Wagesreiter (textos escritos na página)
+  Mali Bold — Cadson Demak (títulos e números; no lugar da Gaegu da demo, que não tem os acentos do português)
+
+Música: biblioteca livre huashu-motion (~/.cache/huashu-motion/music, LICENSE.md de lá). Efeitos: sintetizados em numpy (mix.py).
+Referência só de gramática (nada copiado): Raymond Briggs, "The Snowman" (1982).

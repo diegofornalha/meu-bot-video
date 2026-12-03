@@ -1,0 +1,223 @@
+{
+ "slug": "art-deco",
+ "nome": "Art Deco",
+ "pronto": true,
+ "criado": "2026-12-01",
+ "capacidades": "Cartaz dos anos 1930 que se move: laca preta, fio de ouro, volumes a aerógrafo e tudo em torno de um eixo central; cada troca de plano é uma porta, um arco, uma íris ou um leque que abre pelo meio. UM cenário: o escritório no alto de uma torre (parede esmeralda, janela-arco para a cidade, dois tubos pneumáticos, mesa de laca), mais a torre vista de fora à noite. Elenco: o dono (colete coral, bigode; cores trocáveis), uma cliente de chapéu cloche e os agentes do meu-bot, robozinhos azuis com \"mb\" no peito. Dor (27 planos de ~1,8 s no total): placa de abertura com o gancho; tubos cuspindo recados; mensagens de WhatsApp empilhando + mostrador contando as sem resposta; caixa do Gmail transbordando com contador; rosto em pânico; torres de papel que desabam; cliente esperando no balcão (\"JÁ VOLTO\") + relógio correndo até a hora; torre com uma só janela acesa; dono vencido sob a lâmpada. Virada: ele escreve a frase num cartão do meu-bot e aperta o botão; lâmpadas acendem uma a uma e os agentes saem; estações WhatsApp, Financeiro (R$ 320), CRM (ficha da Ana), Navegador (pedido 1042) e Gmail (resumo, urgente); caleidoscópio de agentes; cartão \"Aguardando você\" e Confirmar; ele vai embora de chapéu; torre toda azul com \"Trabalha enquanto você dorme\"; cartão final. Dá para desligar até 2 dos grupos mensagens, emails, papeis, cliente, noite. Outro cenário (loja, rua, consultório): marque \"precisaDeCenarioNovo\": true.",
+ "roteiroExemplo": {
+  "cenas": {
+   "mensagens": true,
+   "emails": true,
+   "papeis": true,
+   "cliente": true,
+   "noite": true
+  },
+  "textos": {
+   "gancho": "frase da placa de abertura, até 40 letras (padrão: Pare de ser o gargalo da sua empresa)",
+   "whatsapp": [
+    "6 mensagens curtas de clientes, até 26 caracteres cada"
+   ],
+   "emails": [
+    "4 assuntos de e-mail do nicho, até 24 caracteres"
+   ],
+   "ordem": "uma das frases do site"
+  },
+  "placas": {
+   "porta": "nome na porta, até 18 letras (ex.: Clínica, Escritório)"
+  },
+  "numeros": {
+   "mensagens": "inteiro: mensagens sem resposta no mostrador (ex.: 40)",
+   "emails": "inteiro: e-mails na caixa (ex.: 58)",
+   "hora": "HH:MM em que o relógio para (ex.: 22:00)"
+  },
+  "elenco": {
+   "voce": {
+    "pele": "#hex",
+    "terno": "#hex (colete; é a cor quente do filme)",
+    "cabelo": "#hex",
+    "gravata": "#hex",
+    "oculos": false,
+    "bigode": true
+   }
+  },
+  "musica": {
+   "dor": "id calmo/tenso (padrão gentle-story)",
+   "virada": "id grandioso (padrão grand-reveal)"
+  },
+  "resumo": [
+   "uma linha por cena, na ordem, dizendo o que o espectador vê"
+  ],
+  "naoDaAinda": [
+   "o que a história pede e o motor ainda não faz"
+  ],
+  "tempos": {
+   "<id da cena>": "segundos, só se for diferente do padrão (veja minutagem)"
+  }
+ },
+ "duracaoTipica": 52,
+ "montadoEm": "2026-12-01T19:11:06.509Z",
+ "versao": 2,
+ "minutagem": {
+  "passo": 0.1,
+  "minimoOpcionais": 3,
+  "cenas": [
+   {
+    "id": "abertura",
+    "rotulo": "A placa e a sala cheia",
+    "parte": "dor",
+    "d": 3.6,
+    "min": 2.9,
+    "max": 4.3
+   },
+   {
+    "id": "mensagens",
+    "rotulo": "Mensagens pelo tubo e o mostrador",
+    "parte": "dor",
+    "d": 3.5,
+    "min": 2.8,
+    "max": 4.2,
+    "opcional": true
+   },
+   {
+    "id": "emails",
+    "rotulo": "A caixa de e-mails",
+    "parte": "dor",
+    "d": 1.9,
+    "min": 1.6,
+    "max": 2.2,
+    "opcional": true
+   },
+   {
+    "id": "rosto",
+    "rotulo": "O rosto dele",
+    "parte": "dor",
+    "d": 1.5,
+    "min": 1.2,
+    "max": 1.8
+   },
+   {
+    "id": "papeis",
+    "rotulo": "A pilha de papéis desaba",
+    "parte": "dor",
+    "d": 3.4,
+    "min": 2.8,
+    "max": 4.0,
+    "opcional": true
+   },
+   {
+    "id": "cliente",
+    "rotulo": "A cliente espera e o relógio",
+    "parte": "dor",
+    "d": 3.6,
+    "min": 2.9,
+    "max": 4.3,
+    "opcional": true
+   },
+   {
+    "id": "noite",
+    "rotulo": "A torre sozinha à noite",
+    "parte": "dor",
+    "d": 1.8,
+    "min": 1.5,
+    "max": 2.1,
+    "opcional": true
+   },
+   {
+    "id": "cansado",
+    "rotulo": "Ele cansado",
+    "parte": "dor",
+    "d": 1.9,
+    "min": 1.6,
+    "max": 2.2
+   },
+   {
+    "id": "ordem",
+    "rotulo": "A ordem e o botão",
+    "parte": "virada",
+    "d": 3.8,
+    "min": 3.1,
+    "max": 4.5
+   },
+   {
+    "id": "chegam",
+    "rotulo": "As luzes acendem e os agentes chegam",
+    "parte": "virada",
+    "d": 3.7,
+    "min": 3.0,
+    "max": 4.4
+   },
+   {
+    "id": "whats",
+    "rotulo": "Agente no WhatsApp",
+    "parte": "virada",
+    "d": 2.0,
+    "min": 1.6,
+    "max": 2.4
+   },
+   {
+    "id": "fin",
+    "rotulo": "Agente no financeiro",
+    "parte": "virada",
+    "d": 1.9,
+    "min": 1.6,
+    "max": 2.2
+   },
+   {
+    "id": "crm",
+    "rotulo": "Agente no CRM",
+    "parte": "virada",
+    "d": 1.8,
+    "min": 1.5,
+    "max": 2.1
+   },
+   {
+    "id": "nav",
+    "rotulo": "Agente no navegador",
+    "parte": "virada",
+    "d": 1.9,
+    "min": 1.6,
+    "max": 2.2
+   },
+   {
+    "id": "gmail",
+    "rotulo": "Agente no Gmail",
+    "parte": "virada",
+    "d": 1.8,
+    "min": 1.5,
+    "max": 2.1
+   },
+   {
+    "id": "ciranda",
+    "rotulo": "A ciranda dos agentes",
+    "parte": "virada",
+    "d": 1.6,
+    "min": 1.3,
+    "max": 1.9
+   },
+   {
+    "id": "ok",
+    "rotulo": "Aguardando você · Confirmar",
+    "parte": "ok",
+    "d": 4.1,
+    "min": 3.3,
+    "max": 4.9
+   },
+   {
+    "id": "alivio",
+    "rotulo": "Ele sai e os agentes seguem",
+    "parte": "alivio",
+    "d": 3.9,
+    "min": 3.2,
+    "max": 4.6
+   },
+   {
+    "id": "fim",
+    "rotulo": "Cartão final",
+    "parte": "final",
+    "d": 4.8,
+    "min": 3.9,
+    "max": 5.7
+   }
+  ]
+ }
+}
