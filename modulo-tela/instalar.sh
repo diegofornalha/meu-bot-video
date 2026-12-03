@@ -26,6 +26,11 @@ if [ "$VERSAO" != "$OPENSCREEN_VERSAO" ] && [ -z "$(printf '%s\n%s\n' "$OPENSCRE
   fi
   rm -rf "$T"
 fi
+# Vigia da página: um laço em volta do node que o sobe de novo se ele sair (erro, falta de memória), em vez de a
+# página ficar fora até alguém desligar e ligar o módulo. O PID do laço fica em $DADOS/tela/server.pid: o instalador e o
+# desinstalador param o laço antes da página, senão ele subiria uma página velha por cima da nova.
+PIDF="$DADOS/tela/server.pid"
+[ -f "$PIDF" ] && kill "$(cat "$PIDF")" 2>/dev/null || true
 kill $(lsof -tiTCP:8867 -sTCP:LISTEN) 2>/dev/null || true
-nohup node "$DIR/tela/server.mjs" >"$DADOS/tela/server.log" 2>&1 &
+nohup sh -c 'echo $$ >"$1"; while :; do node "$2"; echo "[vigia] a página saiu (código $?); volta em 3 s"; sleep 3; done' vigia "$PIDF" "$DIR/tela/server.mjs" >"$DADOS/tela/server.log" 2>&1 &
 echo "estudio-de-tela=no-ar porta=8867"

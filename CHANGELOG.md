@@ -3,6 +3,10 @@
 Uma seção por versão, a mais nova em cima, em linguagem de quem usa. A versão é a do `modulos.json` (campo `versao`,
 formato `x.y.z`, como no meu-bot): é por ela que o app mostra o botão **Atualizar** no módulo. Regra em `README.md` › Versões.
 
+## 0.6.1 · 3 dez 2026
+### Corrigido
+- A página do Estúdio volta sozinha se cair: antes ficava fora ("o serviço do módulo parou") até alguém desligar e ligar o módulo.
+
 ## 0.6.0 · 2 dez 2026
 ### Novo
 - Narração opcional, na etapa Áudio: uma voz local (roda neste Mac, sem conta e sem enviar nada para fora) lê uma fala curta por cena. O agente escreve as falas e você edita; três vozes em português e três ritmos.

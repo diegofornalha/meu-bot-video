@@ -3,6 +3,11 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-tela`) e na marca `tela-v<versão>` do git.
 
+## 0.1.3 — 2026-12-03
+
+### Corrigido
+- A página do Estúdio de tela volta sozinha se cair, em vez de ficar fora até alguém desligar e ligar o módulo.
+
 ## 0.1.2 — 2026-12-03
 
 ### Corrigido
