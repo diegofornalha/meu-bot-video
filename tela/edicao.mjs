@@ -1,10 +1,10 @@
 // Da captura ao MP4, pelo OpenScreen: projeto com o vídeo, o ponteiro (cursor e zooms nos cliques, planejados pelo
 // próprio OpenScreen com as regras do openscreen-motion), o formato do destino, o título e um texto por passo, os
 // desfoques de dado pessoal, e a exportação. As regras de texto (tela/REGRAS.md §Edição) estão aqui no código.
-import fs from 'node:fs'; import path from 'node:path';
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 import { abrir } from './openscreen.mjs';
 
-const RAIZ = path.dirname(new URL(import.meta.url).pathname);
+const RAIZ = path.dirname(fileURLToPath(import.meta.url));   // fileURLToPath: o caminho do app tem espaço ("Application Support")
 export const DESTINOS = JSON.parse(fs.readFileSync(path.join(RAIZ, 'destinos.json'), 'utf8'));
 export const COR = '#2f6fed';   // a placa dos textos: o azul do meu-bot
 

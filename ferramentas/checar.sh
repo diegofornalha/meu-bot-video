@@ -18,6 +18,13 @@ curl -fsS -m 3 http://127.0.0.1:8865/api/saude >/dev/null 2>&1 && echo "ok   Est
 DADOS=${MEU_BOT_VIDEO_DADOS:-$HOME/.local/share/meu-bot-video}; PY="$DADOS/.venv/bin/python"; [ -x "$PY" ] || PY=.venv/bin/python
 [ -x "$PY" ] && "$PY" -c "import numpy,soundfile" 2>/dev/null && echo "ok   .venv com numpy e soundfile ($PY)" || { echo "ERRO .venv sem numpy/soundfile"; ERROS=$((ERROS+1)); }
 [ -d "$DADOS/projetos" ] && echo "ok   dados em $DADOS (projetos, gostos e motores montados ficam lá)" || echo "aviso sem pasta de dados ainda ($DADOS): nasce na primeira subida do Estúdio"
+# Estúdio de tela sobe de verdade numa cópia em pasta com espaço (o app guarda os módulos em "Application Support")
+T=$(mktemp -d)/"com espaco"; mkdir -p "$T" && cp -R tela config.json "$T/"
+( cd "$T" && PORTA=8879 MEU_BOT_VIDEO_DADOS="$T/dados" MODULO_OPCOES=/nada node tela/server.mjs >"$T/log" 2>&1 & )
+OK=""; for i in 1 2 3 4 5 6 7 8 9 10; do curl -fsS -m 1 http://127.0.0.1:8879/api/saude >/dev/null 2>&1 && { OK=1; break; }; sleep 0.5; done
+kill $(lsof -tiTCP:8879 -sTCP:LISTEN) 2>/dev/null
+[ -n "$OK" ] && echo "ok   Estúdio de tela sobe (cópia em pasta com espaço)" || { echo "ERRO Estúdio de tela não subiu: $(tail -3 "$T/log" | tr '\n' ' ')"; ERROS=$((ERROS+1)); }
+rm -rf "$(dirname "$T")"
 # versão de cada módulo: modulos.json, a seção de cima do changelog dele e (aviso) a marca do git andam juntas.
 # Vídeo cartoon: CHANGELOG.md e marca v<x>; Vídeo de tela: tela/CHANGELOG.md e marca tela-v<x>.
 for par in "video-cartoon CHANGELOG.md v" "video-tela tela/CHANGELOG.md tela-v"; do set -- $par

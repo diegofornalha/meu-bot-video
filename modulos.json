@@ -65,7 +65,7 @@
       "id": "video-tela",
       "rotulo": "Vídeo de tela",
       "descricao": "O passo a passo de cada novidade do meu-bot, gravado nas telas do próprio app: a cada lançamento de staging, o agente escreve o roteiro, grava o app, desfoca dado pessoal e entrega o vídeo com cursor, zoom nos cliques e um texto por passo.",
-      "versao": "0.1.0",
+      "versao": "0.1.1",
       "pasta": "modulo-tela",
       "instalar": "instalar.sh",
       "desinstalar": "desinstalar.sh",
