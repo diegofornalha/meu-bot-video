@@ -1,7 +1,7 @@
 #!/bin/sh
 # Checagem rápida e só de leitura: sintaxe do JS, JSONs, motores e o Estúdio no ar. Não muda nada.
 RAIZ=$(cd "$(dirname "$0")/.." && pwd); cd "$RAIZ"; export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"; ERROS=0
-for f in pagina/server.mjs pagina/minutagem.mjs pagina/voz.mjs ferramentas/conferir-minutagem.mjs pagina/ui/app.js estilos/catalogo.mjs estilos/motores/*/main.js estilos/motores/*/scene.js; do
+for f in pagina/server.mjs pagina/minutagem.mjs pagina/voz.mjs ferramentas/*.mjs pagina/ui/app.js estilos/catalogo.mjs estilos/motores/*/main.js estilos/motores/*/scene.js; do
   [ -f "$f" ] || continue; node --check "$f" 2>/dev/null && echo "ok   js    $f" || { echo "ERRO js    $f"; ERROS=$((ERROS+1)); }; done
 for f in config.json modulos.json estruturas/estruturas.json estilos/catalogo.json estilos/motores/*/estilo.json projetos/*/projeto.json projetos/*/roteiro.json; do
   [ -f "$f" ] || continue; node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))" 2>/dev/null && echo "ok   json  $f" || { echo "ERRO json  $f"; ERROS=$((ERROS+1)); }; done
