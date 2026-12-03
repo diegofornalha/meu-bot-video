@@ -1,0 +1,25 @@
+{
+  "_": "Linha do tempo do motor: [cena, início na v12 (s), duração padrão (s)]. main.js e mix.py leem daqui; roteiro.tempos[cena] troca a duração. marcas = instantes com nome (s, na v12): o desenho os expõe em window.MARCAS e o som em out/marcas.json, já no tempo real, e os dois têm de bater.",
+  "cenas": [
+    ["emails", 0, 4],
+    ["whats", 4, 4.5],
+    ["pilha", 8.5, 4.5],
+    ["contas", 13, 4.5],
+    ["espera", 17.5, 4],
+    ["vizinha", 21.5, 4.5],
+    ["noite", 26, 3],
+    ["dorme", 29, 2],
+    ["ordem", 31, 3.5],
+    ["agentes", 34.5, 2],
+    ["stW", 36.5, 2],
+    ["stF", 38.5, 2],
+    ["stC", 40.5, 2],
+    ["stE", 42.5, 2],
+    ["ok", 44.5, 3],
+    ["sai", 47.5, 2.5],
+    ["fimNoite", 50, 2.6],
+    ["fim", 52.6, 4.4]
+  ],
+  "marcas": {"emails": 0.0, "whats": 4.0, "pilha": 8.5, "tomba": 11.6, "contas": 13.0, "cafe": 15.6, "espera": 17.5, "vizinha": 21.5, "noite": 26.0, "dorme": 29.0, "ordem": 31.0, "agentes": 34.5, "stW": 36.5, "stF": 38.5, "stC": 40.5, "stE": 42.5, "ok": 44.5, "okTap": 46.1, "sai": 47.5, "fimNoite": 50.0, "fim": 52.6},
+  "opcionais": ["emails", "whats", "pilha", "contas", "espera", "vizinha"]
+}

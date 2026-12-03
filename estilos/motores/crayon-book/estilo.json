@@ -1,0 +1,172 @@
+{
+ "slug": "crayon-book",
+ "nome": "Crayon Picture Book",
+ "pronto": true,
+ "criado": "2026-12-01",
+ "capacidades": "Vertical, livro infantil desenhado ao vivo em giz de cera sobre papel com grão (12 gizes, contorno índigo, traço que ferve, pintura que passa do contorno), numa folha comprida que a câmera percorre. Cenário único: o dono (pele, camisa, cabelo curto/longo e óculos trocáveis) atrás da mesa com notebook e celular, janela, relógio com cara, placa do negócio. Dor, cenas opcionais (ficam no mínimo 2): mensagens (balões de WhatsApp sobem sem parar, contador), emails (caixa de entrada com 4 assuntos, torre de envelopes, contador), contas (boletos caem, R$ contando, carimbo VENCE HOJE), cliente (a Ana anda impaciente com '!', minutos de espera). Sempre: página em branco no início e a noite riscada por cima (18:00→22:00, mensagem da noite, ele dorme na mesa). Virada: ele escreve a ordem na tela do meu-bot; UMA aguada azul revela o que estava em cera branca (quatro agentes e 'Você escreve uma frase. O agente faz o trabalho.'); os agentes azuis 'mb' são coloridos e pulam. Depois cinco postos fixos (WhatsApp, Financeiro, CRM, Navegador, Gmail), cartão 'Aguardando você', saída às 18:00 e cartão final. Não tem outros cenários (rua, loja, carro) nem virada de página. Meta própria de área em movimento (16): por identidade o giz fica sobre muito papel em branco, com fundo parado.",
+ "roteiroExemplo": {
+  "cenas": {
+   "mensagens": true,
+   "emails": true,
+   "contas": true,
+   "cliente": true
+  },
+  "textos": {
+   "ordem": "uma das frases do site",
+   "whatsapp": [
+    "6 mensagens curtas de clientes, até 26 caracteres cada"
+   ],
+   "emails": [
+    "4 assuntos de e-mail do nicho, até 24 caracteres"
+   ],
+   "conta": "nome da conta que vence, até 16 caracteres (ex.: Conta de luz)",
+   "cliente": "fala da Ana esperando, até 22 caracteres",
+   "noite": "mensagem que chega às 22h, até 22 caracteres",
+   "tchau": "fala do dono ao sair, até 16 caracteres"
+  },
+  "numeros": {
+   "mensagens": "inteiro 2–999 (contador de mensagens)",
+   "emails": "inteiro 2–999",
+   "conta": "valor em reais da conta, inteiro (ex.: 320)",
+   "espera": "minutos que a Ana espera, 2–99"
+  },
+  "placas": {
+   "negocio": "nome do negócio na placa, até 14 caracteres"
+  },
+  "elenco": {
+   "voce": {
+    "pele": "pessego|ocre|marrom",
+    "camisa": "vermelho|verde|laranja|amarelo|rosa|violeta",
+    "calca": "violeta|marrom|verde|tinta",
+    "cabelo": "marrom|tinta|laranja|amarelo",
+    "estilo": "curto|longo",
+    "oculos": false
+   },
+   "ana": {
+    "pele": "pessego|ocre|marrom",
+    "camisa": "verde|rosa|amarelo|laranja|violeta",
+    "calca": "violeta|marrom|tinta",
+    "cabelo": "laranja|marrom|tinta|amarelo",
+    "estilo": "longo|curto",
+    "oculos": false
+   }
+  },
+  "musica": {
+   "dor": "id calmo/terno (ex.: gentle-story)",
+   "virada": "id leve/animado (ex.: playful-spark)"
+  },
+  "resumo": [
+   "uma linha por cena, na ordem, dizendo o que o espectador vê"
+  ],
+  "naoDaAinda": [
+   "o que a história pede e o motor ainda não faz"
+  ],
+  "tempos": {
+   "<id da cena>": "segundos, só se for diferente do padrão (veja minutagem)"
+  }
+ },
+ "duracaoTipica": 53,
+ "qa": {
+  "avg moving area %": 16
+ },
+ "montadoEm": "2026-12-01T17:47:12.238Z",
+ "versao": 2,
+ "minutagem": {
+  "passo": 0.1,
+  "minimoOpcionais": 2,
+  "cenas": [
+   {
+    "id": "abre",
+    "rotulo": "O negócio abre",
+    "parte": "dor",
+    "d": 3.4,
+    "min": 2.8,
+    "max": 3.4
+   },
+   {
+    "id": "mensagens",
+    "rotulo": "Mensagens sem resposta",
+    "parte": "dor",
+    "d": 4.4,
+    "min": 3.6,
+    "max": 4.4,
+    "opcional": true
+   },
+   {
+    "id": "emails",
+    "rotulo": "E-mails acumulando",
+    "parte": "dor",
+    "d": 4.2,
+    "min": 3.4,
+    "max": 4.2,
+    "opcional": true
+   },
+   {
+    "id": "contas",
+    "rotulo": "A conta do dia",
+    "parte": "dor",
+    "d": 4.0,
+    "min": 3.2,
+    "max": 4.0,
+    "opcional": true
+   },
+   {
+    "id": "cliente",
+    "rotulo": "A cliente esperando",
+    "parte": "dor",
+    "d": 4.0,
+    "min": 3.2,
+    "max": 4.0,
+    "opcional": true
+   },
+   {
+    "id": "noite",
+    "rotulo": "A noite",
+    "parte": "dor",
+    "d": 3.8,
+    "min": 3.1,
+    "max": 3.8
+   },
+   {
+    "id": "virada",
+    "rotulo": "A ordem e a chegada dos agentes",
+    "parte": "virada",
+    "d": 7.4,
+    "min": 6.0,
+    "max": 7.4
+   },
+   {
+    "id": "trabalho",
+    "rotulo": "Os cinco agentes trabalhando",
+    "parte": "virada",
+    "d": 7.5,
+    "min": 6.0,
+    "max": 7.5
+   },
+   {
+    "id": "ok",
+    "rotulo": "Aguardando você · Confirmar",
+    "parte": "ok",
+    "d": 4.6,
+    "min": 3.7,
+    "max": 4.6
+   },
+   {
+    "id": "alivio",
+    "rotulo": "Alívio",
+    "parte": "alivio",
+    "d": 4.2,
+    "min": 3.4,
+    "max": 4.2
+   },
+   {
+    "id": "final",
+    "rotulo": "Cartão final",
+    "parte": "final",
+    "d": 5.6,
+    "min": 4.5,
+    "max": 5.6
+   }
+  ]
+ }
+}

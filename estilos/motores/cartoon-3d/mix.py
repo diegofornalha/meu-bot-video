@@ -4,17 +4,21 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 try: RT = json.load(open(os.path.join(HERE, 'roteiro.json'), encoding='utf-8'))
 except Exception: RT = {}
 # mesma linha do tempo do main.js: tempos da v12 → tempos deste roteiro; cena desligada não toca (None)
-BASE = [('emails', 0, 4), ('whats', 4, 4.5), ('pilha', 8.5, 4.5), ('contas', 13, 4.5), ('espera', 17.5, 4), ('vizinha', 21.5, 4.5), ('noite', 26, 3), ('dorme', 29, 2),
-  ('ordem', 31, 3.5), ('agentes', 34.5, 2), ('stW', 36.5, 2), ('stF', 38.5, 2), ('stC', 40.5, 2), ('stE', 42.5, 2), ('ok', 44.5, 3), ('sai', 47.5, 2.5), ('fimNoite', 50, 2.6), ('fim', 52.6, 4.4)]
-OPC = {'emails', 'whats', 'pilha', 'contas', 'espera', 'vizinha'}
+TP = json.load(open(os.path.join(HERE, 'tempos.json'), encoding='utf-8'))
+BASE = [tuple(c) for c in TP['cenas']]; OPC = set(TP['opcionais'])
 ON = {k: not (k in OPC and (RT.get('cenas') or {}).get(k) is False) for k, _, _ in BASE}
+def _dur(k, d):
+    try: v = float((RT.get('tempos') or {}).get(k))
+    except (TypeError, ValueError): return d
+    return v if v > 0 and v == v else d
+D = {k: _dur(k, d) for k, _, d in BASE}   # minutagem do roteiro por cima da duração padrão (igual ao main.js)
 START = {}; _acc = 0
-for k, _, d in BASE: START[k] = _acc; _acc += d if ON[k] else 0
+for k, _, d in BASE: START[k] = _acc; _acc += D[k] if ON[k] else 0
 def A(t, keep=False):
     for k, s0, d in reversed(BASE):
-        if t >= s0: return START[k] + (t - s0) if ON[k] else (START[k] if keep else None)
+        if t >= s0: return START[k] + (t - s0) * D[k] / d if ON[k] else (START[k] if keep else None)
     return t
-SR, DUR = 48000, START['fim'] + 4.4; N = int(SR * DUR); rng = np.random.default_rng(12)
+SR, DUR = 48000, START['fim'] + D['fim']; N = int(SR * DUR); rng = np.random.default_rng(12)
 t_ = lambda d: np.arange(int(SR * d)) / SR
 def env(d, a, r): t = t_(d); return np.minimum(1, t / a) * np.exp(-t / r)
 def add(a, b): o = a.copy(); o[:len(b)] += b[:len(o)]; return o
@@ -95,6 +99,9 @@ for k in range(5): at(50.3 + k * .48, pop(1150 + (k % 3) * 120, .1), .3)
 fim = 52.6; at(fim - .35, whoosh(.4), .6)
 for k, f in enumerate([700, 850, 1000, 1150]): at(fim + .05 + k * .25, pop(f), .45)
 at(fim + .9, sparkle(), .4)
+# onde o som pôs cada instante com nome: a conferência compara com o window.MARCAS do desenho (som casado com a imagem)
+os.makedirs(os.path.join(HERE, 'out'), exist_ok=True)
+json.dump({k: round(A(v, True), 4) for k, v in TP.get('marcas', {}).items()}, open(os.path.join(HERE, 'out', 'marcas.json'), 'w'))
 def track(name, start, dur):
     raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-ss', str(start), '-i', os.path.expanduser(f'~/.cache/huashu-motion/music/tracks/{name}.mp3'), '-t', str(dur), '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.float32).reshape(-1, 2).astype(np.float64)

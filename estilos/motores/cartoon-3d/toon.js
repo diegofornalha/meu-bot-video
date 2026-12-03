@@ -2,6 +2,8 @@ import { P } from './perfil.js';
 // Personagens 2D próprios (cabeça de feijão, membros de palito, contorno ameixa), desenhados em Canvas2D.
 // Espaço de desenho 600 x 1000, sola dos pés em y = 975 (mesma convenção do toon.ts da skill cartoon-3d-short).
 export const INK = '#241726';
+// Sombra de contato pintada no próprio desenho: só fora da cena 3D (cartão final). Na cena, a sombra é projetada de verdade (main.js).
+export const SOMBRA = { pintada: true };
 const rad = d => d * Math.PI / 180;
 
 function superEll(cx, cy, rx, ry, nTop = 2.0, nBot = 2.4, k = 64) {
@@ -79,7 +81,7 @@ export function drawOwner(g, p, D = P.dono) {
   g.clearRect(0, 0, 600, 1000);
   g.save();
   // sombra de contato
-  g.fillStyle = 'rgba(30,20,40,.32)'; g.beginPath(); g.ellipse(300, 975, 150, 18, 0, 0, Math.PI * 2); g.fill();
+  if (SOMBRA.pintada) { g.fillStyle = 'rgba(30,20,40,.32)'; g.beginPath(); g.ellipse(300, 975, 150, 18, 0, 0, Math.PI * 2); g.fill(); }
   const bob = (p.bob || 0) * 1000, lean = rad(p.lean || 0);
   g.translate(300, 975); g.rotate(lean); g.translate(-300, -975 + bob);
   // pernas
@@ -150,7 +152,7 @@ export function drawAgent(g, p) {
   g.clearRect(0, 0, 600, 1000);
   g.save();
   const air = Math.max(0, p.hop || 0) * 1000;
-  g.fillStyle = `rgba(30,20,40,${.3 * (1 - Math.min(1, air / 300))})`; g.beginPath(); g.ellipse(300, 975, 140 * (1 - air / 900), 16, 0, 0, Math.PI * 2); g.fill();
+  if (SOMBRA.pintada) { g.fillStyle = `rgba(30,20,40,${.3 * (1 - Math.min(1, air / 300))})`; g.beginPath(); g.ellipse(300, 975, 140 * (1 - air / 900), 16, 0, 0, Math.PI * 2); g.fill(); }
   g.translate(300, 975); g.rotate(rad(p.lean || 0)); g.scale(1 + (p.squash || 0), 1 - (p.squash || 0)); g.translate(-300, -975 - air + (p.bob || 0) * 1000);
   const w = p.walk || 0, st = Math.sin(w) * 34;
   limb(g, [[250, 840], [250 + st, 950]], '#173f8f', 30); limb(g, [[350, 840], [350 - st, 950]], '#173f8f', 30);

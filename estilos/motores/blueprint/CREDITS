@@ -1,0 +1,19 @@
+Motor "Blueprint" do meu-bot-video — créditos
+
+Código adaptado (draw.js e paper.js partem de styles/blueprint/demo/draw.js, paper.js e sheet.js) de:
+  Lemo-Opuscar — Copyright (c) 2026 SecondFirst Pty Ltd, trading as LemoLab — https://github.com/lemomo-ai/lemo-opuscar
+  Licença MIT: "Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+  documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to
+  use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom
+  the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice
+  shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+  ANY KIND." (texto completo no LICENSE do repositório)
+A história, a máquina, os planos e os tempos são originais deste motor (nada da demo "The Cloud Catcher" foi copiado).
+
+camera-viva.js: biblioteca do próprio meu-bot-video (estilos/lib).
+
+Fontes (SIL Open Font License 1.1, em fonts/, texto em fonts/OFL.txt)
+- Architects Daughter — Kimberly Geswein
+- B612 / B612 Mono — PolarSys / Airbus
+
+Música: faixas de licença livre da biblioteca huashu-motion (~/.cache/huashu-motion/music). Efeitos: sintetizados em numpy (mix.py).

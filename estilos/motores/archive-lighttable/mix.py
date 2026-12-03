@@ -6,15 +6,18 @@ import os, json, subprocess, numpy as np, soundfile as sf
 HERE = os.path.dirname(os.path.abspath(__file__))
 try: RT = json.load(open(os.path.join(HERE, 'roteiro.json'), encoding='utf-8'))
 except Exception: RT = {}
+import sys; sys.path.insert(0, HERE); from relogio import relogio
 LN = json.load(open(os.path.join(HERE, 'linha.json'), encoding='utf-8'))
 CEN = RT.get('cenas') or {}
 ON = {k: not (k in LN['opcionais'] and CEN.get(k) is False) for k, _ in LN['cenas']}
 T, D = {}, {}; acc = 0.0
 for k, d in LN['cenas']: T[k] = acc; D[k] = d; acc += d if ON[k] else 0
 DUR = acc; MG, ES = LN['mergulhos'], LN['estacoes']
+# minutagem: os sons são marcados no tempo-base e postos no segundo real pelo mesmo relógio do main.js
+REL = relogio([(k, d) for k, d in LN['cenas'] if ON[k]], RT.get('tempos')); DURR = REL.dur
 ORDEM = ((RT.get('textos') or {}).get('ordem') or 'Responda quem perguntar preço e horário. Se pedirem desconto, me chame.').strip()
 
-SR = 48000; N = int(SR * DUR); rng = np.random.default_rng(7)
+SR = 48000; N = int(SR * DURR); rng = np.random.default_rng(7)
 t_ = lambda d: np.arange(int(SR * d)) / SR
 def env(d, a, r): t = t_(d); return np.minimum(1, t / max(a, 1e-4)) * np.exp(-t / r)
 noise = lambda d: rng.standard_normal(int(SR * d))
@@ -51,7 +54,7 @@ def riser(d=.7): t = t_(d); return lp(noise(d), .02 + .2 * (t / d) ** 2) * (t / 
 fx = np.zeros(N)
 def at(t, s, g=1.0):
     if t is None or t < 0 or t >= DUR: return
-    o = int(SR * t); s = s[:max(0, N - o)]; fx[o:o + len(s)] += s * g
+    o = int(SR * REL.R(t)); s = s[:max(0, N - o)]; fx[o:o + len(s)] += s * g
 def S(k, off): return T[k] + off if ON[k] else None
 
 # ——— abertura: starter e a mesa acendendo ———
@@ -92,10 +95,10 @@ for x in (.075, .15, .225): at(s + LN['alivio']['apaga'] + x, starter(), .35)
 fim = T['fim']; at(fim + LN['fim']['cartao'], sparkle(), .35); at(fim + LN['fim']['cartao'], paper(.6), .3)
 
 # ——— zumbido do reator da mesa (some quando a mesa apaga) ———
-t = np.arange(N) / SR
-hum = sum(np.sin(2 * np.pi * f * t + ph) * g for f, g, ph in ((100, .5, 0), (200, .25, 1), (300, .12, 2), (120, .08, .5)))
+tr = np.arange(N) / SR; t = REL.B(tr)      # tr: relógio real (o zumbido não muda de tom) · t: o mesmo instante no tempo-base (os ganhos seguem as cenas)
+hum = sum(np.sin(2 * np.pi * f * tr + ph) * g for f, g, ph in ((100, .5, 0), (200, .25, 1), (300, .12, 2), (120, .08, .5)))
 on = np.clip((t - .55) / .05, 0, 1) * (1 - np.clip((t - (T['alivio'] + LN['alivio']['apaga'])) / .3, 0, 1))
-room = lp(noise(DUR), .02) * .6
+room = lp(rng.standard_normal(N), .02) * .6
 bed = hum * on * .035 + room * .04
 
 # ——— música: dor até o silêncio antes da ordem; virada a partir da revelação ———
@@ -107,12 +110,14 @@ def track(name, dur):
 MUS = RT.get('musica') or {}
 X0 = T['ordem'] - .1                       # a dor some em 0,6 s até aqui
 X1 = T['ordem'] + MG['ordem']['revela']    # a virada entra aqui
-A_ = track(MUS.get('dor', 'focus-minimal'), X0 + .2); B_ = track(MUS.get('virada', 'warm-luminance'), DUR - X1 + .2)
+A_ = track(MUS.get('dor', 'focus-minimal'), REL.R(X0) + .2); B_ = track(MUS.get('virada', 'warm-luminance'), DURR - REL.R(X1) + .2)
 mus = np.zeros((N, 2))
 na = min(len(A_), N); ga = np.clip(t[:na] / 1.2, 0, 1) * np.clip((X0 - t[:na]) / .6, 0, 1); mus[:na] += A_[:na] * ga[:, None]
-o = int(SR * X1); nb = min(len(B_), N - o); tb = t[o:o + nb]
-gb = np.clip((tb - X1) / .5, 0, 1) * np.clip((DUR - .2 - tb) / 1.8, 0, 1); mus[o:o + nb] += B_[:nb] * gb[:, None]
+o = int(SR * REL.R(X1)); nb = min(len(B_), N - o); tb = t[o:o + nb]
+gb = np.clip((tb - X1) / .5, 0, 1) * np.clip((DURR - .2 - tr[o:o + nb]) / 1.8, 0, 1); mus[o:o + nb] += B_[:nb] * gb[:, None]
 mix = mus * .55 + np.stack([fx + bed, fx + bed], 1) * .6
 mix /= max(1.0, np.abs(mix).max() / .95)
 os.makedirs(os.path.join(HERE, 'out'), exist_ok=True)
-sf.write(os.path.join(HERE, 'out', 'mix.wav'), mix.astype(np.float32), SR); print('mix ok', round(DUR, 2), 's')
+sf.write(os.path.join(HERE, 'out', 'mix.wav'), mix.astype(np.float32), SR)
+REL.grava_marcas(os.path.join(HERE, 'out'), {**{k: T[k] for k, _ in LN['cenas'] if ON[k]}, **{n: T[k] + dt for n, (k, dt) in (LN.get('marcas') or {}).items() if ON[k]}})
+print('mix ok', round(DURR, 2), 's')

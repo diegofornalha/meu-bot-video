@@ -1,9 +1,9 @@
 {
-  "lemo": "~/Desktop/video-mkt-meu-bot/lemo-opuscar",
-  "kit": "~/Desktop/video-mkt-meu-bot/ricksclips-style",
+  "lemo": "~/.local/share/meu-bot-video/fontes/lemo-opuscar",
+  "kit": "~/.local/share/meu-bot-video/fontes/ricksclips-style",
   "entregas": "~/Desktop/video-mkt-meu-bot/entregas",
   "musicas": "~/.cache/huashu-motion/music/library.json",
-  "viralstick": "~/Desktop/video-mkt-meu-bot/filmes/v15-viralstick",
+  "viralstick": "~/.local/share/meu-bot-video/fontes/filmes/v15-viralstick",
   "blender": "~/Applications/Blender.app/Contents/MacOS/Blender",
-  "kokoro": "~/Desktop/video-mkt-meu-bot/lemo-opuscar/core/tts/tts.py"
+  "kokoro": "~/.local/share/meu-bot-video/fontes/lemo-opuscar/core/tts/tts.py"
 }

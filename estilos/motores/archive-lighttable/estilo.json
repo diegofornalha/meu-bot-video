@@ -39,8 +39,150 @@
   ],
   "naoDaAinda": [
    "o que a história pede e o motor ainda não faz"
-  ]
+  ],
+  "tempos": {
+   "<id da cena>": "segundos, só se for diferente do padrão (veja minutagem)"
+  }
  },
  "duracaoTipica": 52,
- "montadoEm": "2026-11-26T01:29:11.302Z"
+ "montadoEm": "2026-11-26T01:29:11.302Z",
+ "versao": 2,
+ "minutagem": {
+  "passo": 0.1,
+  "minimoOpcionais": 0,
+  "cenas": [
+   {
+    "id": "abre",
+    "rotulo": "A mesa de luz acende",
+    "parte": "dor",
+    "d": 2.4,
+    "min": 2.0,
+    "max": 2.8
+   },
+   {
+    "id": "whats",
+    "rotulo": "Mensagens no WhatsApp",
+    "parte": "dor",
+    "d": 4.4,
+    "min": 3.6,
+    "max": 5.2,
+    "opcional": true
+   },
+   {
+    "id": "emails",
+    "rotulo": "E-mails acumulados",
+    "parte": "dor",
+    "d": 4.2,
+    "min": 3.4,
+    "max": 5.0,
+    "opcional": true
+   },
+   {
+    "id": "contas",
+    "rotulo": "As contas",
+    "parte": "dor",
+    "d": 4.4,
+    "min": 3.6,
+    "max": 5.2,
+    "opcional": true
+   },
+   {
+    "id": "ana",
+    "rotulo": "A Ana esperando",
+    "parte": "dor",
+    "d": 4.0,
+    "min": 3.2,
+    "max": 4.8,
+    "opcional": true
+   },
+   {
+    "id": "noite",
+    "rotulo": "A noite",
+    "parte": "dor",
+    "d": 3.6,
+    "min": 2.9,
+    "max": 4.3
+   },
+   {
+    "id": "ordem",
+    "rotulo": "Ele digita a ordem",
+    "parte": "virada",
+    "d": 4.0,
+    "min": 3.2,
+    "max": 4.8
+   },
+   {
+    "id": "agentes",
+    "rotulo": "Os agentes chegam",
+    "parte": "virada",
+    "d": 2.2,
+    "min": 1.8,
+    "max": 2.6
+   },
+   {
+    "id": "stW",
+    "rotulo": "Agente no WhatsApp",
+    "parte": "virada",
+    "d": 2.2,
+    "min": 1.8,
+    "max": 2.6
+   },
+   {
+    "id": "stF",
+    "rotulo": "Agente no financeiro",
+    "parte": "virada",
+    "d": 2.2,
+    "min": 1.8,
+    "max": 2.6
+   },
+   {
+    "id": "stC",
+    "rotulo": "Agente no CRM",
+    "parte": "virada",
+    "d": 2.2,
+    "min": 1.8,
+    "max": 2.6
+   },
+   {
+    "id": "stN",
+    "rotulo": "Agente no navegador",
+    "parte": "virada",
+    "d": 2.2,
+    "min": 1.8,
+    "max": 2.6
+   },
+   {
+    "id": "stE",
+    "rotulo": "Agente no Gmail",
+    "parte": "virada",
+    "d": 2.2,
+    "min": 1.8,
+    "max": 2.6
+   },
+   {
+    "id": "ok",
+    "rotulo": "Aguardando você · Confirmar",
+    "parte": "ok",
+    "d": 3.8,
+    "min": 3.1,
+    "max": 4.5
+   },
+   {
+    "id": "alivio",
+    "rotulo": "A mesa apaga",
+    "parte": "alivio",
+    "d": 3.2,
+    "min": 2.6,
+    "max": 3.8
+   },
+   {
+    "id": "fim",
+    "rotulo": "Cartão final",
+    "parte": "final",
+    "d": 5.0,
+    "min": 4.0,
+    "max": 6.0
+   }
+  ]
+ }
 }

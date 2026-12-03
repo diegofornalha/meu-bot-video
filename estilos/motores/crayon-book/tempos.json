@@ -1,0 +1,7 @@
+{
+ "_": "Tabela única dos tempos: main.js e mix.py leem este arquivo (a duração daqui vale por cima da do cenas.js). cenas = [id, duração-base em s], na ordem; a minutagem do roteiro (roteiro.tempos[id]) entorta o relógio por cena (relogio.js / relogio.py). marcas = instantes com nome [cena, segundos dentro dela, no tempo-base].",
+ "cenas": [["abre", 3.4], ["mensagens", 4.4], ["emails", 4.2], ["contas", 4.0], ["cliente", 4.0], ["noite", 3.8], ["virada", 7.4], ["trabalho", 7.5], ["ok", 4.6], ["alivio", 4.2], ["final", 5.6]],
+ "opcionais": ["mensagens", "emails", "contas", "cliente"],
+ "minimoOpcionais": 2,
+ "marcas": {"viradaEnvia": ["virada", 3.12], "okConfirma": ["ok", 2.7]}
+}
