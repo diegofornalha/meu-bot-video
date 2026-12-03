@@ -7,7 +7,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { controle } from './controle.mjs';
-import { acaoPerigosa, rotuloDe } from './olhar.mjs';
+import { acaoPerigosa, mudaOApp, rotuloDe } from './olhar.mjs';
 
 // Ritmo (tela/REGRAS.md §Captura): o resultado parado nos primeiros 2,5 s; o ponteiro leva 800 ms até o alvo; cada
 // resultado fica pelo menos 1,2 s na tela; cliques a mais de 3 s um do outro (cada um ganha o seu zoom); 2 s parado no fim.
@@ -70,6 +70,7 @@ export async function gravar(roteiro, pasta, { log = console.log } = {}) {
     if (a.clicar) {
       const rot = await rotuloDe(c, maquina, alvo(a.clicar));
       if (acaoPerigosa(rot)) throw new Error(`o roteiro pede um clique em "${rot}", que muda a conta ou apaga algo: o Estúdio não clica nisso`);
+      if (mudaOApp(rot)) throw new Error(`o roteiro pede um clique em "${rot}", que deixa o app diferente depois da gravação: o Estúdio não clica nisso`);
       if (preparo) { await c.chama('ui_clicar', { maquina, ...alvo(a.clicar) }); return; }
       const falta = RITMO.entreCliques - (agora() - ultimoClique); if (falta > 0) await dorme(falta);
       const ini = agora(); await dorme(RITMO.movimento);   // o ponteiro "viaja" até o alvo (o OpenScreen desenha o trajeto)

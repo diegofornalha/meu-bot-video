@@ -3,6 +3,15 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-tela`) e na marca `tela-v<versão>` do git.
 
+## 0.2.2 — 2026-12-03
+
+### Corrigido
+- O roteiro não muda mais o app: o Estúdio recusa clique que cria (Novo, Nova conversa), renomeia, pula, fixa ou
+  arquiva, tanto quando o agente olha quanto na gravação. Roteiro recusado volta ao agente com o motivo, uma vez.
+- Pedido de tour ou tutorial segue as etapas do próprio tour; a que pede para criar algo só aparece no fim.
+- A revisão recebe as ações do roteiro e não conta mais como "fora do roteiro" o que elas fazem (fechar a lista,
+  trocar de seção, o tour avançando), nem as células pretas do fim da última folha como tela preta.
+
 ## 0.2.1 — 2026-12-03
 
 ### Corrigido
