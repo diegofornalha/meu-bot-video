@@ -3,6 +3,12 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-tela`) e na marca `tela-v<versão>` do git.
 
+## 0.1.1 — 2026-12-03
+
+### Corrigido
+- O Estúdio de tela não subia quando o módulo ficava numa pasta com espaço no caminho (o app guarda os módulos em
+  "Application Support"). A checagem agora sobe o Estúdio numa pasta assim antes de cada PR entrar.
+
 ## 0.1.0 — 2026-12-03
 
 ### Novo
