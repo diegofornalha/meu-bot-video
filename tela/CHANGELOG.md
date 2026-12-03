@@ -3,6 +3,19 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-tela`) e na marca `tela-v<versão>` do git.
 
+## 0.2.0 — 2026-12-03
+
+### Novo
+- A gravação só sai como pronta quando fica perfeita: cada passo na tela e nada fora do roteiro. Se a revisão acha
+  problema, o agente corrige o roteiro com o que viu nos quadros e grava de novo (até 3 tentativas); se os passos deram
+  certo e só algo de fora atrapalhou, grava de novo com o mesmo roteiro.
+- A revisão aponta o que mudou na tela sem estar no roteiro (aba renomeando, texto digitado, interruptor mudando).
+
+### Corrigido
+- O agente do roteiro olhava o app mudando o estado dele (clicava em "Ignorar onboarding", deixava o tour pausado) e o
+  roteiro dependia disso. Agora olha sem mudar, o preparo parte de qualquer estado e ele sabe quais teclas existem.
+- Clique com ponto (0, 0) (botão escondido) não manda mais o zoom e o cursor para o canto do vídeo.
+
 ## 0.1.3 — 2026-12-03
 
 ### Corrigido

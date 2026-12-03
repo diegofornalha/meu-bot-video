@@ -31,6 +31,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
       const alvo = /^\d+$/.test(op('--clicar')) ? { n: Number(op('--clicar')) } : { texto: op('--clicar') };
       const rot = await rotuloDe(c, maquina, alvo);
       if (acaoPerigosa(rot)) throw new Error(`não clico em "${rot}": é uma ação que muda a conta ou apaga algo; escolha outro caminho`);
+      if (/\b(ignorar|pular)\b/i.test(rot)) throw new Error(`não clico em "${rot}" só para olhar: muda o estado do app (o tour, o tutorial) e a gravação herda`);
       await c.chama('ui_clicar', { maquina, ...alvo });
     }
     if (op('--tecla')) await c.chama('ui_tecla', { maquina, tecla: op('--tecla') });
