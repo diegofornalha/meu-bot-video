@@ -19,7 +19,12 @@ if [ ! -x "$DADOS/.venv/bin/python" ] && [ ! -x "$DIR/.venv/bin/python" ]; then
     echo "aviso: sem uv nem python3 neste Mac; a página sobe, o render vai falhar"
   fi
 fi
-kill $(lsof -tiTCP:8865 -sTCP:LISTEN) 2>/dev/null || true
 # O log fica nos dados, não na pasta do módulo: dentro do app (módulo embutido) essa pasta é somente leitura.
-nohup node "$DIR/pagina/server.mjs" >"$DADOS/server.log" 2>&1 &
+# Vigia da página: um laço em volta do node que o sobe de novo se ele sair (erro, falta de memória), em vez de a
+# página ficar fora até alguém desligar e ligar o módulo. O PID do laço fica em $DADOS/server.pid: o instalador e o
+# desinstalador param o laço antes da página, senão ele subiria uma página velha por cima da nova.
+PIDF="$DADOS/server.pid"
+[ -f "$PIDF" ] && kill "$(cat "$PIDF")" 2>/dev/null || true
+kill $(lsof -tiTCP:8865 -sTCP:LISTEN) 2>/dev/null || true
+nohup sh -c 'echo $$ >"$1"; while :; do node "$2"; echo "[vigia] a página saiu (código $?); volta em 3 s"; sleep 3; done' vigia "$PIDF" "$DIR/pagina/server.mjs" >"$DADOS/server.log" 2>&1 &
 echo "estudio=no-ar porta=8865"
