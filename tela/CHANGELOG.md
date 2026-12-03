@@ -3,6 +3,13 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-tela`) e na marca `tela-v<versão>` do git.
 
+## 0.2.4 — 2026-12-03
+
+### Corrigido
+- Uma ação do roteiro que falha no meio da gravação (botão que não está na tela, item cujo nome muda com o estado do
+  app) não encerra mais o vídeo como erro: vira problema da tentativa, e o agente corrige o roteiro com a mensagem, que
+  já traz os botões que estavam na tela. Só a última tentativa, ou o app fechado, termina em erro.
+
 ## 0.2.3 — 2026-12-03
 
 ### Corrigido

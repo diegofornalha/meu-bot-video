@@ -205,7 +205,7 @@ function promptCorrecao(p, rev) {
 
 ## A gravação deste roteiro não ficou perfeita
 Roteiro gravado: ${JSON.stringify(p.roteiro)}
-O revisor viu nos quadros:
+O que deu errado (do revisor, nos quadros, ou da própria gravação):
 ${rev.problemas.map(t => `- ${t}`).join('\n')}
 Olhe o app de novo e devolva o roteiro corrigido (mesmo formato), para que cada passo aconteça na tela e nada fora dele.`;
 }
@@ -220,13 +220,24 @@ async function produzir(id) {
     for (let tentativa = 1; ; tentativa++) {
       muda(id, x => { x.etapa = 'gravando'; x.video = null; x.folha = null; x.tentativa = tentativa; });
       registro(`gravando no ${p.app}${tentativa > 1 ? ` (tentativa ${tentativa} de ${TENTATIVAS})` : ''} (o app mexe sozinho; não use a janela até acabar)`);
-      cap = await gravar({ app: p.app, maquina: 'local', ...roteiro }, pasta, { log: registro });
-      muda(id, x => { x.etapa = 'revisando'; x.captura = { segundos: +cap.segundos.toFixed(1), qps: Math.round(cap.qps) }; });
-      registro('revisando a gravação: dado pessoal, passos e o que fugiu do roteiro');
-      rev = await revisar({ ...p, roteiro }, cap, pasta);
+      try { cap = await gravar({ app: p.app, maquina: 'local', ...roteiro }, pasta, { log: registro }); }
+      catch (e) {
+        // Uma ação do roteiro falhou no meio (botão que não está na tela, nome que muda com o estado do app): vira
+        // problema da tentativa e o agente corrige o roteiro com o erro, que já traz os botões que estavam na tela.
+        // App fechado ou última tentativa: erro de verdade.
+        await appNoAr(p.app);
+        if (tentativa >= TENTATIVAS) throw e;
+        cap = null; rev = { borroes: [], passosOk: false, problemas: [`a gravação parou numa ação do roteiro: ${e.message}`], fora: [] };
+        registro(`tentativa ${tentativa} parou: ${e.message}`);
+      }
+      if (cap) {
+        muda(id, x => { x.etapa = 'revisando'; x.captura = { segundos: +cap.segundos.toFixed(1), qps: Math.round(cap.qps) }; });
+        registro('revisando a gravação: dado pessoal, passos e o que fugiu do roteiro');
+        rev = await revisar({ ...p, roteiro }, cap, pasta);
+      }
       // O app viu mão de fora (clique, tecla ou rolagem de verdade que não veio do controle): não é perfeita.
-      if (cap.fora?.length) rev = { ...rev, problemas: [...rev.problemas, `fora do roteiro: alguém mexeu na janela ${cap.fora.length} vez(es) durante a gravação`] };
-      if (perfeita(rev)) { registro(`gravação perfeita na tentativa ${tentativa}`); break; }
+      if (cap?.fora?.length) rev = { ...rev, problemas: [...rev.problemas, `fora do roteiro: alguém mexeu na janela ${cap.fora.length} vez(es) durante a gravação`] };
+      if (cap && perfeita(rev)) { registro(`gravação perfeita na tentativa ${tentativa}`); break; }
       registro(`tentativa ${tentativa} não ficou perfeita: ${rev.problemas.slice(0, 3).join(' · ')}`);
       if (tentativa >= TENTATIVAS) break;
       if (rev.passosOk) { registro('os passos deram certo, só algo de fora atrapalhou: gravando de novo com o mesmo roteiro'); continue; }
