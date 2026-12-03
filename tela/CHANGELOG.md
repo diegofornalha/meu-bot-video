@@ -3,6 +3,13 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-tela`) e na marca `tela-v<versão>` do git.
 
+## 0.2.3 — 2026-12-03
+
+### Corrigido
+- A gravação começa com a tela parada: depois do preparo, espera a página terminar de mudar (até 6 s), em vez de o
+  começo do vídeo mostrar o app ainda se arrumando (o tour recomeçando, a página Tutoriais se refazendo).
+- A revisão conhece o preparo e as animações do app (a onda de cor do fim do tour) e não as conta como interferência.
+
 ## 0.2.2 — 2026-12-03
 
 ### Corrigido
