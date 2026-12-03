@@ -72,7 +72,9 @@ export async function gravar(roteiro, pasta, { log = console.log } = {}) {
       const ini = agora(); await dorme(RITMO.movimento);   // o ponteiro "viaja" até o alvo (o OpenScreen desenha o trajeto)
       const antes = agora(), r = await c.chama('ui_clicar', { maquina, ...alvo(a.clicar) }), em = agora();
       await dorme(RITMO.segura);
-      let p = r && r.ponto && r.ponto.vw ? { x: r.ponto.x / r.ponto.vw, y: r.ponto.y / r.ponto.vh } : null;
+      // Ponto fora da janela ou no canto (0, 0) é de elemento escondido (meu-bot antes da PR #591): não vale como alvo.
+      const pt = r && r.ponto, dentro = pt && pt.vw > 0 && pt.vh > 0 && pt.x > 0 && pt.y > 0 && pt.x < pt.vw && pt.y < pt.vh;
+      let p = dentro ? { x: pt.x / pt.vw, y: pt.y / pt.vh } : null;
       if (!p) p = centroDaMudanca(quadroEm(antes - 30), quadroEm(agora() - 30));   // app antigo, sem o ponto
       if (p) { p = { x: Math.min(1, Math.max(0, p.x)), y: Math.min(1, Math.max(0, p.y)) }; eventos.push({ at: ini, ...pos }, { at: antes, ...p }, { at: antes + 1, ...p, click: true }); pos = p; }
       ultimoClique = em; return;

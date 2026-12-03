@@ -92,7 +92,12 @@ ${p.origem === 'lancamento' ? `Uma novidade do lançamento ${p.release} do meu-b
 - \`node tela/olhar.mjs ${p.app} --pagina <página> --foto /tmp/estudio-tela-${p.id}.png\` mostra o texto e os elementos numerados da janela e grava uma foto; depois leia a foto com Read para ver a tela.
 - Páginas: tutoriais, acervo, inspector, modulos, conta-google, gmail, computador, navegador. Sem --pagina, a tela atual.
 - \`--clicar "Texto do botão"\` clica antes de ler (para chegar a um diálogo ou aba); \`--tecla esc\` fecha. Nunca tente Sair, Remover, Apagar, Enviar, Desligar e afins: o olhar.mjs recusa.
-- Olhe quantas vezes precisar para achar onde a novidade aparece e o texto exato dos botões.
+- \`--tecla\` aceita só: enter, tab, esc, backspace, space, up, down, left, right, pageup, pagedown ou um caractere. Atalho com Cmd não existe aqui: clique no botão que faz o mesmo.
+- Olhe quantas vezes precisar para achar onde a novidade aparece e o texto exato dos botões. Erro de clique traz os botões que estão na tela: escolha um deles em vez de chutar outro texto.
+- **Olhe sem mudar o app.** Não clique em Ignorar, Pular, interruptores nem no nome das abas (duplo clique renomeia): o que você mudar fica mudado e a gravação herda. O que abrir (diálogo, paleta, menu, Configurações), feche com \`--tecla esc\` antes de terminar.
+- **O preparo parte de qualquer estado.** Não dependa de botão que só existe por causa do que você clicou olhando (um tour pausado mostra "Retomar"; feito, "Rever"; novo, "Começar"): leve o app ao ponto de partida por um caminho que valha nos três casos, ou mostre outra coisa.
+- A barra do topo pode estar recolhida (só "Mostrar a barra" à vista): se um passo usa Buscar ou Configurações, o preparo clica em "Mostrar a barra" antes.
+- Depois de abrir algo para mostrar (paleta, menu, diálogo), espere pelo menos 1500 ms antes de fechar: quem assiste precisa ver o que abriu.
 
 ## As regras (siga à risca)
 ${regras().split('## Captura')[0]}
@@ -156,17 +161,20 @@ Roteiro (o que devia acontecer, em ordem): ${JSON.stringify(p.roteiro.passos.map
 
 Procure:
 1. Dado pessoal visível: endereço de e-mail, nome de pessoa, telefone, token, chave, senha, caminho com nome de usuário, conversa, notificação. Para cada um, um desfoque cobrindo o tempo todo em que aparece, com folga de meio segundo antes e depois (só enquanto o dado está na tela).
-2. Se cada passo do roteiro aconteceu, na ordem, com o resultado na tela.
+2. Se cada passo do roteiro aconteceu, na ordem, com o resultado na tela por pelo menos 1 segundo.
+3. O que mudou na tela sem estar no roteiro: aba entrando em edição, texto sendo digitado, interruptor mudando, janela trocando, algo abrindo ou fechando sozinho. Isso é interferência (mão de fora) ou efeito colateral, e estraga o vídeo.
 Posições em porcentagem do quadro: x e y são o CENTRO da área (0 a 100, x da esquerda, y de cima), w e h a largura e a altura (dê 3 pontos de folga em cada lado).
 
 Responda só um JSON:
 \`\`\`json
-{ "borroes": [ { "ini": 3, "fim": 7, "x": 30, "y": 42, "w": 50, "h": 6, "o_que": "e-mail" } ], "passos_ok": true, "problemas": [] }
-\`\`\``;
+{ "borroes": [ { "ini": 3, "fim": 7, "x": 30, "y": 42, "w": 50, "h": 6, "o_que": "e-mail" } ], "passos_ok": true, "problemas": [], "fora_do_roteiro": [] }
+\`\`\`
+"problemas" e "fora_do_roteiro" levam só o que está errado (uma frase cada, com o segundo); passo que deu certo não entra em lista nenhuma.`;
   const r = extrairJSON(await agente(prompt, { ferramentas: 'Read', timeout: 8 * 60000 }));
   const num = (v, a, b) => Math.min(b, Math.max(a, Number(v) || 0));
   const borroes = (r.borroes || []).map(b => ({ ini: num(b.ini, 0, cap.segundos), fim: num(b.fim, 0, cap.segundos), x: num(b.x, 0, 100), y: num(b.y, 0, 100), w: num(b.w, 1, 100), h: num(b.h, 1, 100), o_que: String(b.o_que || '') })).filter(b => b.fim > b.ini);
-  return { borroes, problemas: (r.problemas || []).map(String), passosOk: r.passos_ok !== false };
+  const fora = (r.fora_do_roteiro || []).map(String);
+  return { borroes, problemas: [...(r.problemas || []).map(String), ...fora.map(t => `fora do roteiro: ${t}`)], passosOk: r.passos_ok !== false, fora };
 }
 
 function conferir(final, destino) {
@@ -179,23 +187,49 @@ function conferir(final, destino) {
   return { largura: s.width, altura: s.height, segundos: +dur.toFixed(1), mb: +mb.toFixed(1), avisos };
 }
 
+const TENTATIVAS = 3;
+const perfeita = rev => rev.passosOk && rev.problemas.length === 0;
+/** O pedido de correção: o prompt do roteiro, mais o roteiro que falhou e o que a revisão viu na gravação dele. */
+function promptCorrecao(p, rev) {
+  return `${promptRoteiro(p)}
+
+## A gravação deste roteiro não ficou perfeita
+Roteiro gravado: ${JSON.stringify(p.roteiro)}
+O revisor viu nos quadros:
+${rev.problemas.map(t => `- ${t}`).join('\n')}
+Olhe o app de novo e devolva o roteiro corrigido (mesmo formato), para que cada passo aconteça na tela e nada fora dele.`;
+}
+
 async function produzir(id) {
   const p = ler(id); if (!p?.roteiro) return;
   const pasta = pastaDe(id), registro = l => anota(id, l);
   try {
-    muda(id, x => { x.etapa = 'gravando'; x.video = null; x.folha = null; });
-    registro(`gravando no ${p.app} (o app mexe sozinho; não use a janela até acabar)`);
-    const cap = await gravar({ app: p.app, maquina: 'local', ...p.roteiro }, pasta, { log: registro });
-    muda(id, x => { x.etapa = 'revisando'; x.captura = { segundos: +cap.segundos.toFixed(1), qps: Math.round(cap.qps) }; });
-    registro('revisando a gravação: dado pessoal e passos');
-    const rev = await revisar(p, cap, pasta);
+    // Perfeita = todos os passos na tela e nada fora do roteiro. Senão o agente corrige o roteiro (ou só regrava, se
+    // os passos deram certo e foi mão de fora) e grava de novo, até TENTATIVAS vezes; a última sai com os problemas nos avisos.
+    let cap, rev, roteiro = p.roteiro;
+    for (let tentativa = 1; ; tentativa++) {
+      muda(id, x => { x.etapa = 'gravando'; x.video = null; x.folha = null; x.tentativa = tentativa; });
+      registro(`gravando no ${p.app}${tentativa > 1 ? ` (tentativa ${tentativa} de ${TENTATIVAS})` : ''} (o app mexe sozinho; não use a janela até acabar)`);
+      cap = await gravar({ app: p.app, maquina: 'local', ...roteiro }, pasta, { log: registro });
+      muda(id, x => { x.etapa = 'revisando'; x.captura = { segundos: +cap.segundos.toFixed(1), qps: Math.round(cap.qps) }; });
+      registro('revisando a gravação: dado pessoal, passos e o que fugiu do roteiro');
+      rev = await revisar({ ...p, roteiro }, cap, pasta);
+      if (perfeita(rev)) { registro(`gravação perfeita na tentativa ${tentativa}`); break; }
+      registro(`tentativa ${tentativa} não ficou perfeita: ${rev.problemas.slice(0, 3).join(' · ')}`);
+      if (tentativa >= TENTATIVAS) break;
+      if (rev.passosOk) { registro('os passos deram certo, só algo de fora atrapalhou: gravando de novo com o mesmo roteiro'); continue; }
+      muda(id, x => { x.etapa = 'roteiro'; });
+      registro('o agente está corrigindo o roteiro com o que a revisão viu');
+      roteiro = validaRoteiro(extrairJSON(await agente(promptCorrecao({ ...p, roteiro }, rev), { ferramentas: `Read,Bash(node tela/olhar.mjs:*)` }))).roteiro;
+      muda(id, x => { x.roteiro = roteiro; });
+    }
     if (rev.borroes.length) registro(`desfoque em ${rev.borroes.length} ponto(s): ${rev.borroes.map(b => `${b.o_que} ${b.ini}–${b.fim} s`).join(', ')}`);
     muda(id, x => { x.etapa = 'montando'; x.revisao = rev; });
     const m = await montar({ pasta, cap, titulo: p.roteiro.titulo, destino: p.destino, borroes: rev.borroes, log: registro });
     const c = conferir(m.final, p.destino);
     fs.mkdirSync(ENTREGAS, { recursive: true });
     const entregue = path.join(ENTREGAS, `${id}.mp4`); fs.copyFileSync(m.final, entregue);
-    muda(id, x => { x.etapa = 'pronto'; x.video = 'final.mp4'; x.folha = m.folha ? 'folha.jpg' : null; x.entregue = entregue; x.conferencia = c; x.avisos = [...(x.avisos || []).filter(a => !/^(duração|revisão)/.test(a)), ...c.avisos, ...(rev.passosOk ? [] : ['revisão: nem todos os passos apareceram']), ...rev.problemas.map(t => `revisão: ${t}`)]; });
+    muda(id, x => { x.etapa = 'pronto'; x.video = 'final.mp4'; x.folha = m.folha ? 'folha.jpg' : null; x.entregue = entregue; x.conferencia = c; x.avisos = [...(x.avisos || []).filter(a => !/^(duração|revisão)/.test(a)), ...c.avisos, ...(perfeita(rev) ? [] : [`revisão: não ficou perfeita em ${TENTATIVAS} tentativas`]), ...(rev.passosOk ? [] : ['revisão: nem todos os passos apareceram']), ...rev.problemas.map(t => `revisão: ${t}`)]; });
     registro(`pronto: ${c.segundos} s, ${c.largura}×${c.altura}, ${c.mb} MB → ${entregue}`);
   } catch (e) { muda(id, x => { x.etapa = 'erro'; x.erro = e.message; }); registro(`ERRO: ${e.message}`); }
 }
