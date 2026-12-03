@@ -1,9 +1,11 @@
 {
-  "_": "linha do tempo única (s): o main.js e o mix.py leem daqui. Cena opcional desligada no roteiro some e o resto encosta.",
+  "_": "linha do tempo única (s): o main.js e o mix.py leem daqui. Cena opcional desligada no roteiro some e o resto encosta. Tudo aqui é tempo-base: a minutagem do roteiro (roteiro.tempos[id]) entorta o relógio por cena (relogio.js / relogio.py), e os mergulhos esticam junto. marcas = instantes com nome [cena, segundos dentro dela].",
   "cenas": [["abre", 2.4], ["whats", 4.4], ["emails", 4.2], ["contas", 4.4], ["ana", 4.0], ["noite", 3.6],
             ["ordem", 4.0], ["agentes", 2.2], ["stW", 2.2], ["stF", 2.2], ["stC", 2.2], ["stN", 2.2], ["stE", 2.2],
             ["ok", 3.8], ["alivio", 3.2], ["fim", 5.0]],
   "opcionais": ["whats", "emails", "contas", "ana"],
+  "minimoOpcionais": 0,
+  "marcas": {"ordemRevela": ["ordem", 2.95], "okConfirma": ["ok", 2.6], "alivioApaga": ["alivio", 1.4], "fimCartao": ["fim", 0.3]},
   "mergulhos": {
     "whats":  {"drop": 0.8, "push": 1.0, "rise": 3.6, "lift": 4.15},
     "emails": {"drop": 0.8, "push": 1.0, "rise": 3.4, "lift": 3.95},

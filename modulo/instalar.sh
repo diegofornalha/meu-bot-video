@@ -20,5 +20,6 @@ if [ ! -x "$DADOS/.venv/bin/python" ] && [ ! -x "$DIR/.venv/bin/python" ]; then
   fi
 fi
 kill $(lsof -tiTCP:8865 -sTCP:LISTEN) 2>/dev/null || true
-nohup node "$DIR/pagina/server.mjs" >"$DIR/pagina/server.log" 2>&1 &
+# O log fica nos dados, não na pasta do módulo: dentro do app (módulo embutido) essa pasta é somente leitura.
+nohup node "$DIR/pagina/server.mjs" >"$DADOS/server.log" 2>&1 &
 echo "estudio=no-ar porta=8865"

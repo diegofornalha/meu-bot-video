@@ -58,5 +58,162 @@
    "o que a história pede e o motor ainda não faz"
   ]
  },
- "duracaoTipica": 52
+ "duracaoTipica": 52,
+ "versao": 2,
+ "minutagem": {
+  "passo": 0.1,
+  "minimoOpcionais": 0,
+  "cenas": [
+   {
+    "id": "emails",
+    "rotulo": "E-mails entrando pela janela",
+    "parte": "dor",
+    "d": 4,
+    "min": 3.2,
+    "max": 5.6,
+    "opcional": true
+   },
+   {
+    "id": "whats",
+    "rotulo": "Tempestade de WhatsApp",
+    "parte": "dor",
+    "d": 4.5,
+    "min": 3.6,
+    "max": 6.3,
+    "opcional": true
+   },
+   {
+    "id": "pilha",
+    "rotulo": "Pilha de pastas cresce e desaba",
+    "parte": "dor",
+    "d": 4.5,
+    "min": 3.6,
+    "max": 6.3,
+    "opcional": true
+   },
+   {
+    "id": "contas",
+    "rotulo": "Contas voando e café derramado",
+    "parte": "dor",
+    "d": 4.5,
+    "min": 3.6,
+    "max": 6.3,
+    "opcional": true
+   },
+   {
+    "id": "espera",
+    "rotulo": "Cliente esperando irritado",
+    "parte": "dor",
+    "d": 4,
+    "min": 3.2,
+    "max": 5.6,
+    "opcional": true
+   },
+   {
+    "id": "vizinha",
+    "rotulo": "O vizinho vai embora às 18h",
+    "parte": "dor",
+    "d": 4.5,
+    "min": 3.6,
+    "max": 6.3,
+    "opcional": true
+   },
+   {
+    "id": "noite",
+    "rotulo": "Noite no escritório",
+    "parte": "dor",
+    "d": 3,
+    "min": 2.4,
+    "max": 4.2
+   },
+   {
+    "id": "dorme",
+    "rotulo": "Dorme em cima da mesa",
+    "parte": "dor",
+    "d": 2,
+    "min": 1.6,
+    "max": 2.8
+   },
+   {
+    "id": "ordem",
+    "rotulo": "Escreve a ordem no notebook",
+    "parte": "virada",
+    "d": 3.5,
+    "min": 2.8,
+    "max": 4.9
+   },
+   {
+    "id": "agentes",
+    "rotulo": "Os agentes saem do notebook",
+    "parte": "virada",
+    "d": 2,
+    "min": 1.6,
+    "max": 2.8
+   },
+   {
+    "id": "stW",
+    "rotulo": "Agente atende o WhatsApp",
+    "parte": "virada",
+    "d": 2,
+    "min": 1.6,
+    "max": 2.8
+   },
+   {
+    "id": "stF",
+    "rotulo": "Agente lança no financeiro",
+    "parte": "virada",
+    "d": 2,
+    "min": 1.6,
+    "max": 2.8
+   },
+   {
+    "id": "stC",
+    "rotulo": "Agente anota no CRM",
+    "parte": "virada",
+    "d": 2,
+    "min": 1.6,
+    "max": 2.8
+   },
+   {
+    "id": "stE",
+    "rotulo": "Agente organiza os e-mails",
+    "parte": "virada",
+    "d": 2,
+    "min": 1.6,
+    "max": 2.8
+   },
+   {
+    "id": "ok",
+    "rotulo": "Cartão \"Aguardando você\" e Confirmar",
+    "parte": "ok",
+    "d": 3,
+    "min": 2.4,
+    "max": 4.2
+   },
+   {
+    "id": "sai",
+    "rotulo": "Vai embora feliz",
+    "parte": "alivio",
+    "d": 2.5,
+    "min": 2.0,
+    "max": 3.5
+   },
+   {
+    "id": "fimNoite",
+    "rotulo": "Agentes trabalhando à noite",
+    "parte": "alivio",
+    "d": 2.6,
+    "min": 2.1,
+    "max": 3.6
+   },
+   {
+    "id": "fim",
+    "rotulo": "Cartão final",
+    "parte": "final",
+    "d": 4.4,
+    "min": 3.5,
+    "max": 6.2
+   }
+  ]
+ }
 }

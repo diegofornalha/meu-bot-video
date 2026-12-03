@@ -195,7 +195,7 @@ export function drawInbox(g, cw, ch, k, lista) {
   g.fillStyle = '#e4e9ee'; g.fillRect(18, 18, cw - 40, 96);
   g.fillStyle = NAVY; g.font = '700 40px Inter'; g.textBaseline = 'middle'; g.fillText('Caixa de entrada', 50, 66);
   g.fillStyle = '#e0453c'; g.beginPath(); g.arc(cw - 90, 66, 30, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '800 30px Inter'; g.textAlign = 'center'; g.fillText('!', cw - 90, 68); g.textAlign = 'left';
-  const subj = lista?.length >= 4 ? lista : ['Prazo do recurso', 'Cliente pedindo retorno', 'Boleto do escritório', 'Reunião remarcada', 'Contrato para revisar', 'Documentos pendentes', 'Cobrança de honorários', 'Audiência confirmada'];
+  const subj = lista?.length >= 4 ? lista : ['Pedido atrasado', 'Cliente pedindo retorno', 'Boleto da empresa', 'Reunião remarcada', 'Contrato para revisar', 'Documentos pendentes', 'Cobrança em aberto', 'Visita confirmada'];
   const off = (k * 90) % 90, first = Math.floor(k);
   for (let i = -1; i < 9; i++) {
     const y = 130 + i * 90 + off, s = subj[((first - i) % 8 + 8) % 8];
@@ -212,7 +212,7 @@ export function drawMess(g, cw, ch, k) {
   g.fillStyle = NAVY; g.font = '700 50px Garamond'; g.textBaseline = 'top'; g.fillText('Contas da empresa', 62, 62);
   g.strokeStyle = '#d9cdb5'; g.lineWidth = 4;
   for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(62, 220 + i * 100); g.lineTo(cw - 82, 220 + i * 100); g.stroke(); }
-  const rows = ['Luz', 'Aluguel', 'Honorários', 'Internet', 'Fornecedor'];
+  const rows = ['Luz', 'Aluguel', 'Serviços', 'Internet', 'Fornecedor'];
   g.font = '600 36px Inter';
   rows.forEach((r, i) => { g.fillStyle = '#8a94a0'; g.fillText(r, 64, 160 + i * 100); g.fillStyle = '#e0453c'; g.font = '800 48px Inter'; g.fillText('?', cw - 140 + Math.sin(k * 6 + i) * 6, 150 + i * 100); g.font = '600 36px Inter'; });
   g.save(); g.globalAlpha = .55; g.strokeStyle = '#e0453c'; g.lineWidth = 10; g.lineCap = 'round';

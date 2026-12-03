@@ -1,0 +1,34 @@
+meu-bot-video · motor "Assembly-Line Diagram" (assembly-line-diagram)
+
+## Imagem
+Tudo é desenhado em código (Canvas 2D), sem fotos, imagens externas ou modelos. A história, o prédio, as estações,
+os personagens e os planos são deste motor.
+
+A gramática de desenho de lib.js (chapas de cor fora de registro, canos com filete de brilho, placas numeradas, etiquetas
+de legenda, operário sem rosto, peso de linha que acompanha a câmera) foi adaptada de
+lemo-opuscar/styles/assembly-line-diagram/demo/lib.js:
+
+  Lemo-Opuscar — Copyright (c) 2026 SecondFirst Pty Ltd, trading as LemoLab — https://github.com/lemomo-ai/lemo-opuscar
+  MIT License
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+  documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+  persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and
+  this permission notice shall be included in all copies or substantial portions of the Software.
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+  WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+  COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+  OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Referências de estilo (só a gramática, nada traçado): Fritz Kahn, "Der Mensch als Industriepalast" (1926);
+Nigel Holmes, gráficos explicativos para a TIME.
+
+camera-viva.js: biblioteca do próprio meu-bot-video (estilos/lib).
+
+## Fontes (SIL Open Font License 1.1; textos das licenças em fonts/)
+- Big Shoulders Display (Patric King) — fonts/BigShouldersDisplay.ttf
+- Archivo (Omnibus-Type) — fonts/Archivo.ttf
+
+## Som
+Música: faixas de licença livre da biblioteca local ~/.cache/huashu-motion/music (ver LICENSE.md da biblioteca).
+Efeitos: todos sintetizados em numpy por mix.py.

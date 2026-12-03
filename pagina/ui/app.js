@@ -1,8 +1,9 @@
 // Estúdio do meu-bot-video. Mesmo jeito do meu-bot: você escreve uma frase, o agente faz o trabalho, e nada segue sem o seu OK.
 const $ = s => document.querySelector(s);
 const ETAPAS = [
-  ['Estilo', ''], ['Estrutura', ''], ['Ideia e história', ''], ['Roteiro', ''], ['Render', ''], ['Verificação', ''], ['Entrega', ''],
+  ['Estilo', ''], ['Estrutura', ''], ['Ideia e história', ''], ['Roteiro', ''], ['Áudio', ''], ['Render', ''], ['Verificação', ''], ['Entrega', ''],
 ];
+const NA = { roteiro: 3, audio: 4, render: 5, fim: 8 };   // posição de cada etapa na barra
 const api = async (url, opt = {}) => {
   const r = await fetch(url, { ...opt, headers: { 'content-type': 'application/json' }, body: opt.body && JSON.stringify(opt.body) });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || `erro ${r.status}`); return j;
@@ -84,10 +85,11 @@ async function abrirProjeto(id, novo = false) {
   if (s.projeto.etapa === 'editar') { $('#p-titulo').textContent = s.projeto.titulo; $('#p-sub').textContent = `Cópia · ${s.estilo?.nome || ''}${s.estrutura ? ' · ' + s.estrutura.nome : ''}`; desenhaEtapas(2, 2); return editarHistoria(id, s.projeto); }
   if (!s.projeto.ideia) return abrirIdeia(s);
   $('#p-titulo').textContent = s.projeto.titulo; $('#p-sub').textContent = `${s.estilo?.nome || ''} · ${s.projeto.ideia.nicho || ''} · pedido: “${s.projeto.frase}”`;
-  if (s.job && !s.job.previa && !s.job.pronto && !s.job.erro) { desenhaEtapas(4, 4); return acompanhar(id); }   // prévia em andamento não é o vídeo final
-  if (s.projeto.video) { desenhaEtapas(7, 7); return mostraVideo(id, s.projeto, s.job); }
-  if (s.roteiro) { desenhaEtapas(3, 3); return mostraRoteiro(id, s.roteiro, s.cenas); }
-  desenhaEtapas(3, 3); montarRoteiro(id);
+  if (s.job && !s.job.previa && !s.job.som && !s.job.pronto && !s.job.erro) { desenhaEtapas(NA.render, NA.render); return acompanhar(id); }   // prévia em andamento não é o vídeo final
+  if (s.projeto.video) { desenhaEtapas(NA.fim, NA.fim); return mostraVideo(id, s.projeto, s.job); }
+  if (s.roteiro && s.projeto.etapa === 'audio') { desenhaEtapas(NA.audio, NA.audio); return mostraAudio(id); }
+  if (s.roteiro) { desenhaEtapas(NA.roteiro, NA.roteiro); return mostraRoteiro(id, s.roteiro, s.cenas); }
+  desenhaEtapas(NA.roteiro, NA.roteiro); montarRoteiro(id);
 }
 async function montarRoteiro(id) {
   const b = balao('agente', el('span', { class: 'pensando' }, 'Transformando a história em cenas para o motor (cenas, textos, elenco, placas e música)'));
@@ -124,21 +126,23 @@ function mostraRoteiro(id, r, cenas) {
       try { await api('/api/elenco', { method: 'PUT', body: { personagens: pers } }); b.textContent = '✓ Elenco salvo para a série'; } catch (e) { b.textContent = e.message; b.disabled = false; } } }, 'Salvar este elenco para a série'),
     el('p', {}, `Música: ${r.musica.dor} (a dor) → ${r.musica.virada} (a virada)`));
   if (r.naoDaAinda?.length) card.append(el('div', { class: 'aviso' }, el('b', {}, 'O motor ainda não faz (fica de fora): '), r.naoDaAinda.join(' · ')));
-  const gerar = el('button', { class: 'primario' }, 'Aprovar e gerar vídeo'), refazer = el('button', {}, 'Refazer roteiro');
-  const coleta = () => ({ ...r, cenas: Object.fromEntries(Object.entries(boxes).map(([k, cb]) => [k, cb.checked])), textos: { ...r.textos, whatsapp: zap.length ? zap.map(i => i.value) : undefined, emails: mails.length ? mails.map(i => i.value) : undefined } });
+  const gerar = el('button', { class: 'primario' }, 'Aprovar roteiro'), refazer = el('button', {}, 'Refazer roteiro');
+  const semTempos = () => ({ ...r, cenas: Object.fromEntries(Object.entries(boxes).map(([k, cb]) => [k, cb.checked])), textos: { ...r.textos, whatsapp: zap.length ? zap.map(i => i.value) : undefined, emails: mails.length ? mails.map(i => i.value) : undefined } });
+  const mt = tabelaMinutagem(id, r, boxes, semTempos); card.append(mt.caixa);
+  const coleta = () => ({ ...semTempos(), tempos: mt.tempos() });
   card.append(el('div', { class: 'acoes' }, botaoPrevia(id, coleta, card), gerar, refazer, el('small', { class: 'sub' }, 'Prévia ~30 s · vídeo final ~1 min neste Mac.')));
   corpoP(card);
   refazer.onclick = () => { card.remove(); montarRoteiro(id); };
   gerar.onclick = async () => {
     gerar.disabled = refazer.disabled = true;
     const novo = coleta();
-    try { await api(`/api/projeto/${id}/roteiro`, { method: 'PUT', body: novo }); await api(`/api/projeto/${id}/gerar`, { method: 'POST' });
-      card.classList.remove('aguardando'); card.querySelector('.selo').textContent = 'Aprovado'; desenhaEtapas(4, 4); acompanhar(id);
+    try { await api(`/api/projeto/${id}/roteiro?aprovar=1`, { method: 'PUT', body: novo });
+      card.remove(); desenhaEtapas(NA.audio, NA.audio); mostraAudio(id);
     } catch (e) { corpoP(balao('erro', e.message)); gerar.disabled = refazer.disabled = false; }
   };
 }
 const cores = p => ['pele', 'camisa', 'gravata', 'cabelo'].map(k => el('span', { class: 'cor', title: k, style: `background:${p[k]}` }));
-const FASES = { 'compondo a trilha': 'Compondo a trilha (gerada em código, sem repetir música)', 'junção com o som': 'Juntando a prévia com o som', 'esperando o motor do estilo': 'Esperando o agente terminar o motor do estilo (só na 1ª vez)', preparando: 'Preparando o motor', som: 'Fazendo a trilha e os efeitos', render: 'Renderizando os quadros', acabamento: 'Brilho suave e junção com o som', 'verificação': 'Verificando com o kit (movimento, quadros parados, cortes)' };
+const FASES = { 'na fila': 'Na fila: outro vídeo está sendo gerado; este começa sozinho em seguida', 'compondo a trilha': 'Compondo a trilha (gerada em código, sem repetir música)', 'junção com o som': 'Juntando a prévia com o som', 'esperando o motor do estilo': 'Esperando o agente terminar o motor do estilo (só na 1ª vez)', preparando: 'Preparando o motor', voz: 'Gravando as falas com a voz local', som: 'Fazendo a trilha e os efeitos', render: 'Renderizando os quadros', acabamento: 'Brilho suave e junção com o som', 'verificação': 'Verificando com o kit (movimento, quadros parados, cortes)' };
 function acompanhar(id) {
   const b = balao('agente', el('span', { class: 'pensando', id: 'fase' }, 'Gerando o vídeo'), el('pre', { id: 'log', class: 'log' }));
   corpoP(b);
@@ -146,7 +150,7 @@ function acompanhar(id) {
     const s = await api(`/api/projeto/${id}`).catch(() => null); if (!s?.job) return;
     const j = s.job; b.querySelector('#fase').textContent = FASES[j.fase] || j.fase; b.querySelector('#log').textContent = j.log.slice(-6).join('\n');
     if (j.erro) { clearInterval(poll); b.replaceWith(balao('erro', 'O vídeo não saiu: ' + j.erro, el('pre', { class: 'log' }, j.log.slice(-12).join('\n')))); }
-    if (j.pronto) { clearInterval(poll); b.remove(); desenhaEtapas(7, 7); mostraVideo(id, s.projeto, j); estado(); }
+    if (j.pronto) { clearInterval(poll); b.remove(); desenhaEtapas(NA.fim, NA.fim); mostraVideo(id, s.projeto, j); estado(); }
   }, 1500);
 }
 function mostraVideo(id, p, j) {
@@ -206,22 +210,144 @@ function botaoPrevia(id, coleta, card) {
   return b;
 }
 
+// ——— minutagem: os segundos de cada cena, com o total ao lado da duração alvo ———
+const seg = v => `${(Math.round(v * 10) / 10).toLocaleString('pt-BR')} s`;
+const relogio = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+// boxes = caixas liga/desliga das cenas opcionais (pelo id da cena); roteiroAgora() devolve o roteiro como está na tela (sem `tempos`)
+function tabelaMinutagem(id, r, boxes, roteiroAgora) {
+  const caixa = el('div', { class: 'minutagem' }, el('h5', {}, 'Minutagem'), el('p', { class: 'sub' }, 'Lendo os tempos das cenas…'));
+  let campos = null;   // { id: input } quando o estilo deixa editar
+  const tempos = () => campos ? Object.fromEntries(Object.entries(campos).map(([k, i]) => [k, Number(i.value)]).filter(([, v]) => v > 0)) : (r.tempos || {});
+  api(`/api/projeto/${id}`).then(s => {
+    const m = s.minutagem;
+    if (!m) { caixa.replaceChildren(el('h5', {}, 'Minutagem'), el('p', { class: 'sub' }, `Este estilo ainda não deixa mudar os segundos de cada cena${s.duracaoTipica ? ` (o vídeo dele dura cerca de ${s.duracaoTipica} s)` : ''}.`)); return; }
+    campos = {}; const linhas = {}, inicios = {};
+    const tab = el('div', { class: 'mt-tab' });
+    for (const c of m.cenas) {
+      const i = el('input', { type: 'number', class: 'mt-seg', step: String(m.passo), min: String(c.min), max: String(c.max), value: String(r.tempos?.[c.id] ?? c.d), title: `de ${seg(c.min)} a ${seg(c.max)} (padrão ${seg(c.d)})` });
+      campos[c.id] = i; inicios[c.id] = el('span', { class: 'mt-ini' }, '');
+      linhas[c.id] = el('label', { class: 'mt-linha' }, inicios[c.id], el('span', { class: 'mt-rot' }, c.rotulo, c.opcional ? el('small', {}, ' · opcional') : null), i, el('span', { class: 'mt-un' }, 's'));
+      i.addEventListener('input', soma); i.addEventListener('change', () => { const v = Math.min(c.max, Math.max(c.min, Number(i.value) || c.d)); i.value = String(Math.round(v / m.passo) * m.passo).slice(0, 6); soma(); });
+      tab.append(linhas[c.id]);
+    }
+    const total = el('b', {}, ''), dif = el('span', { class: 'sub' }, ''), ajustar = el('button', {}, `Ajustar ao alvo (${seg(s.alvo)})`), padrao = el('button', {}, 'Voltar ao padrão');
+    const ligada = c => !c.opcional || !boxes[c.id] || boxes[c.id].checked;
+    function soma() { let acc = 0; for (const c of m.cenas) { const on = ligada(c); linhas[c.id].classList.toggle('fora', !on); campos[c.id].disabled = !on; inicios[c.id].textContent = on ? relogio(acc) : '—'; if (on) acc += Number(campos[c.id].value) || 0; }
+      total.textContent = `Total: ${seg(acc)}`; const d = acc - s.alvo; dif.textContent = Math.abs(d) < 0.05 ? ' · no alvo' : ` · ${seg(Math.abs(d))} ${d > 0 ? 'acima' : 'abaixo'} do alvo de ${seg(s.alvo)}`; }
+    for (const cb of Object.values(boxes)) cb.addEventListener('change', soma);
+    ajustar.onclick = async () => { ajustar.disabled = true;
+      try { const x = await api(`/api/projeto/${id}/ajustar`, { method: 'POST', body: { roteiro: { ...roteiroAgora(), tempos: tempos() } } }); for (const c of x.minutagem.cenas) campos[c.id].value = String(c.dur); soma(); }
+      catch (e) { dif.textContent = ' · ' + e.message; } ajustar.disabled = false; };
+    padrao.onclick = () => { for (const c of m.cenas) campos[c.id].value = String(c.d); soma(); };
+    caixa.replaceChildren(el('h5', {}, 'Minutagem (segundos de cada cena)'), tab, el('div', { class: 'acoes' }, total, dif, ajustar, padrao),
+      el('p', { class: 'sub' }, 'Tudo dentro da cena, a câmera e os efeitos de som esticam ou encolhem junto com ela.'));
+    soma();
+  }).catch(e => caixa.replaceChildren(el('h5', {}, 'Minutagem'), el('p', { class: 'sub' }, 'Não consegui ler os tempos das cenas: ' + e.message)));
+  return { caixa, tempos };
+}
+
+// ——— etapa de Áudio (opcional): escolher a trilha e ouvir o som com as marcas das cenas antes de renderizar ———
+async function mostraAudio(id) {
+  const s = await api(`/api/projeto/${id}`), r = s.roteiro;
+  const card = el('article', { class: 'cartao aguardando' }, el('span', { class: 'selo' }, 'Aguardando você'), el('h3', {}, 'Áudio'),
+    el('p', { class: 'sub' }, 'Opcional: escolha a trilha e ouça o som com as cenas marcadas antes de gastar o render. Se preferir, gere o vídeo direto.'));
+  const seletor = (papel, rot) => { const atual = r.musica?.[papel] || '', sel = el('select', { class: 'coment' });
+    const ops = [[atual, `${atual} (escolha do roteiro)`], ...(s.trilhas?.livres || []).filter(t => t.id !== atual).map(t => [t.id, `${t.id} · ${t.mood} · ${t.bpm} bpm`]), ...(s.trilhas?.climas || []).map(c => [`gerada:${c}`, `trilha gerada em código · ${c}`]).filter(([v]) => v !== atual)];
+    for (const [v, t] of ops) if (v) sel.append(el('option', { value: v }, t));
+    card.append(el('label', { class: 'campo' }, rot, sel)); return sel; };
+  const dor = seletor('dor', 'Na dor'), virada = seletor('virada', 'Na virada');
+  // narração (opcional): voz local, uma fala por cena; a duração da fala manda nos segundos da cena
+  const nar = el('div', { class: 'narracao' }); card.append(nar);
+  let voz = { ligada: false, provedor: 'kokoro', voz: s.voz?.vozes?.[0]?.id, velocidade: 1, ...(r.voz || {}) }, falas = { ...(r.falas || {}) }, estadoVoz = s.voz || {};
+  const cabe = c => Math.max(20, Math.floor((c.max - .5) * 12));
+  const desenhaVoz = () => {
+    nar.replaceChildren(el('h5', {}, 'Narração (opcional)'));
+    if (!s.minutagem) return nar.append(el('p', { class: 'sub' }, 'Este estilo ainda não aceita narração (só os que deixam mudar os tempos das cenas).'));
+    if (!estadoVoz.pronta) {
+      const b = el('button', {}, 'Preparar a voz local'), info = el('p', { class: 'sub' }, 'A voz roda neste Mac, sem conta e sem enviar nada para fora. Preparar baixa cerca de 350 MB, uma vez só.');
+      const acompanha = () => { b.disabled = true; const t2 = setInterval(async () => { const v = await api('/api/voz').catch(() => null); if (!v) return;
+        info.textContent = v.preparo?.fase === 'instalando' ? `Instalando a voz local… ${v.preparo.log.slice(-1)[0] || ''}`.slice(0, 160) : info.textContent;
+        if (v.pronta) { clearInterval(t2); estadoVoz = v; voz.ligada = true; desenhaVoz(); } else if (v.preparo?.fase === 'erro') { clearInterval(t2); b.disabled = false; nar.append(balao('erro', 'A voz não instalou: ' + v.preparo.erro)); } }, 2000); };
+      b.onclick = async () => { await api('/api/voz/preparar', { method: 'POST' }).catch(e => nar.append(balao('erro', e.message))); acompanha(); };
+      if (estadoVoz.preparo?.fase === 'instalando') acompanha();
+      return nar.append(info, b);
+    }
+    const liga = el('input', { type: 'checkbox' }); liga.checked = !!voz.ligada; liga.onchange = () => { voz.ligada = liga.checked; desenhaVoz(); };
+    nar.append(el('label', { class: 'cena' }, liga, ' Narrar este vídeo com a voz local'));
+    if (!voz.ligada) return;
+    const qual = el('select', { class: 'coment' }, (estadoVoz.vozes || []).map(v => el('option', { value: v.id }, v.nome))); qual.value = voz.voz; qual.onchange = () => { voz.voz = qual.value; };
+    const vel = el('select', { class: 'coment' }, [[0.9, 'mais devagar'], [1, 'normal'], [1.1, 'mais rápida']].map(([v, t]) => el('option', { value: String(v) }, t))); vel.value = String(voz.velocidade); vel.onchange = () => { voz.velocidade = Number(vel.value); };
+    const escrever = el('button', {}, Object.keys(falas).length ? 'Escrever as falas de novo' : 'Escrever as falas');
+    escrever.onclick = async () => { escrever.disabled = true; escrever.textContent = 'Escrevendo as falas…';
+      try { await api(`/api/projeto/${id}/roteiro`, { method: 'PUT', body: roteiro() }); const x = await api(`/api/projeto/${id}/falas`, { method: 'POST' }); falas = { ...(x.roteiro.falas || {}) }; desenhaVoz(); }
+      catch (e) { nar.append(balao('erro', e.message)); escrever.disabled = false; escrever.textContent = 'Escrever as falas'; } };
+    nar.append(el('label', { class: 'campo' }, 'Voz', qual), el('label', { class: 'campo' }, 'Ritmo', vel),
+      el('p', { class: 'sub' }, 'Uma fala curta por cena (deixe em branco onde só o som basta). Se a fala for mais longa que a cena, a cena estica até o limite dela.'), escrever);
+    const tab = el('div', { class: 'falas' });
+    for (const c of s.minutagem.cenas.filter(x => x.ligada)) {
+      const i = el('input', { class: 'coment', maxlength: String(estadoVoz.limite || 160), placeholder: 'sem fala', value: falas[c.id] || '' }), n = el('small', {}, '');
+      const conta = () => { n.textContent = `${i.value.length}/${cabe(c)}`; n.className = i.value.length > cabe(c) ? 'passou' : ''; };
+      i.oninput = () => { if (i.value.trim()) falas[c.id] = i.value; else delete falas[c.id]; conta(); }; conta();
+      tab.append(el('div', { class: 'fala' }, el('span', {}, c.rotulo), i, n));
+    }
+    nar.append(tab);
+  };
+  const roteiro = () => ({ ...r, musica: { dor: dor.value, virada: virada.value }, falas, voz });
+  desenhaVoz();
+  const ouvir = el('button', {}, '♪ Ouvir o som'), gerar = el('button', { class: 'primario' }, 'Gerar vídeo'), voltar = el('button', {}, 'Mudar o roteiro');
+  const area = el('div', { class: 'previa' });
+  card.append(area, el('div', { class: 'acoes' }, ouvir, gerar, voltar, el('small', { class: 'sub' }, 'O som leva alguns segundos · o vídeo final ~1 min neste Mac.')));
+  corpoP(card);
+  let t = null; const trava = v => { ouvir.disabled = gerar.disabled = voltar.disabled = v; };
+  ouvir.onclick = async () => {
+    trava(true); area.replaceChildren(el('span', { class: 'pensando' }, voz.ligada && Object.keys(falas).length ? 'Gravando as falas e fazendo a trilha e os efeitos…' : 'Fazendo a trilha e os efeitos…'), el('pre', { class: 'log' }));
+    try { await api(`/api/projeto/${id}/roteiro`, { method: 'PUT', body: roteiro() }); await api(`/api/projeto/${id}/som`, { method: 'POST' }); }
+    catch (e) { area.replaceChildren(balao('erro', e.message)); trava(false); return; }
+    t = setInterval(async () => {
+      const x = await api(`/api/projeto/${id}`).catch(() => null), j = x?.job; if (!j?.som) return;
+      area.querySelector('pre')?.replaceChildren(document.createTextNode(`${FASES[j.fase] || j.fase}\n${j.log.slice(-3).join('\n')}`));
+      if (j.erro) { clearInterval(t); area.replaceChildren(balao('erro', 'O som não saiu: ' + j.erro)); trava(false); }
+      if (j.pronto) { clearInterval(t); trava(false); ouvir.textContent = '♪ Ouvir de novo'; s.minutagem = x.minutagem; if (x.roteiro?.tempos) r.tempos = x.roteiro.tempos; else delete r.tempos;
+        const u = x.voz?.ultima; area.replaceChildren(...tocador(id, x.minutagem, u), ...(u?.avisos || []).map(a => balao('erro', a))); }
+    }, 1200);
+  };
+  gerar.onclick = async () => { trava(true); clearInterval(t);
+    try { await api(`/api/projeto/${id}/roteiro`, { method: 'PUT', body: roteiro() }); await api(`/api/projeto/${id}/gerar`, { method: 'POST' });
+      card.classList.remove('aguardando'); card.querySelector('.selo').textContent = 'Aprovado'; desenhaEtapas(NA.render, NA.render); acompanhar(id);
+    } catch (e) { corpoP(balao('erro', e.message)); trava(false); } };
+  voltar.onclick = async () => { trava(true); clearInterval(t);
+    try { const x = await api(`/api/projeto/${id}/roteiro?aprovar=0`, { method: 'PUT', body: roteiro() }); card.remove(); desenhaEtapas(NA.roteiro, NA.roteiro); mostraRoteiro(id, x.roteiro, s.cenas); }
+    catch (e) { corpoP(balao('erro', e.message)); trava(false); } };
+}
+// o som com a régua das cenas: clicar numa cena leva o som até ela; a cena que está tocando fica marcada
+function tocador(id, m, narr = null) {
+  const a = el('audio', { src: `/projetos/${id}/out/som.mp3?v=${Date.now()}`, controls: '', class: 'som' });
+  const com = narr?.falas?.length ? `trilha, efeitos e ${narr.falas.length} fala${narr.falas.length > 1 ? 's' : ''}` : 'trilha e efeitos';
+  if (!m) return [el('h5', {}, `Som do vídeo (${com})`), a];
+  const on = m.cenas.filter(c => c.ligada), agora = el('p', { class: 'sub' }, '');
+  const regua = el('div', { class: 'regua' }, on.map(c => { const b = el('button', { class: `trecho p-${c.parte}`, style: `flex:${c.dur} 1 0`, title: `${relogio(c.ini)} · ${c.rotulo} (${seg(c.dur)})` }, c.rotulo); b.onclick = () => { a.currentTime = c.ini; a.play(); }; c.b = b; return b; }));
+  a.addEventListener('timeupdate', () => { const c = on.findLast(x => a.currentTime >= x.ini) || on[0]; for (const x of on) x.b.classList.toggle('tocando', x === c); agora.textContent = `${relogio(a.currentTime)} · ${c.rotulo}`; });
+  return [el('h5', {}, `Som do vídeo (${seg(m.total)} · ${com}) · clique numa cena para ouvir a partir dela`), a, regua, agora];
+}
+
 // ——— roteiro de motores novos: textos editáveis, cenas liga/desliga ———
 function mostraRoteiroGenerico(id, r, card) {
-  const edit = []; const texto = (rot, obj, k) => { const i = el('input', { class: 'coment', value: obj[k] }); edit.push(() => { obj[k] = i.value; }); card.append(el('label', { class: 'campo' }, rot, i)); };
+  const boxes = {}; const edit = []; const texto = (rot, obj, k) => { const i = el('input', { class: 'coment', value: obj[k] }); edit.push(() => { obj[k] = i.value; }); card.append(el('label', { class: 'campo' }, rot, i)); };
   if (r.cenas && Object.keys(r.cenas).length) { card.append(el('h5', {}, 'Cenas (desmarque para tirar)'));
-    for (const k of Object.keys(r.cenas)) { const cb = el('input', { type: 'checkbox' }); cb.checked = r.cenas[k] !== false; edit.push(() => { r.cenas[k] = cb.checked; }); card.append(el('label', { class: 'cena' }, cb, ' ', k)); } }
+    for (const k of Object.keys(r.cenas)) { const cb = el('input', { type: 'checkbox' }); cb.checked = r.cenas[k] !== false; boxes[k] = cb; edit.push(() => { r.cenas[k] = cb.checked; }); card.append(el('label', { class: 'cena' }, cb, ' ', k)); } }
   card.append(el('h5', {}, 'Textos dentro da cena'));
   for (const [k, v] of Object.entries(r.textos || {})) { if (k === 'ordem') continue;
     if (Array.isArray(v)) v.forEach((_, i) => typeof v[i] === 'string' && texto(`${k} ${i + 1}`, v, i)); else if (typeof v === 'string') texto(k, r.textos, k); }
   card.append(el('p', {}, el('b', {}, 'Frase que o dono digita: '), r.textos?.ordem || ''), el('p', {}, `Música: ${r.musica?.dor} (a dor) → ${r.musica?.virada} (a virada)`));
   if (r.naoDaAinda?.length) card.append(el('div', { class: 'aviso' }, el('b', {}, 'O motor ainda não faz (fica de fora): '), r.naoDaAinda.join(' · ')));
-  const gerar = el('button', { class: 'primario' }, 'Aprovar e gerar vídeo'), refazer = el('button', {}, 'Refazer roteiro');
-  card.append(el('div', { class: 'acoes' }, botaoPrevia(id, () => { edit.forEach(f => f()); return r; }, card), gerar, refazer)); corpoP(card);
+  const gerar = el('button', { class: 'primario' }, 'Aprovar roteiro'), refazer = el('button', {}, 'Refazer roteiro');
+  const mt = tabelaMinutagem(id, r, boxes, () => { edit.forEach(f => f()); return r; }); card.append(mt.caixa);
+  const coleta = () => { edit.forEach(f => f()); r.tempos = mt.tempos(); return r; };
+  card.append(el('div', { class: 'acoes' }, botaoPrevia(id, coleta, card), gerar, refazer)); corpoP(card);
   refazer.onclick = () => { card.remove(); montarRoteiro(id); };
-  gerar.onclick = async () => { gerar.disabled = refazer.disabled = true; edit.forEach(f => f());
-    try { await api(`/api/projeto/${id}/roteiro`, { method: 'PUT', body: r }); await api(`/api/projeto/${id}/gerar`, { method: 'POST' });
-      card.classList.remove('aguardando'); card.querySelector('.selo').textContent = 'Aprovado'; desenhaEtapas(4, 4); acompanhar(id);
+  gerar.onclick = async () => { gerar.disabled = refazer.disabled = true;
+    try { await api(`/api/projeto/${id}/roteiro?aprovar=1`, { method: 'PUT', body: coleta() });
+      card.remove(); desenhaEtapas(NA.audio, NA.audio); mostraAudio(id);
     } catch (e) { corpoP(balao('erro', e.message)); gerar.disabled = refazer.disabled = false; } };
 }
 

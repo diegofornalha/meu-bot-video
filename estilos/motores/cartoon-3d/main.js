@@ -21,17 +21,22 @@ const blinkAt = (t, seed) => { const per = 1.4 + rnd(seed) * 0.9; return ((t + r
 // ——— roteiro (projetos/<id>/roteiro.json, copiado para cá no build): liga/desliga cenas, textos, elenco, placas ———
 const RT = await fetch('./roteiro.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
 // tempos da v12 (início e duração de cada cena); A(t) leva um tempo da v12 para a linha do tempo deste roteiro
-const BASE = [['emails', 0, 4], ['whats', 4, 4.5], ['pilha', 8.5, 4.5], ['contas', 13, 4.5], ['espera', 17.5, 4], ['vizinha', 21.5, 4.5], ['noite', 26, 3], ['dorme', 29, 2],
-  ['ordem', 31, 3.5], ['agentes', 34.5, 2], ['stW', 36.5, 2], ['stF', 38.5, 2], ['stC', 40.5, 2], ['stE', 42.5, 2], ['ok', 44.5, 3], ['sai', 47.5, 2.5], ['fimNoite', 50, 2.6], ['fim', 52.6, 4.4]];
-const OPCIONAIS = ['emails', 'whats', 'pilha', 'contas', 'espera', 'vizinha'];
+const TP = await fetch('./tempos.json').then(r => r.json());
+const BASE = TP.cenas, OPCIONAIS = TP.opcionais;
 const ON = Object.fromEntries(BASE.map(([k]) => [k, !(OPCIONAIS.includes(k) && RT.cenas && RT.cenas[k] === false)]));
+// Linha do tempo de base (durações padrão): é nela que as cenas, a câmera e o relógio são escritos.
 const START = {}; { let acc = 0; for (const [k, , d] of BASE) { START[k] = acc; if (ON[k]) acc += d; } }
-const A = abs => { for (let i = BASE.length - 1; i >= 0; i--) { const [k, s0, d] = BASE[i]; if (abs >= s0) return START[k] + (ON[k] ? abs - s0 : 0); } return abs; };
-export const DUR = START.fim + 4.4;
-const T0 = {
-  emails: 0, whats: 4.0, pilha: 8.5, tomba: 11.6, contas: 13.0, cafe: 15.6, espera: 17.5, vizinha: 21.5, noite: 26.0, dorme: 29.0,
-  ordem: 31.0, agentes: 34.5, stW: 36.5, stF: 38.5, stC: 40.5, stE: 42.5, ok: 44.5, okTap: 46.1, sai: 47.5, fimNoite: 50.0, fim: 52.6,
-};
+const A = abs => { for (let i = BASE.length - 1; i >= 0; i--) { const [k, s0] = BASE[i]; if (abs >= s0) return START[k] + (ON[k] ? abs - s0 : 0); } return abs; };
+// Minutagem: roteiro.tempos[cena] troca a duração de uma cena. O filme inteiro continua rodando na linha de base; o tempo
+// real é deformado cena a cena (paraBase). Tudo dentro da cena estica ou encolhe junto, e o mix.py usa a mesma conta
+// (A() dele já devolve o tempo real), então cada efeito sonoro cai no mesmo quadro do evento que ele acompanha.
+const D = Object.fromEntries(BASE.map(([k, , d]) => { const v = Number(RT.tempos?.[k]); return [k, Number.isFinite(v) && v > 0 ? v : d]; }));
+const REAL = {}; { let acc = 0; for (const [k] of BASE) { REAL[k] = acc; if (ON[k]) acc += D[k]; } }
+const LIGADAS = BASE.filter(([k]) => ON[k]);
+const paraBase = t => { let c = LIGADAS[0]; for (const x of LIGADAS) { if (t >= REAL[x[0]]) c = x; else break; } const [k, , d] = c; return START[k] + (t - REAL[k]) * d / D[k]; };
+const paraReal = tb => { let c = LIGADAS[0]; for (const x of LIGADAS) { if (tb >= START[x[0]]) c = x; else break; } const [k, , d] = c; return REAL[k] + (tb - START[k]) * D[k] / d; };
+export const DUR = REAL.fim + D.fim;
+const T0 = TP.marcas;   // instantes com nome (na linha de base): começo das cenas e eventos no meio delas
 export const T = Object.fromEntries(Object.entries(T0).map(([k, v]) => [k, A(v)]));
 const FIM = T.fim;
 // hora do relógio na parede por instante
@@ -81,7 +86,7 @@ const coins = makePool(scene, 'coin', 26), envs = makePool(scene, 'env', 26); en
 const bills = makePool(scene, 'env', 14); bills.forEach(b => b.rotation.order = 'YXZ'); bills.forEach(b => b.children[0].material = new THREE.MeshToonMaterial({ color: '#f6e7b0' }));
 const toon = c => new THREE.MeshToonMaterial({ color: c });
 const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.2, 0.36, 24, 1, true), new THREE.MeshToonMaterial({ color: '#cfe8f0', side: THREE.DoubleSide })); jar.position.set(1.55, 0.18, -0.25); scene.add(jar);
-const jarLab = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.15), signMat(RT.placas?.pote || 'HONORÁRIOS', '#f2c230', '#5a3a00', { w: 512, h: 150, font: 'Inter', size: 62 })); jarLab.position.set(1.55, 0.48, -0.03); scene.add(jarLab);
+const jarLab = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.15), signMat(RT.placas?.pote || 'CAIXA', '#f2c230', '#5a3a00', { w: 512, h: 150, font: 'Inter', size: 62 })); jarLab.position.set(1.55, 0.48, -0.03); scene.add(jarLab);
 const tray = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.36), toon('#c0353a')); tray.position.set(-1.25, DT + 0.04, -0.15); scene.add(tray);
 const trayLab = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.13), signMat('URGENTE', '#c0353a', '#ffffff', { w: 400, h: 124, font: 'Inter', size: 66 })); trayLab.position.set(-1.25, DT + 0.2, 0.04); scene.add(trayLab);
 const cal = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), signMat('SEXTA', '#ffffff', '#c0353a', { w: 400, h: 400, font: 'Inter', size: 96 })); cal.position.set(-3.95, 2.0, -3.38); scene.add(cal);
@@ -524,4 +529,4 @@ function overlay(t) {
   if (t >= FIM) endCard(t);
 }
 await Promise.all([400, 500, 600, 700, 800].flatMap(w => [`${w} 40px Inter`, `${w} 40px Garamond`]).map(f => document.fonts.load(f)));
-window.DUR = DUR; window.T = T; window.render = t => frame(t); frame(0); window.READY = true;
+window.DUR = DUR; window.T = Object.fromEntries(Object.entries(T).map(([k, v]) => [k, paraReal(v)])); window.MARCAS = window.T; window.render = t => frame(paraBase(t)); frame(0); window.READY = true;

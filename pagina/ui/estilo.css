@@ -102,3 +102,20 @@ textarea.coment { resize: vertical; font: inherit; }
 .avaliar-video .ajustes { margin: 0; padding-left: 18px; font-size: .9em; color: var(--sub, inherit); }
 .previa { margin-top: 12px; display: grid; gap: 8px; }
 .previa-video { max-width: 260px; }
+
+/* minutagem do roteiro e régua de cenas do áudio */
+.minutagem { margin-top: 10px; } .minutagem .sub { margin: 4px 0 6px; }
+.mt-tab { display: grid; gap: 2px; max-width: 560px; }
+.mt-linha { display: grid; grid-template-columns: 38px 1fr 74px 12px; gap: 8px; align-items: center; font-size: 13px; padding: 2px 0; border-bottom: 1px solid var(--line); }
+.mt-linha.fora { opacity: .45; text-decoration: line-through; } .mt-ini { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+.mt-rot small { color: var(--muted); } .mt-seg { width: 100%; text-align: right; font: inherit; padding: 2px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--fg); } .mt-un { color: var(--muted); }
+.som { width: 100%; max-width: 560px; }
+.regua { display: flex; gap: 2px; max-width: 560px; height: 30px; }
+.trecho { min-width: 0; padding: 0 3px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--muted); cursor: pointer; }
+.trecho.p-virada, .trecho.p-ok { background: var(--ok-bg); } .trecho.p-final { background: var(--warn-bg); }
+.trecho.tocando { border-color: var(--accent); color: var(--fg); font-weight: 600; }
+
+/* narração: uma fala por cena */
+.narracao { margin-top: 12px; max-width: 560px; } .narracao h5 { margin-bottom: 4px; }
+.falas { display: grid; gap: 4px; margin-top: 8px; } .fala { display: grid; grid-template-columns: 150px 1fr 46px; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
+.fala small { text-align: right; font-variant-numeric: tabular-nums; } .fala small.passou { color: #c0353a; font-weight: 600; }

@@ -1,0 +1,15 @@
+{
+  "_": "O cartão final de todo vídeo (CTA). Fonte única dos textos: o CONTRATO.md e os motores seguem este arquivo.",
+  "icone": {
+    "fundo": "#1f6feb",
+    "texto": "mb",
+    "corDoTexto": "#ffffff"
+  },
+  "marca": "meu-bot-video",
+  "endereco": "agentesgrok.com/meu-bot-video",
+  "requisito": "Para Mac com chip Apple (M1 ou mais novo)",
+  "naoUsar": [
+    "Testar grátis por 3 dias",
+    "Sem cartão de crédito"
+  ]
+}

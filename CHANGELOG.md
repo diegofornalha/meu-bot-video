@@ -3,6 +3,42 @@
 Uma seção por versão, a mais nova em cima, em linguagem de quem usa. A versão é a do `modulos.json` (campo `versao`,
 formato `x.y.z`, como no meu-bot): é por ela que o app mostra o botão **Atualizar** no módulo. Regra em `README.md` › Versões.
 
+## 0.6.0 · 2 dez 2026
+### Novo
+- Narração opcional, na etapa Áudio: uma voz local (roda neste Mac, sem conta e sem enviar nada para fora) lê uma fala curta por cena. O agente escreve as falas e você edita; três vozes em português e três ritmos.
+- A fala manda no tempo: a cena dura pelo menos a fala dela (dentro do limite da cena), e a trilha e os efeitos abaixam enquanto a voz fala.
+- Aviso quando a fala não cabe na cena ("encurte o texto") e quando a gravação soa diferente do texto ("confira a pronúncia").
+- "Preparar a voz local" baixa a voz (cerca de 350 MB) uma vez só. Vale nos estilos com minutagem editável.
+
+## 0.5.0 · 2 dez 2026
+### Novo
+- Minutagem editável em mais quatro estilos: Art Deco (por grupo de planos), Blueprint, Crayon Book e Archive Lighttable. Cada estilo tem a sua faixa, medida: o Crayon Book e o Blueprint só encolhem, porque esticados reprovam na verificação de ritmo.
+- Os estilos Art Deco, Blueprint e Crayon Book passam a vir com o módulo.
+### Fica como está
+- No Rhythm Game Show os tempos aparecem mas não dá para mexer: ele é todo na batida da música, e esticar uma cena tiraria os efeitos do compasso.
+
+## 0.4.0 · 2 dez 2026
+### Novo
+- O roteiro mostra a minutagem: cada cena com o segundo em que começa e quanto dura, e você muda os segundos de cada uma. "Ajustar ao alvo" leva o total para a duração alvo do módulo (a opção "Duração alvo" passa a valer). Por enquanto nos estilos Cartoon 3D e Assembly-Line Diagram; nos outros os tempos aparecem sem deixar mexer.
+- Etapa nova, **Áudio**, depois do roteiro e antes do vídeo: escolha a trilha da dor e a da virada e ouça o som do vídeo (trilha e efeitos) em poucos segundos, com as cenas marcadas numa régua. É opcional: dá para gerar o vídeo direto.
+- O som acompanha a imagem em qualquer minutagem: esticar ou encolher uma cena leva junto os efeitos dela.
+- O estilo Assembly-Line Diagram passa a vir com o módulo.
+### Mudou
+- Melhoria num estilo já montado chega a quem já o tem: ao subir, o Estúdio troca o motor antigo pelo novo e guarda o antigo em `copias/` na pasta de dados.
+### Corrigido
+- As ferramentas de render eram procuradas na Mesa (`~/Desktop/video-mkt-meu-bot`); agora ficam em `~/.local/share/meu-bot-video/fontes`.
+
+## 0.3.0 · 1 dez 2026
+### Novo
+- Dá para trabalhar em vários vídeos ao mesmo tempo: o agente atende até 3 pedidos juntos (as ideias de um vídeo enquanto escreve o roteiro de outro) e o que passar disso espera a vez. Saiu o aviso "o agente já está trabalhando em outro pedido".
+- Pedir um vídeo enquanto outro está sendo gerado não dá mais erro: ele entra na fila e começa sozinho quando o anterior termina. A geração continua sendo um vídeo por vez, porque cada uma usa a máquina inteira.
+### Mudou
+- O cartão final dos vídeos passa a divulgar o **meu-bot-video**: ícone, "meu-bot-video" e agentesgrok.com/meu-bot-video. Saem "Testar grátis por 3 dias" e "Sem cartão de crédito". Vale para os estilos montados daqui em diante; os estilos já prontos trocam o cartão numa próxima versão.
+- O personagem principal não tem mais nome nem profissão fixos (era o "Dr. Rafael", advogado): a profissão e o nome do negócio vêm do seu pedido.
+### Corrigido
+- Quem instala o módulo pela primeira vez não recebe mais as avaliações, os projetos de exemplo e o histórico de outra pessoa.
+- O registro do Estúdio (`server.log`) fica na pasta de dados, não na pasta do módulo.
+
 ## 0.2.0 · 30 nov 2026
 ### Novo
 - Opção "Montar o motor com vários agentes ao mesmo tempo" na página do módulo: na 1ª vez de cada estilo, a montagem é dividida entre agentes simultâneos. Em teste; vem desligada.
