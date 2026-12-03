@@ -3,6 +3,11 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-tela`) e na marca `tela-v<versão>` do git.
 
+## 0.1.2 — 2026-12-03
+
+### Corrigido
+- Um "null" solto aparecia ao lado de "Olhar lançamentos agora" quando o vigia não tinha erro.
+
 ## 0.1.1 — 2026-12-03
 
 ### Corrigido

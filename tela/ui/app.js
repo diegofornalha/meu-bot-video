@@ -18,14 +18,14 @@ const editando = new Set(); let ultimo = null;
 function situacao(e) {
   const s = $('#situacao'); s.textContent = '';
   const selo = (txt, cls) => el('span', { class: `selo ${cls || ''}` }, txt);
-  s.append(
+  s.append(...[
     selo(`${e.app} ${e.versaoDoApp || '(não instalado)'}`, e.versaoDoApp ? 'ok' : 'erro'),
     selo(e.controle === 'ligado' ? 'controle remoto ligado' : e.controle, e.controle === 'ligado' ? 'ok' : 'erro'),
     selo(e.openscreen.instalado ? `OpenScreen ${e.openscreen.versao}` : 'OpenScreen não instalado', e.openscreen.ok ? 'ok' : 'erro'),
     selo(e.vigia.minutos ? `vigia a cada ${e.vigia.minutos} min · ${e.vigia.estado}` : 'vigia desligado', e.vigia.erro ? 'erro' : 'espera'),
     e.vigia.erro ? selo(e.vigia.erro, 'erro') : null,
     el('button', { onclick: async ev => { ev.target.disabled = true; await api('POST', '/api/lancamentos/verificar').catch(x => alerta(x)); setTimeout(atualiza, 1500); } }, 'Olhar lançamentos agora'),
-  );
+  ].filter(Boolean));   // append(null) escreveria "null" na tela
 }
 
 function tabelaPassos(rt) {
