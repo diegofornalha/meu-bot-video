@@ -214,6 +214,8 @@ async function produzir(id) {
       muda(id, x => { x.etapa = 'revisando'; x.captura = { segundos: +cap.segundos.toFixed(1), qps: Math.round(cap.qps) }; });
       registro('revisando a gravação: dado pessoal, passos e o que fugiu do roteiro');
       rev = await revisar({ ...p, roteiro }, cap, pasta);
+      // O app viu mão de fora (clique, tecla ou rolagem de verdade que não veio do controle): não é perfeita.
+      if (cap.fora?.length) rev = { ...rev, problemas: [...rev.problemas, `fora do roteiro: alguém mexeu na janela ${cap.fora.length} vez(es) durante a gravação`] };
       if (perfeita(rev)) { registro(`gravação perfeita na tentativa ${tentativa}`); break; }
       registro(`tentativa ${tentativa} não ficou perfeita: ${rev.problemas.slice(0, 3).join(' · ')}`);
       if (tentativa >= TENTATIVAS) break;

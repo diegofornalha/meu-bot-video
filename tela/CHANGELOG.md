@@ -3,6 +3,12 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-tela`) e na marca `tela-v<versão>` do git.
 
+## 0.2.1 — 2026-12-03
+
+### Corrigido
+- A gravação liga o modo gravação do meu-bot: o e-mail da conta e as prévias das conversas não aparecem no vídeo (sem
+  desfoque), e se alguém mexer na janela durante a gravação ela não sai como perfeita e é gravada de novo.
+
 ## 0.2.0 — 2026-12-03
 
 ### Novo
