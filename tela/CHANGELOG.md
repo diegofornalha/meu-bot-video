@@ -3,6 +3,12 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-tela`) e na marca `tela-v<versão>` do git.
 
+## 0.2.5 — 2026-12-03
+
+### Corrigido
+- O preparo do roteiro começa numa página do app, não numa conversa aberta da pessoa: o que ela escreveu não entra no
+  vídeo (no onboarding, a conversa dela ficava atrás do tour).
+
 ## 0.2.4 — 2026-12-03
 
 ### Corrigido
