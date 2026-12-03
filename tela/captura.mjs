@@ -28,6 +28,15 @@ export function centroDaMudanca(a, b) {
   return { x: (x1 + x2 + 1) / 2 / W, y: (y1 + y2 + 1) / 2 / H };
 }
 
+/** Fração da tela que mudou entre dois quadros (0 a 1), para saber se a tela já parou; null se o ffmpeg falhar. */
+export function fracaoMudou(a, b) {
+  const W = 160, H = 208;
+  const r = spawnSync(ffmpeg, ['-v', 'error', '-i', a, '-i', b, '-filter_complex', `[0][1]blend=all_mode=difference,format=gray,scale=${W}:${H}:flags=area`, '-f', 'rawvideo', '-'], { maxBuffer: 1 << 20 });
+  if (r.status !== 0 || !r.stdout || r.stdout.length < W * H) return null;
+  let n = 0; for (let i = 0; i < W * H; i++) if (r.stdout[i] > 24) n++;
+  return n / (W * H);
+}
+
 /** Executa o roteiro e grava. `log(linha)` acompanha; devolve { video, ponteiro, marcas, segundos, qps }. */
 export async function gravar(roteiro, pasta, { log = console.log } = {}) {
   const app = roteiro.app || 'meu-bot-staging', maquina = roteiro.maquina || 'local';
@@ -42,6 +51,18 @@ export async function gravar(roteiro, pasta, { log = console.log } = {}) {
   try { await c.chama('depuracao', { on: false }); } catch {}   // a faixa de depuração não entra no vídeo
   await dorme(1200);
   if (roteiro.preparo) for (const a of roteiro.preparo) await executa(a, true);   // estado da primeira cena, antes de gravar
+  // A tela termina de mudar antes de gravar (o preparo abre página, o tour recomeça e a página atrás se refaz): espera
+  // dois quadros quase iguais (menos de 2% diferente; os bonequinhos do tour mexem pouco), até 6 s.
+  if (roteiro.preparo?.length) {
+    const a = path.join(quadros, 'quieto-a.png'), b = path.join(quadros, 'quieto-b.png');
+    fs.writeFileSync(a, await c.imagem({ maquina }));
+    for (const fim = Date.now() + 6000; Date.now() < fim;) {
+      await dorme(500); fs.writeFileSync(b, await c.imagem({ maquina }));
+      const f = fracaoMudou(a, b); if (f !== null && f < 0.02) break;
+      fs.copyFileSync(b, a);
+    }
+    fs.rmSync(a, { force: true }); fs.rmSync(b, { force: true });
+  }
   // Modo gravação do app (meu-bot ≥ PR #592): esconde e-mail e prévias e anota mão de fora. App mais velho: segue sem.
   let modoGravacao = false;
   try { await c.chama('ui_gravacao', { maquina, on: true }); modoGravacao = true; } catch { log('o app não tem o modo gravação (meu-bot antigo): o e-mail fica para o desfoque'); }
