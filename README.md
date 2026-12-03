@@ -1,6 +1,8 @@
 # meu-bot-video
 
-Produto de módulos do [meu-bot](https://github.com/diegofornalha/meu-bot) para **vídeos cartoon 3D de divulgação**.
+Produto de módulos do [meu-bot](https://github.com/diegofornalha/meu-bot) com dois módulos de vídeo: **Vídeo cartoon**
+(vídeos cartoon 3D de divulgação) e **Vídeo de tela** (o passo a passo de cada novidade do meu-bot, gravado nas telas
+do próprio app; seção [Vídeo de tela](#vídeo-de-tela)).
 O app que o abre é o derivado **meu-bot-video-staging** (repositório `meu-bot-video-app`, só ficha e ícone).
 
 O jeito é o do meu-bot: **você escreve uma frase, o agente faz o trabalho**, e nada segue sem o seu OK. Cada avaliação
@@ -23,11 +25,12 @@ docs/repos.md         qual repositório usar em cada etapa, avaliado ao longo do
 ```
 
 ## Versões
-Mesmo formato do meu-bot: `x.y.z`. A versão vale em três lugares, sempre iguais (o `ferramentas/checar.sh` confere):
+Mesmo formato do meu-bot: `x.y.z`, uma por módulo. O Vídeo de tela tem a dele em `tela/CHANGELOG.md` e na marca
+`tela-vX.Y.Z`; o resto deste parágrafo é o Vídeo cartoon. A versão vale em três lugares, sempre iguais (o `ferramentas/checar.sh` confere):
 `versao` no `modulos.json` (é por ela que o app mostra **Atualizar** no módulo), a seção de cima do `CHANGELOG.md` e a marca
 `vX.Y.Z` no git. Toda mudança que precisa chegar a quem usa sobe a versão no mesmo commit e ganha uma linha no `CHANGELOG.md`,
 em linguagem de quem usa: `z` para correção, `y` para coisa nova, `x` para o que quebra projeto ou motor antigo. Depois do push:
-`git tag vX.Y.Z && git push origin vX.Y.Z`. Canal de teste separado (staging) ainda não existe: o que está no `main` é o que o app baixa.
+as marcas saem sozinhas quando o workflow Entrar mescla a PR. Canal de teste separado (staging) ainda não existe: o que está no `main` é o que o app baixa.
 
 ## PR entra sozinha
 Como no meu-bot, nenhuma pessoa é gargalo: PR de quem é do repositório entra na `main` sem ninguém apertar botão.
@@ -36,6 +39,26 @@ Como no meu-bot, nenhuma pessoa é gargalo: PR de quem é do repositório entra 
 - Segura a PR: rascunho, rótulo `nao-mesclar`, "NÃO MESCLAR" no título, conversa da revisão sem resolver, conflito ou checagem falhando. Depois de resolver as conversas, chame de novo: `gh workflow run entrar.yml`.
 - PR empilhada (base em outro branch) espera a de baixo entrar. PR que mexe em `.github/workflows` entra à mão (o token do Actions não pode).
 - Quem usa o app recebe sozinho: o meu-bot-video-staging faz `git pull` da `main` deste repositório e reinstala o módulo quando a versão do `modulos.json` sobe.
+
+## Vídeo de tela
+O segundo módulo (`video-tela`, página "Estúdio de tela" em 127.0.0.1:8867, pasta `modulo-tela/` + `tela/`, versão e
+changelog próprios em `tela/CHANGELOG.md`, marca `tela-v<x>` no git).
+
+- **Sozinho a cada lançamento:** o vigia olha os stagings do meu-bot (`gh release list`, a cada 30 min, opção
+  `VIGIAR_MIN`). Quando o app deste Mac já está na versão nova, cada item novo das notas vira um projeto: o agente olha o
+  app (`tela/olhar.mjs`) e escreve o roteiro, ou diz por que a novidade não aparece nas telas. Com "Gravar sozinho"
+  (padrão), a gravação sai em seguida.
+- **Gravação sem permissão de tela:** o app é dirigido pelo controle remoto dele (`tela/controle.mjs`: `pagina_abrir`,
+  `ui_clicar`, `ui_digitar`, `print_janela`), ~30 a 45 imagens por segundo da própria janela. Precisa do app aberto e do
+  Controle remoto ligado. O Estúdio nunca clica em Sair, Remover, Apagar, Enviar, Desligar e afins.
+- **Revisão e montagem:** um agente olha a gravação a 1 quadro por segundo e desfoca dado pessoal (e-mail, nome, token,
+  caminho com usuário); o [OpenScreen](https://github.com/getopenscreen/openscreen) 2.4.0 (MIT, instalado da release
+  oficial pelo `modulo-tela/instalar.sh`) põe cursor, zoom nos cliques, título e um texto por passo, e exporta.
+- **Entrega:** `<entregas>/passo-a-passo/<projeto>.mp4`. Nada é publicado sem o seu "sim".
+- **Regras** (ritmo, zooms, textos, revisão, destinos): `tela/REGRAS.md`. **O que usamos do OpenScreen:**
+  `tela/OPENSCREEN.md`. Tudo o que importava do repositório dele está nesses arquivos e em `tela/captura.mjs`.
+- Testar à parte: `MEU_BOT_VIDEO_DADOS=/tmp/x MODULO_OPCOES=opcoes.json PORTA=8868 node tela/server.mjs`, com
+  `opcoes.json` = `{"APP":"meu-bot-video-staging","VIGIAR_MIN":0}`.
 
 ## Onde ficam os dados
 Tudo o que é seu ou é gerado mora **fora do repositório**, em `~/.local/share/meu-bot-video` (ou `MEU_BOT_VIDEO_DADOS`):

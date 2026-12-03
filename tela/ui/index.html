@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estúdio de tela</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <h1>Estúdio de tela</h1>
+  <p class="sub">O passo a passo de cada novidade do meu-bot, gravado nas telas do próprio app.</p>
+  <div id="situacao" class="situacao"></div>
+</header>
+<main>
+  <section class="cartao">
+    <h2>Novo passo a passo</h2>
+    <form id="form-novo">
+      <textarea id="pedido" rows="2" placeholder="O que o vídeo deve mostrar? Ex.: como ligar um módulo na página Módulos"></textarea>
+      <div class="linha"><select id="destino"></select><button type="submit">Escrever o roteiro</button></div>
+    </form>
+  </section>
+  <section id="lista"></section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

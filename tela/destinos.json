@@ -1,0 +1,5 @@
+{
+ "tutorial": { "rotulo": "Passo a passo (no formato da janela do app, 1080p)", "formato": "auto", "qualidade": "good", "qps": 30, "segundos": [10, 90], "mb": 50 },
+ "reels": { "rotulo": "Reels / Shorts (9:16, 1080×1920)", "formato": "9:16", "qualidade": "good", "qps": 30, "segundos": [15, 60], "mb": 50 },
+ "pr": { "rotulo": "Vídeo de PR (16:9, 720p, até 10 MB)", "formato": "16:9", "qualidade": "medium", "qps": 30, "segundos": [10, 30], "mb": 10 }
+}

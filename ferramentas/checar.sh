@@ -1,7 +1,7 @@
 #!/bin/sh
 # Checagem rápida e só de leitura: sintaxe do JS, JSONs, motores e o Estúdio no ar. Não muda nada.
 RAIZ=$(cd "$(dirname "$0")/.." && pwd); cd "$RAIZ"; export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"; ERROS=0
-for f in pagina/server.mjs pagina/minutagem.mjs pagina/voz.mjs ferramentas/*.mjs pagina/ui/app.js estilos/catalogo.mjs estilos/motores/*/main.js estilos/motores/*/scene.js; do
+for f in pagina/server.mjs pagina/minutagem.mjs pagina/voz.mjs ferramentas/*.mjs pagina/ui/app.js tela/*.mjs tela/ui/app.js estilos/catalogo.mjs estilos/motores/*/main.js estilos/motores/*/scene.js; do
   [ -f "$f" ] || continue; node --check "$f" 2>/dev/null && echo "ok   js    $f" || { echo "ERRO js    $f"; ERROS=$((ERROS+1)); }; done
 for f in config.json modulos.json estruturas/estruturas.json estilos/catalogo.json estilos/motores/*/estilo.json projetos/*/projeto.json projetos/*/roteiro.json; do
   [ -f "$f" ] || continue; node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))" 2>/dev/null && echo "ok   json  $f" || { echo "ERRO json  $f"; ERROS=$((ERROS+1)); }; done
@@ -18,8 +18,12 @@ curl -fsS -m 3 http://127.0.0.1:8865/api/saude >/dev/null 2>&1 && echo "ok   Est
 DADOS=${MEU_BOT_VIDEO_DADOS:-$HOME/.local/share/meu-bot-video}; PY="$DADOS/.venv/bin/python"; [ -x "$PY" ] || PY=.venv/bin/python
 [ -x "$PY" ] && "$PY" -c "import numpy,soundfile" 2>/dev/null && echo "ok   .venv com numpy e soundfile ($PY)" || { echo "ERRO .venv sem numpy/soundfile"; ERROS=$((ERROS+1)); }
 [ -d "$DADOS/projetos" ] && echo "ok   dados em $DADOS (projetos, gostos e motores montados ficam lá)" || echo "aviso sem pasta de dados ainda ($DADOS): nasce na primeira subida do Estúdio"
-# versão: modulos.json, a seção de cima do CHANGELOG.md e (aviso) a marca do git andam juntas
-V=$(node -e "console.log(require('$RAIZ/modulos.json').modulos[0].versao)"); C=$(sed -n 's/^## \([0-9][0-9.]*\).*/\1/p' CHANGELOG.md | head -1)
-[ "$V" = "$C" ] && echo "ok   versão $V no modulos.json e no CHANGELOG.md" || { echo "ERRO versão: modulos.json diz $V e o CHANGELOG.md diz ${C:-nada}"; ERROS=$((ERROS+1)); }
-git -C "$RAIZ" rev-parse -q --verify "refs/tags/v$V" >/dev/null 2>&1 && echo "ok   marca v$V no git" || echo "aviso falta a marca v$V no git (git tag v$V && git push origin v$V)"
+# versão de cada módulo: modulos.json, a seção de cima do changelog dele e (aviso) a marca do git andam juntas.
+# Vídeo cartoon: CHANGELOG.md e marca v<x>; Vídeo de tela: tela/CHANGELOG.md e marca tela-v<x>.
+for par in "video-cartoon CHANGELOG.md v" "video-tela tela/CHANGELOG.md tela-v"; do set -- $par
+  V=$(node -e "const m=require('$RAIZ/modulos.json').modulos.find(x=>x.id==='$1');console.log(m?m.versao:'')"); [ -n "$V" ] || continue
+  C=$(sed -n 's/^## \([0-9][0-9.]*\).*/\1/p' "$2" 2>/dev/null | head -1)
+  [ "$V" = "$C" ] && echo "ok   versão $1 $V no modulos.json e no $2" || { echo "ERRO versão $1: modulos.json diz $V e o $2 diz ${C:-nada}"; ERROS=$((ERROS+1)); }
+  git -C "$RAIZ" rev-parse -q --verify "refs/tags/$3$V" >/dev/null 2>&1 && echo "ok   marca $3$V no git" || echo "aviso falta a marca $3$V no git (o workflow Entrar cria ao mesclar)"
+done
 echo "erros: $ERROS"; [ $ERROS -eq 0 ]

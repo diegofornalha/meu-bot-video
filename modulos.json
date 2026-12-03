@@ -60,6 +60,81 @@
         "MCP blender registrado no Claude Code desta pasta (claude mcp add -s local blender -- uv run --directory <mcp-for-blender> mcp-for-blender)",
         "Claude Code (comando claude) e Node neste Mac"
       ]
+    },
+    {
+      "id": "video-tela",
+      "rotulo": "Vídeo de tela",
+      "descricao": "O passo a passo de cada novidade do meu-bot, gravado nas telas do próprio app: a cada lançamento de staging, o agente escreve o roteiro, grava o app, desfoca dado pessoal e entrega o vídeo com cursor, zoom nos cliques e um texto por passo.",
+      "versao": "0.1.0",
+      "pasta": "modulo-tela",
+      "instalar": "instalar.sh",
+      "desinstalar": "desinstalar.sh",
+      "testar": "testar.sh",
+      "categoria": "Marketing",
+      "exemplos": [
+        "Mostre como ligar um módulo na página Módulos.",
+        "Faça o passo a passo da novidade do último lançamento.",
+        "Grave de novo o vídeo das Configurações em formato de Reels."
+      ],
+      "opcoes": [
+        {
+          "chave": "APP",
+          "rotulo": "App gravado",
+          "tipo": "texto",
+          "padrao": "meu-bot-staging",
+          "ajuda": "O app cujas telas viram vídeo: meu-bot-staging, meu-bot, meu-bot-admin ou meu-bot-video-staging. Precisa estar aberto e com o Controle remoto ligado."
+        },
+        {
+          "chave": "DESTINO",
+          "rotulo": "Formato padrão",
+          "tipo": "texto",
+          "padrao": "tutorial",
+          "ajuda": "tutorial (formato da janela, 1080p), reels (9:16) ou pr (16:9, 720p, até 10 MB)."
+        },
+        {
+          "chave": "VIGIAR_MIN",
+          "rotulo": "Olhar lançamentos a cada (min)",
+          "tipo": "numero",
+          "padrao": 30,
+          "ajuda": "0 desliga o vigia: os passo a passo só saem quando você pede."
+        },
+        {
+          "chave": "GRAVAR_SOZINHO",
+          "rotulo": "Gravar sozinho a cada lançamento",
+          "tipo": "booleano",
+          "padrao": true,
+          "ajuda": "Ligado, o Estúdio grava assim que o roteiro fica pronto: o app mexe sozinho por uns segundos. Desligado, ele espera você clicar em Gravar."
+        }
+      ],
+      "pagina": {
+        "rotulo": "Estúdio de tela",
+        "porta": 8867,
+        "caminho": "/"
+      },
+      "guia": {
+        "paraQue": "Ter o passo a passo em vídeo de tudo o que sai no meu-bot-staging, sem gravar nada à mão.",
+        "cuidados": [
+          "Durante a gravação o app meu-bot mexe sozinho: não use a janela dele até acabar.",
+          "O Estúdio nunca clica em Sair, Remover, Apagar, Enviar ou Desligar, e desfoca e-mail, nome e token que aparecerem.",
+          "Nada é publicado: o vídeo fica na pasta de entregas para você ver e decidir."
+        ],
+        "texto": [
+          "A cada lançamento de staging, cada novidade que aparece nas telas do app vira um vídeo curto: o agente olha o app, escreve o roteiro, grava pelo controle remoto e o OpenScreen põe cursor, zoom e textos."
+        ]
+      },
+      "passos": [
+        {
+          "id": "abrir",
+          "titulo": "Abra o Estúdio de tela",
+          "texto": "Os passo a passo dos lançamentos aparecem sozinhos; para outro, descreva em uma frase o que mostrar.",
+          "conclui": "manual"
+        }
+      ],
+      "requisitos": [
+        "O app gravado (meu-bot-staging) aberto neste Mac, com o Controle remoto ligado",
+        "OpenScreen 2.4 (o instalador baixa a release oficial)",
+        "Claude Code, Node, ffmpeg e gh logado neste Mac"
+      ]
     }
   ]
 }

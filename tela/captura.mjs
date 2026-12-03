@@ -1,0 +1,121 @@
+// Grava o passo a passo nas telas do app meu-bot: executa as ações do roteiro pelo controle remoto do app (abrir página,
+// clicar, digitar, tecla) enquanto tira a imagem da janela sem parar (print_janela, ~30 por segundo), e monta o MP4 a
+// 30 qps com o registro do ponteiro no tempo do vídeo (o formato do setPointerTrack do OpenScreen: recordingStartedAt 0
+// e cada `at` em ms desde o primeiro quadro). Adaptado do capture.mjs do OpenScreen (MIT; tela/LICENCA-OPENSCREEN.md):
+// o Playwright deu lugar ao controle remoto do app, e as regras de ritmo do openscreen-capture viraram as constantes abaixo.
+//   node tela/captura.mjs <roteiro.json> <pasta>   → <pasta>/captura.mp4, ponteiro.json, marcas.json
+import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+import { controle } from './controle.mjs';
+import { acaoPerigosa, rotuloDe } from './olhar.mjs';
+
+// Ritmo (tela/REGRAS.md §Captura): o resultado parado nos primeiros 2,5 s; o ponteiro leva 800 ms até o alvo; cada
+// resultado fica pelo menos 1,2 s na tela; cliques a mais de 3 s um do outro (cada um ganha o seu zoom); 2 s parado no fim.
+export const RITMO = { inicio: 2600, movimento: 800, segura: 1300, entreCliques: 3100, fim: 2000, digitar: 1500 };
+
+const dorme = ms => new Promise(r => setTimeout(r, ms));
+const ffmpeg = process.env.FFMPEG || 'ffmpeg';
+
+/** Centro da área que mudou entre dois quadros (para mirar o zoom quando o app não diz onde clicou), em frações. */
+export function centroDaMudanca(a, b) {
+  const W = 160, H = 208;   // a diferença em cinza, reduzida: um byte por ponto
+  const r = spawnSync(ffmpeg, ['-v', 'error', '-i', a, '-i', b, '-filter_complex', `[0][1]blend=all_mode=difference,format=gray,scale=${W}:${H}:flags=area`, '-f', 'rawvideo', '-'], { maxBuffer: 1 << 20 });
+  if (r.status !== 0 || !r.stdout || r.stdout.length < W * H) return null;
+  let x1 = W, y1 = H, x2 = -1, y2 = -1, n = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (r.stdout[y * W + x] > 24) { n++; if (x < x1) x1 = x; if (x > x2) x2 = x; if (y < y1) y1 = y; if (y > y2) y2 = y; }
+  if (n < 6) return null;                                                     // nada mudou
+  if ((x2 - x1 + 1) * (y2 - y1 + 1) > W * H * 0.85) return null;              // mudou a tela inteira (trocou de página): sem alvo
+  return { x: (x1 + x2 + 1) / 2 / W, y: (y1 + y2 + 1) / 2 / H };
+}
+
+/** Executa o roteiro e grava. `log(linha)` acompanha; devolve { video, ponteiro, marcas, segundos, qps }. */
+export async function gravar(roteiro, pasta, { log = console.log } = {}) {
+  const app = roteiro.app || 'meu-bot-staging', maquina = roteiro.maquina || 'local';
+  const c = controle(app);
+  const quadros = path.join(pasta, 'quadros');
+  fs.rmSync(quadros, { recursive: true, force: true }); fs.mkdirSync(quadros, { recursive: true });
+
+  log(`abrindo a janela "${maquina}" do ${app}`);
+  await c.chama('janela_abrir', { maquina });
+  const estado = await c.chama('app');
+  const depuracaoAntes = estado?.depuracao;
+  try { await c.chama('depuracao', { on: false }); } catch {}   // a faixa de depuração não entra no vídeo
+  await dorme(1200);
+  if (roteiro.preparo) for (const a of roteiro.preparo) await executa(a, true);   // estado da primeira cena, antes de gravar
+
+  const lista = []; let gravando = true, erroCaptura = null;
+  const loop = (async () => {
+    while (gravando) {
+      try { const img = await c.imagem({ maquina }); const f = path.join(quadros, `${String(lista.length).padStart(5, '0')}.png`); fs.writeFileSync(f, img); lista.push({ f, t: Date.now() }); }
+      catch (e) { erroCaptura = e; gravando = false; }
+    }
+  })();
+  while (!lista.length && !erroCaptura) await dorme(20);
+  if (erroCaptura) throw erroCaptura;
+  const t0 = lista[0].t, agora = () => Date.now() - t0;
+
+  const eventos = []; const marcas = []; let pos = { x: 0.5, y: 0.62 }, ultimoClique = -1e9;
+  eventos.push({ at: 0, ...pos });
+  const quadroEm = ms => { let q = lista[0]; for (const x of lista) { if (x.t - t0 <= ms) q = x; else break; } return q.f; };
+
+  async function executa(a, preparo = false) {
+    const alvo = x => (typeof x === 'string' ? { texto: x } : x);
+    if (a.pagina) { await c.chama('pagina_abrir', { maquina, pagina: a.pagina }); if (!preparo) await dorme(RITMO.segura); return; }
+    if (a.esperar) { await dorme(Number(a.esperar)); return; }
+    if (a.tecla) { await c.chama('ui_tecla', { maquina, tecla: a.tecla }); if (!preparo) await dorme(RITMO.segura); return; }
+    if (a.digitar) { const d = a.digitar; await c.chama('ui_digitar', { maquina, ...d }); if (!preparo) await dorme(RITMO.digitar); return; }
+    if (a.clicar) {
+      const rot = await rotuloDe(c, maquina, alvo(a.clicar));
+      if (acaoPerigosa(rot)) throw new Error(`o roteiro pede um clique em "${rot}", que muda a conta ou apaga algo: o Estúdio não clica nisso`);
+      if (preparo) { await c.chama('ui_clicar', { maquina, ...alvo(a.clicar) }); return; }
+      const falta = RITMO.entreCliques - (agora() - ultimoClique); if (falta > 0) await dorme(falta);
+      const ini = agora(); await dorme(RITMO.movimento);   // o ponteiro "viaja" até o alvo (o OpenScreen desenha o trajeto)
+      const antes = agora(), r = await c.chama('ui_clicar', { maquina, ...alvo(a.clicar) }), em = agora();
+      await dorme(RITMO.segura);
+      let p = r && r.ponto && r.ponto.vw ? { x: r.ponto.x / r.ponto.vw, y: r.ponto.y / r.ponto.vh } : null;
+      if (!p) p = centroDaMudanca(quadroEm(antes - 30), quadroEm(agora() - 30));   // app antigo, sem o ponto
+      if (p) { p = { x: Math.min(1, Math.max(0, p.x)), y: Math.min(1, Math.max(0, p.y)) }; eventos.push({ at: ini, ...pos }, { at: antes, ...p }, { at: antes + 1, ...p, click: true }); pos = p; }
+      ultimoClique = em; return;
+    }
+    throw new Error(`ação desconhecida no roteiro: ${JSON.stringify(a)}`);
+  }
+
+  try {
+    await dorme(RITMO.inicio);
+    for (const [i, passo] of (roteiro.passos || []).entries()) {
+      const ini = agora(); log(`passo ${i + 1}: ${passo.legenda || ''}`);
+      for (const a of passo.acoes || []) await executa(a);
+      marcas.push({ passo: i, legenda: passo.legenda || '', ini: ini / 1000, fim: agora() / 1000 });
+    }
+    // estaciona o ponteiro longe dos rótulos e segura o fim
+    eventos.push({ at: agora(), ...pos }, { at: agora() + RITMO.movimento, x: 0.94, y: 0.95 });
+    await dorme(RITMO.fim + RITMO.movimento);
+  } finally {
+    gravando = false; await loop;
+    try { await c.chama('depuracao', { on: typeof depuracaoAntes === 'boolean' ? depuracaoAntes : null }); } catch {}
+  }
+  if (erroCaptura) throw erroCaptura;
+  if (lista.length < 10) throw new Error(`só ${lista.length} imagens da janela: a gravação não pegou`);
+
+  // Cada imagem fica até a próxima chegar; depois, 30 qps em yuv420p (o compositor do OpenScreen não abre 4:4:4).
+  const txt = lista.map((q, i) => `file '${q.f}'\nduration ${(((lista[i + 1]?.t ?? q.t + 33) - q.t) / 1000).toFixed(4)}`).join('\n') + `\nfile '${lista.at(-1).f}'\n`;
+  fs.writeFileSync(path.join(quadros, 'lista.txt'), txt);
+  const video = path.join(pasta, 'captura.mp4');
+  const r = spawnSync(ffmpeg, ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', path.join(quadros, 'lista.txt'), '-vf', 'fps=30,scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p', '-c:v', 'libx264', '-crf', '14', '-preset', 'slow', video], { encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`ffmpeg não montou a captura: ${(r.stderr || '').slice(-300)}`);
+  const segundos = (lista.at(-1).t - t0) / 1000;
+  fs.rmSync(quadros, { recursive: true, force: true });
+  const ponteiro = { recordingStartedAt: 0, events: eventos.filter(e => e.at >= 0).sort((a, b) => a.at - b.at) };
+  fs.writeFileSync(path.join(pasta, 'ponteiro.json'), JSON.stringify(ponteiro, null, 1));
+  fs.writeFileSync(path.join(pasta, 'marcas.json'), JSON.stringify(marcas, null, 1));
+  const qps = lista.length / segundos;
+  log(`gravado: ${segundos.toFixed(1)} s, ${qps.toFixed(0)} imagens por segundo, ${ponteiro.events.filter(e => e.click).length} cliques`);
+  return { video, ponteiro, marcas, segundos, qps };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+  const [rt, pasta] = process.argv.slice(2);
+  if (!rt || !pasta) { console.error('uso: node tela/captura.mjs <roteiro.json> <pasta>'); process.exit(2); }
+  fs.mkdirSync(pasta, { recursive: true });
+  gravar(JSON.parse(fs.readFileSync(rt, 'utf8')), path.resolve(pasta)).then(r => console.log(JSON.stringify({ video: r.video, segundos: r.segundos, qps: Math.round(r.qps) }))).catch(e => { console.error(e.message); process.exit(1); });
+}
