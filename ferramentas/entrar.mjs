@@ -13,6 +13,8 @@ import { pathToFileURL } from 'node:url';
 
 export const AUTORES = ['diegofornalha', 'box-grok'];
 export const ROTULO_NAO_MESCLAR = 'nao-mesclar';
+/** O prefixo da marca de versão de cada módulo no git. */
+export const MARCAS = { 'video-cartoon': 'v', 'video-tela': 'tela-v' };
 const TITULO_NAO_MESCLAR = /n[aã]o\s+mesclar/i;
 
 /** A PR está na fila? `{ entra, motivo }`; `pr` = { autor, deFork, rascunho, rotulos, titulo, base }. */
@@ -59,8 +61,12 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     for (const f of todas.filter(x => x.base === pr.ramo)) { gh(['pr', 'edit', String(f.n), '-R', REPO, '--base', PRINCIPAL]); console.log(`   #${f.n} agora aponta para a ${PRINCIPAL}`); }
     try { gh(['api', '-X', 'DELETE', `repos/${REPO}/git/refs/heads/${pr.ramo}`]); } catch (e) { console.log(`   branch ${pr.ramo} não apagado: ${e.message}`); }
     try {
-      const v = JSON.parse(Buffer.from(gh(['api', `repos/${REPO}/contents/modulos.json?ref=${sha}`, '--jq', '.content']), 'base64').toString('utf8')).modulos[0].versao;
-      if (roda('gh', ['api', `repos/${REPO}/git/ref/tags/v${v}`]).status !== 0) { gh(['api', '-X', 'POST', `repos/${REPO}/git/refs`, '-f', `ref=refs/tags/v${v}`, '-f', `sha=${sha}`]); console.log(`   marca v${v} criada`); }
+      // uma marca por módulo: v<x> do Vídeo cartoon, tela-v<x> do Vídeo de tela
+      const mods = JSON.parse(Buffer.from(gh(['api', `repos/${REPO}/contents/modulos.json?ref=${sha}`, '--jq', '.content']), 'base64').toString('utf8')).modulos;
+      for (const m of mods) {
+        const marca = `${MARCAS[m.id] ?? `${m.id}-v`}${m.versao}`;
+        if (roda('gh', ['api', `repos/${REPO}/git/ref/tags/${marca}`]).status !== 0) { gh(['api', '-X', 'POST', `repos/${REPO}/git/refs`, '-f', `ref=refs/tags/${marca}`, '-f', `sha=${sha}`]); console.log(`   marca ${marca} criada`); }
+      }
     } catch (e) { console.log(`   marca da versão não criada: ${e.message}`); }
   }
 

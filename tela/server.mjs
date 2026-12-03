@@ -1,0 +1,310 @@
+// Estúdio de tela do meu-bot-video: a "pagina" do módulo video-tela (contrato do modulos.json do meu-bot).
+// O passo a passo de cada novidade do meu-bot, gravado nas telas do próprio app: o vigia lê cada lançamento de staging,
+// o agente escreve o roteiro olhando o app, a gravação dirige o app pelo controle remoto dele, a revisão procura dado
+// pessoal, o OpenScreen põe cursor, zooms e textos e exporta. Regras em tela/REGRAS.md.
+// Só em 127.0.0.1. Com MODULO_PAGINA_TOKEN (arquivo com o token), recusa pedido sem ?token= ou o cookie.
+//   node tela/server.mjs  →  http://127.0.0.1:8867
+import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+import { spawn, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { gravar } from './captura.mjs';
+import { montar, avisosDeTexto, DESTINOS } from './edicao.mjs';
+import { acaoPerigosa } from './olhar.mjs';
+import { executavel, versaoInstalada, versaoOk, VERSAO_RECOMENDADA } from './openscreen.mjs';
+import { stagings, novidadesDe, versaoDoApp, compara } from './lancamentos.mjs';
+import { APPS, acessoDoApp, controle } from './controle.mjs';
+
+const TELA = path.dirname(fileURLToPath(import.meta.url)), RAIZ = path.resolve(TELA, '..'), UI = path.join(TELA, 'ui');
+const PORTA = Number(process.env.PORTA || 8867);
+const TOKEN = process.env.MODULO_PAGINA_TOKEN && fs.existsSync(process.env.MODULO_PAGINA_TOKEN) ? fs.readFileSync(process.env.MODULO_PAGINA_TOKEN, 'utf8').trim() : null;
+const casa = p => p.replace(/^~/, os.homedir());
+const CFG = JSON.parse(fs.readFileSync(path.join(RAIZ, 'config.json'), 'utf8'));
+const DADOS = path.join(casa(process.env.MEU_BOT_VIDEO_DADOS || '~/.local/share/meu-bot-video'), 'tela');
+const PROJ = path.join(DADOS, 'projetos'); fs.mkdirSync(PROJ, { recursive: true });
+const ENTREGAS = path.join(casa(CFG.entregas || '~/Movies/meu-bot-video'), 'passo-a-passo');
+const PATH = `${os.homedir()}/.local/bin:/opt/homebrew/bin:/usr/local/bin:${process.env.PATH}`;
+const log = (...a) => console.log(new Date().toLocaleTimeString('pt-BR'), ...a);
+process.on('uncaughtException', e => log('ERRO FATAL', e.stack || e.message));
+process.on('unhandledRejection', e => log('ERRO PROMESSA', e?.stack || e));
+
+// ——— opções do módulo (o app grava em MODULO_OPCOES; lidas a cada uso) ———
+const OPCOES = process.env.MODULO_OPCOES || path.join(os.homedir(), '.local/share/meu-bot/modulos/video-tela/opcoes.json');
+function opcao(k, d) { try { const v = JSON.parse(fs.readFileSync(OPCOES, 'utf8'))[k]; return v === undefined || v === '' ? d : v; } catch { return d; } }
+const appAlvo = () => { const a = String(opcao('APP', 'meu-bot-staging')); return APPS.includes(a) ? a : 'meu-bot-staging'; };
+const destinoPadrao = () => { const d = String(opcao('DESTINO', 'tutorial')); return DESTINOS[d] ? d : 'tutorial'; };
+const sim = v => v === true || v === 'true' || v === 1 || v === '1';
+
+// ——— projetos: tela/projetos/<id>/projeto.json + os arquivos da gravação ———
+const pastaDe = id => path.join(PROJ, id);
+const ler = id => { try { return JSON.parse(fs.readFileSync(path.join(pastaDe(id), 'projeto.json'), 'utf8')); } catch { return null; } };
+const grava = p => { fs.mkdirSync(pastaDe(p.id), { recursive: true }); p.atualizado = new Date().toISOString(); fs.writeFileSync(path.join(pastaDe(p.id), 'projeto.json'), JSON.stringify(p, null, 1)); return p; };
+const todos = () => fs.readdirSync(PROJ).map(ler).filter(Boolean).sort((a, b) => String(b.criado).localeCompare(String(a.criado)));
+const slug = t => String(t || 'passo').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'passo';
+function novo(dados) {
+  const id = `${new Date().toISOString().slice(0, 10)}-${slug(dados.titulo)}-${Math.random().toString(36).slice(2, 6)}`;
+  return grava({ id, criado: new Date().toISOString(), etapa: 'roteiro', log: [], avisos: [], app: appAlvo(), destino: destinoPadrao(), ...dados });
+}
+// o andamento fica no próprio projeto (a página lê de 2 em 2 s)
+function anota(id, linha) { const p = ler(id); if (!p) return; p.log = [...(p.log || []), `${new Date().toLocaleTimeString('pt-BR')} ${linha}`].slice(-80); grava(p); log(id, linha); }
+function muda(id, f) { const p = ler(id); if (!p) return null; f(p); return grava(p); }
+
+// ——— o agente: Claude Code deste Mac em modo não interativo ———
+function agente(prompt, { ferramentas = 'Read', timeout = 10 * 60000 } = {}) {
+  return new Promise((ok, falha) => {
+    const p = spawn('claude', ['-p', '--output-format', 'json', '--allowedTools', ferramentas], { cwd: RAIZ, env: { ...process.env, PATH } });
+    let out = '', err = ''; const t = setTimeout(() => p.kill('SIGTERM'), timeout);
+    p.stdout.on('data', d => out += d); p.stderr.on('data', d => err += d);
+    p.on('error', e => { clearTimeout(t); falha(new Error('não achei o comando claude neste Mac: ' + e.message)); });
+    p.on('close', code => { clearTimeout(t); try { const r = JSON.parse(out); if (r.is_error) throw new Error(r.result || 'erro do agente'); ok(String(r.result || '')); } catch (e) { falha(new Error(code ? `o agente parou (código ${code}): ${(err || out).slice(-300)}` : 'resposta do agente ilegível: ' + e.message)); } });
+    p.stdin.end(prompt);
+  });
+}
+const extrairJSON = txt => { const m = txt.match(/```(?:json)?\s*([\s\S]*?)```/); return JSON.parse(m ? m[1] : txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1)); };
+const regras = () => fs.readFileSync(path.join(TELA, 'REGRAS.md'), 'utf8');
+
+// ——— roteiro ———
+const ACOES = ['pagina', 'clicar', 'digitar', 'tecla', 'esperar'];
+/** Confere o roteiro que o agente (ou a pessoa) escreveu; devolve { roteiro, avisos } ou lança o erro em português. */
+export function validaRoteiro(rt) {
+  if (!rt || typeof rt !== 'object') throw new Error('roteiro vazio');
+  const passos = Array.isArray(rt.passos) ? rt.passos : [];
+  if (!passos.length || passos.length > 8) throw new Error('o roteiro precisa de 1 a 8 passos');
+  const confere = (a, onde) => {
+    const k = Object.keys(a || {}).filter(x => ACOES.includes(x));
+    if (k.length !== 1) throw new Error(`${onde}: cada ação é uma de ${ACOES.join(', ')}`);
+    if (a.clicar) { const r = typeof a.clicar === 'string' ? a.clicar : a.clicar.texto; if (r && acaoPerigosa(r)) throw new Error(`${onde}: o Estúdio não clica em "${r}" (muda a conta ou apaga algo)`); }
+  };
+  (rt.preparo || []).forEach((a, i) => confere(a, `preparo, ação ${i + 1}`));
+  passos.forEach((p, i) => { if (!Array.isArray(p.acoes) || !p.acoes.length) throw new Error(`passo ${i + 1} sem ações`); p.acoes.forEach((a, j) => confere(a, `passo ${i + 1}, ação ${j + 1}`)); });
+  const titulo = String(rt.titulo || '').trim(); if (!titulo) throw new Error('o roteiro precisa de um título');
+  return { roteiro: { titulo, mensagem: String(rt.mensagem || ''), preparo: rt.preparo || [], passos: passos.map(p => ({ legenda: String(p.legenda || '').trim(), acoes: p.acoes })) }, avisos: avisosDeTexto(titulo, passos) };
+}
+
+function promptRoteiro(p) {
+  const d = DESTINOS[p.destino] || DESTINOS.tutorial;
+  return `Você escreve o roteiro de um vídeo curto de passo a passo do app ${p.app} (o meu-bot), gravado nas telas do próprio app.
+Responda em português do Brasil.
+
+## O que mostrar
+${p.origem === 'lancamento' ? `Uma novidade do lançamento ${p.release} do meu-bot (texto das notas da release):\n### ${p.titulo}\n${p.texto}` : `O pedido da pessoa: ${p.pedido}`}
+
+## Como olhar o app (é o app de verdade, aberto neste Mac, com as contas da pessoa)
+- \`node tela/olhar.mjs ${p.app} --pagina <página> --foto /tmp/estudio-tela-${p.id}.png\` mostra o texto e os elementos numerados da janela e grava uma foto; depois leia a foto com Read para ver a tela.
+- Páginas: tutoriais, acervo, inspector, modulos, conta-google, gmail, computador, navegador. Sem --pagina, a tela atual.
+- \`--clicar "Texto do botão"\` clica antes de ler (para chegar a um diálogo ou aba); \`--tecla esc\` fecha. Nunca tente Sair, Remover, Apagar, Enviar, Desligar e afins: o olhar.mjs recusa.
+- Olhe quantas vezes precisar para achar onde a novidade aparece e o texto exato dos botões.
+
+## As regras (siga à risca)
+${regras().split('## Captura')[0]}
+Destino: ${d.rotulo}, ${d.segundos[0]} a ${d.segundos[1]} s. Cada passo leva uns 3 a 5 s na gravação.
+
+## A resposta: só um JSON, neste formato
+\`\`\`json
+{ "visivel": true, "motivo": "", "titulo": "até 8 palavras", "mensagem": "uma frase",
+  "preparo": [ { "pagina": "modulos" } ],
+  "passos": [ { "legenda": "até 6 palavras", "acoes": [ { "clicar": { "texto": "Configurações" } } ] },
+              { "legenda": "…", "acoes": [ { "clicar": { "texto": "Aparência" } }, { "esperar": 800 } ] } ] }
+\`\`\`
+Ações: { "pagina": "<página>" }, { "clicar": { "texto": "<texto do botão>" } } (ou { "n": <número do olhar.mjs> }, ou { "seletor": "<css>" }), { "digitar": { "texto": "…", "seletor": "<css do campo>" } }, { "tecla": "esc" }, { "esperar": <ms> }.
+"preparo" deixa o app no estado do primeiro passo antes de gravar (o vídeo abre já ali). Prefira clicar por texto.
+Se o olhar.mjs der erro (o app fechou), não invente: responda { "visivel": false, "motivo": "o app não respondeu: <erro>" }.
+Se a novidade não aparece nas telas do app deste Mac (é do servidor, do site, do Windows, de uma máquina remota, ou só muda um comportamento invisível), responda { "visivel": false, "motivo": "<por quê, uma frase>" } e nada mais.`;
+}
+
+/** O app gravado está aberto e o controle remoto responde? Lança o erro em português se não. */
+const appNoAr = app => controle(app).chama('app');
+
+async function escreverRoteiro(id) {
+  const p = muda(id, x => { x.etapa = 'roteiro'; x.erro = null; });
+  anota(id, 'o agente está olhando o app e escrevendo o roteiro');
+  try {
+    await appNoAr(p.app);   // sem o app, o agente escreveria de memória: melhor parar e dizer
+    const r = extrairJSON(await agente(promptRoteiro(p), { ferramentas: `Read,Bash(node tela/olhar.mjs:*)` }));
+    if (r.visivel === false) { muda(id, x => { x.etapa = 'fora'; x.motivo = r.motivo || 'não aparece nas telas do app'; }); anota(id, `sem passo a passo: ${r.motivo || 'não aparece nas telas do app'}`); return false; }
+    const { roteiro, avisos } = validaRoteiro(r);
+    muda(id, x => { x.roteiro = roteiro; x.avisos = avisos; x.etapa = 'roteiro-pronto'; });
+    anota(id, `roteiro pronto: ${roteiro.passos.length} passos`);
+    return true;
+  } catch (e) { muda(id, x => { x.etapa = 'erro'; x.erro = `roteiro: ${e.message}`; }); anota(id, `ERRO no roteiro: ${e.message}`); return false; }
+}
+
+// ——— gravar → revisar → montar → conferir → entregar (uma gravação por vez: o app é um só) ———
+let filaGravacao = Promise.resolve();
+const emFila = new Set();
+function pedirGravacao(id) {
+  if (emFila.has(id)) return false;
+  emFila.add(id); muda(id, x => { x.etapa = 'na-fila'; x.erro = null; });
+  filaGravacao = filaGravacao.then(() => produzir(id)).catch(() => {}).finally(() => emFila.delete(id));
+  return true;
+}
+
+/** Quadros da captura a 1 por segundo, em folhas de 6 (3×2), para o revisor de privacidade. */
+function folhasDeRevisao(video, pasta) {
+  const dir = path.join(pasta, 'revisao'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+  const r = spawnSync('ffmpeg', ['-v', 'error', '-i', video, '-vf', 'fps=1,scale=640:-2,tile=3x2', path.join(dir, 'folha-%02d.jpg')], { encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`ffmpeg (folhas de revisão): ${r.stderr.slice(-200)}`);
+  return fs.readdirSync(dir).filter(f => f.endsWith('.jpg')).sort().map(f => path.join(dir, f));
+}
+
+async function revisar(p, cap, pasta) {
+  const folhas = folhasDeRevisao(cap.video, pasta);
+  const prompt = `Você revisa a gravação de um passo a passo do app meu-bot antes de ele virar vídeo. Responda em português do Brasil.
+As folhas abaixo têm a gravação a 1 quadro por segundo: cada folha tem 6 quadros em 3 colunas e 2 linhas, lidos da esquerda para a direita e de cima para baixo. A folha 1 tem os segundos 0 a 5, a folha 2 os segundos 6 a 11, e assim por diante (folha k, posição i de 0 a 5 = segundo 6×(k−1)+i).
+Leia cada folha com Read: ${folhas.join(' ')}
+
+Roteiro (o que devia acontecer, em ordem): ${JSON.stringify(p.roteiro.passos.map(x => x.legenda))}
+
+Procure:
+1. Dado pessoal visível: endereço de e-mail, nome de pessoa, telefone, token, chave, senha, caminho com nome de usuário, conversa, notificação. Para cada um, um desfoque cobrindo o tempo todo em que aparece, com folga de meio segundo antes e depois (só enquanto o dado está na tela).
+2. Se cada passo do roteiro aconteceu, na ordem, com o resultado na tela.
+Posições em porcentagem do quadro: x e y são o CENTRO da área (0 a 100, x da esquerda, y de cima), w e h a largura e a altura (dê 3 pontos de folga em cada lado).
+
+Responda só um JSON:
+\`\`\`json
+{ "borroes": [ { "ini": 3, "fim": 7, "x": 30, "y": 42, "w": 50, "h": 6, "o_que": "e-mail" } ], "passos_ok": true, "problemas": [] }
+\`\`\``;
+  const r = extrairJSON(await agente(prompt, { ferramentas: 'Read', timeout: 8 * 60000 }));
+  const num = (v, a, b) => Math.min(b, Math.max(a, Number(v) || 0));
+  const borroes = (r.borroes || []).map(b => ({ ini: num(b.ini, 0, cap.segundos), fim: num(b.fim, 0, cap.segundos), x: num(b.x, 0, 100), y: num(b.y, 0, 100), w: num(b.w, 1, 100), h: num(b.h, 1, 100), o_que: String(b.o_que || '') })).filter(b => b.fim > b.ini);
+  return { borroes, problemas: (r.problemas || []).map(String), passosOk: r.passos_ok !== false };
+}
+
+function conferir(final, destino) {
+  const d = DESTINOS[destino] || DESTINOS.tutorial, avisos = [];
+  const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height:format=duration,size', '-of', 'json', final], { encoding: 'utf8' });
+  const j = JSON.parse(r.stdout || '{}'), s = j.streams?.[0] || {}, dur = Number(j.format?.duration), mb = Number(j.format?.size) / 1048576;
+  if (!(dur > 0)) throw new Error('o vídeo exportado não abre (ffprobe)');
+  if (dur < d.segundos[0] || dur > d.segundos[1]) avisos.push(`duração ${dur.toFixed(1)} s, fora de ${d.segundos[0]}–${d.segundos[1]} s para ${d.rotulo}`);
+  if (mb > d.mb) avisos.push(`${mb.toFixed(1)} MB, acima de ${d.mb} MB para ${d.rotulo}`);
+  return { largura: s.width, altura: s.height, segundos: +dur.toFixed(1), mb: +mb.toFixed(1), avisos };
+}
+
+async function produzir(id) {
+  const p = ler(id); if (!p?.roteiro) return;
+  const pasta = pastaDe(id), registro = l => anota(id, l);
+  try {
+    muda(id, x => { x.etapa = 'gravando'; x.video = null; x.folha = null; });
+    registro(`gravando no ${p.app} (o app mexe sozinho; não use a janela até acabar)`);
+    const cap = await gravar({ app: p.app, maquina: 'local', ...p.roteiro }, pasta, { log: registro });
+    muda(id, x => { x.etapa = 'revisando'; x.captura = { segundos: +cap.segundos.toFixed(1), qps: Math.round(cap.qps) }; });
+    registro('revisando a gravação: dado pessoal e passos');
+    const rev = await revisar(p, cap, pasta);
+    if (rev.borroes.length) registro(`desfoque em ${rev.borroes.length} ponto(s): ${rev.borroes.map(b => `${b.o_que} ${b.ini}–${b.fim} s`).join(', ')}`);
+    muda(id, x => { x.etapa = 'montando'; x.revisao = rev; });
+    const m = await montar({ pasta, cap, titulo: p.roteiro.titulo, destino: p.destino, borroes: rev.borroes, log: registro });
+    const c = conferir(m.final, p.destino);
+    fs.mkdirSync(ENTREGAS, { recursive: true });
+    const entregue = path.join(ENTREGAS, `${id}.mp4`); fs.copyFileSync(m.final, entregue);
+    muda(id, x => { x.etapa = 'pronto'; x.video = 'final.mp4'; x.folha = m.folha ? 'folha.jpg' : null; x.entregue = entregue; x.conferencia = c; x.avisos = [...(x.avisos || []).filter(a => !/^(duração|revisão)/.test(a)), ...c.avisos, ...(rev.passosOk ? [] : ['revisão: nem todos os passos apareceram']), ...rev.problemas.map(t => `revisão: ${t}`)]; });
+    registro(`pronto: ${c.segundos} s, ${c.largura}×${c.altura}, ${c.mb} MB → ${entregue}`);
+  } catch (e) { muda(id, x => { x.etapa = 'erro'; x.erro = e.message; }); registro(`ERRO: ${e.message}`); }
+}
+
+// ——— o vigia: cada lançamento de staging vira um passo a passo por novidade ———
+const VISTOS = path.join(DADOS, 'vistos.json');
+const vistos = () => { try { return JSON.parse(fs.readFileSync(VISTOS, 'utf8')); } catch { return {}; } };
+let vigia = { ultimaVez: null, estado: 'ainda não olhou', erro: null }, olhando = false;
+async function verificarLancamentos() {
+  if (olhando) return; olhando = true;
+  try {
+    const app = appAlvo(), lista = stagings(), v = vistos();
+    vigia = { ...vigia, ultimaVez: new Date().toISOString(), erro: null };
+    if (!lista.length) { vigia.estado = 'nenhum staging publicado'; return; }
+    // primeira vez: começa pelo mais recente (não refaz o histórico inteiro)
+    const ultimo = v.ultimo || (lista[1]?.tag ?? null);
+    const novos = lista.filter(r => !ultimo || compara(r.versao, ultimo.replace(/^v/, '')) > 0).reverse();
+    const instalada = versaoDoApp(app);
+    if (novos.length) { try { await appNoAr(app); } catch (e) { vigia.estado = `${novos[0].tag} saiu; esperando o ${app} abrir (${e.message})`; return; } }
+    if (!novos.length) { vigia.estado = `em dia: ${lista[0].tag} (${app} ${instalada || 'não instalado'})`; return; }
+    for (const r of novos) {
+      if (!instalada || compara(instalada, r.versao) < 0) { vigia.estado = `${r.tag} saiu; esperando o ${app} se atualizar (está em ${instalada || '?'})`; break; }
+      const itens = novidadesDe(r.tag, lista);
+      log(`lançamento ${r.tag}: ${itens.length} novidade(s)`);
+      // retoma: novidade que já tem projeto só volta se deu erro; app fechado no meio = o lançamento fica para a próxima volta
+      let pendente = false;
+      for (const it of itens) {
+        let p = todos().find(x => x.release === r.tag && x.titulo === it.titulo);
+        if (p && p.etapa !== 'erro') continue;
+        try { await appNoAr(app); } catch { pendente = true; break; }
+        if (!p) p = novo({ origem: 'lancamento', release: r.tag, titulo: it.titulo, texto: it.texto, app });
+        const ok = await escreverRoteiro(p.id);
+        if (!ok && ler(p.id)?.etapa === 'erro') { pendente = true; continue; }
+        if (ok && sim(opcao('GRAVAR_SOZINHO', true))) pedirGravacao(p.id);
+      }
+      if (pendente) { vigia.estado = `${r.tag}: falta terminar (o ${app} fechou ou deu erro); tento de novo na próxima volta`; break; }
+      fs.writeFileSync(VISTOS, JSON.stringify({ ultimo: r.tag, em: new Date().toISOString() }));
+      vigia.estado = `${r.tag}: ${itens.length} novidade(s) viraram projeto`;
+    }
+  } catch (e) { vigia.erro = e.message; log('vigia:', e.message); }
+  finally { olhando = false; }
+}
+const minutos = () => Math.max(0, Number(opcao('VIGIAR_MIN', 30)) || 0);
+let relogio = null;
+function armarVigia() { clearInterval(relogio); relogio = null; if (minutos() > 0) relogio = setInterval(verificarLancamentos, minutos() * 60000); }
+armarVigia(); if (minutos() > 0) setTimeout(verificarLancamentos, 20000);
+
+// ——— estado para a página ———
+function estado() {
+  const app = appAlvo(), exe = executavel(), v = versaoInstalada(exe);
+  let controle = null; try { acessoDoApp(app); controle = 'ligado'; } catch (e) { controle = e.message; }
+  return {
+    app, versaoDoApp: versaoDoApp(app), controle, destino: destinoPadrao(), destinos: Object.fromEntries(Object.entries(DESTINOS).map(([k, d]) => [k, d.rotulo])),
+    openscreen: { instalado: !!exe, versao: v, ok: versaoOk(v), recomendada: VERSAO_RECOMENDADA },
+    vigia: { ...vigia, minutos: minutos(), ultimo: vistos().ultimo || null, gravarSozinho: sim(opcao('GRAVAR_SOZINHO', true)) },
+    entregas: ENTREGAS, projetos: todos().map(({ log: l, ...p }) => ({ ...p, log: (l || []).slice(-6) })),
+  };
+}
+
+// ——— HTTP ———
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.png': 'image/png', '.json': 'application/json' };
+const json = (res, s, o) => { res.writeHead(s, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(o)); };
+const corpo = req => new Promise(ok => { let b = ''; req.on('data', d => { b += d; if (b.length > 2e6) req.destroy(); }); req.on('end', () => { try { ok(b ? JSON.parse(b) : {}); } catch { ok({}); } }); });
+function arquivo(req, res, f) {
+  if (!fs.existsSync(f)) return json(res, 404, { erro: 'não existe' });
+  const tam = fs.statSync(f).size, tipo = TIPOS[path.extname(f)] || 'application/octet-stream', m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
+  if (m) { const ini = m[1] ? +m[1] : 0, fim = m[2] ? Math.min(+m[2], tam - 1) : tam - 1; res.writeHead(206, { 'content-type': tipo, 'content-range': `bytes ${ini}-${fim}/${tam}`, 'accept-ranges': 'bytes', 'content-length': fim - ini + 1 }); return fs.createReadStream(f, { start: ini, end: fim }).pipe(res); }
+  res.writeHead(200, { 'content-type': tipo, 'content-length': tam, 'accept-ranges': 'bytes', 'cache-control': 'no-store' }); fs.createReadStream(f).pipe(res);
+}
+const idOk = id => /^[\w-]{5,90}$/.test(id) && fs.existsSync(path.join(pastaDe(id), 'projeto.json'));
+
+http.createServer(async (req, res) => {
+  const u = new URL(req.url, 'http://x'), rota = u.pathname;
+  if (TOKEN) {
+    const cookie = /(?:^|;\s*)mbt=([^;]+)/.exec(req.headers.cookie || '')?.[1];
+    if (u.searchParams.get('token') === TOKEN) res.setHeader('set-cookie', `mbt=${TOKEN}; HttpOnly; SameSite=Strict; Path=/`);
+    else if (cookie !== TOKEN && (req.headers.authorization || '') !== `Bearer ${TOKEN}`) return json(res, 403, { erro: 'sem token' });
+  }
+  try {
+    if (rota === '/api/saude') return json(res, 200, { ok: true });
+    if (rota === '/api/estado') return json(res, 200, estado());
+    if (rota === '/api/lancamentos/verificar' && req.method === 'POST') { verificarLancamentos(); return json(res, 202, { ok: true }); }
+    if (rota === '/api/projeto/novo' && req.method === 'POST') {
+      const b = await corpo(req), pedido = String(b.pedido || '').trim().slice(0, 2000);
+      if (pedido.length < 8) return json(res, 400, { erro: 'conte em uma frase o que o vídeo deve mostrar' });
+      const p = novo({ origem: 'pedido', pedido, titulo: pedido.slice(0, 60), destino: DESTINOS[b.destino] ? b.destino : destinoPadrao() });
+      escreverRoteiro(p.id); return json(res, 201, p);
+    }
+    let m = /^\/api\/projeto\/([\w-]+)(?:\/(roteiro|gravar))?$/.exec(rota);
+    if (m && idOk(m[1])) {
+      const id = m[1];
+      if (!m[2] && req.method === 'GET') return json(res, 200, ler(id));
+      if (!m[2] && req.method === 'DELETE') { if (emFila.has(id)) return json(res, 409, { erro: 'está gravando: espere acabar' }); fs.rmSync(pastaDe(id), { recursive: true, force: true }); return json(res, 200, { ok: true }); }
+      if (m[2] === 'roteiro' && req.method === 'POST') { escreverRoteiro(id); return json(res, 202, { ok: true }); }
+      if (m[2] === 'roteiro' && req.method === 'PUT') {
+        const b = await corpo(req);
+        try { const { roteiro, avisos } = validaRoteiro(b.roteiro); return json(res, 200, muda(id, x => { x.roteiro = roteiro; x.avisos = avisos; x.etapa = 'roteiro-pronto'; if (DESTINOS[b.destino]) x.destino = b.destino; })); }
+        catch (e) { return json(res, 400, { erro: e.message }); }
+      }
+      if (m[2] === 'gravar' && req.method === 'POST') { if (!ler(id).roteiro) return json(res, 400, { erro: 'ainda sem roteiro' }); pedirGravacao(id); return json(res, 202, { ok: true }); }
+    }
+    m = /^\/projetos\/([\w-]+)\/(final\.mp4|folha\.jpg|captura\.mp4)$/.exec(rota);
+    if (m && idOk(m[1])) return arquivo(req, res, path.join(pastaDe(m[1]), m[2]));
+    const f = path.join(UI, rota === '/' ? 'index.html' : path.normalize(rota).replace(/^\/+/, ''));
+    if (f.startsWith(UI) && fs.existsSync(f) && fs.statSync(f).isFile()) return arquivo(req, res, f);
+    return json(res, 404, { erro: 'não existe' });
+  } catch (e) { log('ERRO', rota, e.message); return json(res, 500, { erro: e.message }); }
+}).listen(PORTA, '127.0.0.1', () => log(`Estúdio de tela do meu-bot-video em http://127.0.0.1:${PORTA}`));
+
+// projeto que estava no meio quando o servidor caiu volta a um estado de onde se continua
+for (const p of todos()) if (['gravando', 'revisando', 'montando', 'na-fila'].includes(p.etapa)) muda(p.id, x => { x.etapa = 'roteiro-pronto'; x.erro = 'o Estúdio reiniciou no meio da gravação: grave de novo'; });
+for (const p of todos()) if (p.etapa === 'roteiro' && !p.roteiro) muda(p.id, x => { x.etapa = 'erro'; x.erro = 'o Estúdio reiniciou enquanto o roteiro era escrito: peça de novo'; });
