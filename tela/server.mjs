@@ -172,7 +172,7 @@ Roteiro (o que devia acontecer, em ordem, com as ações que a gravação fez de
 Procure:
 1. Dado pessoal visível: endereço de e-mail, nome de pessoa, telefone, token, chave, senha, caminho com nome de usuário, conversa, notificação. Para cada um, um desfoque cobrindo o tempo todo em que aparece, com folga de meio segundo antes e depois (só enquanto o dado está na tela).
 2. Se cada passo do roteiro aconteceu, na ordem, com o resultado na tela por pelo menos 1 segundo.
-3. O que mudou na tela sem estar no roteiro: aba entrando em edição, texto sendo digitado, interruptor mudando, janela trocando, algo abrindo ou fechando sozinho. Isso é interferência (mão de fora) ou efeito colateral, e estraga o vídeo. Não conta o que as ações acima fazem (abrir e fechar a lista, trocar de seção, apertar esc) nem a resposta do próprio app a elas (um tour que avança, uma página que ele abre ao terminar).
+3. O que mudou na tela sem estar no roteiro: aba entrando em edição, texto sendo digitado, interruptor mudando, janela trocando, algo abrindo ou fechando sozinho. Isso é interferência (mão de fora) ou efeito colateral, e estraga o vídeo. Não conta o que as ações acima fazem (abrir e fechar a lista, trocar de seção, apertar esc), nem a resposta do próprio app a elas (um tour que avança, uma página que ele abre ao terminar), nem as animações dele (bonequinhos que se mexem, uma onda de cor que cobre a tela por um instante quando o tour acaba). Antes de gravar, o preparo já fez isto: ${JSON.stringify(p.roteiro.preparo || [])}.
 Posições em porcentagem do quadro: x e y são o CENTRO da área (0 a 100, x da esquerda, y de cima), w e h a largura e a altura (dê 3 pontos de folga em cada lado).
 
 Responda só um JSON:

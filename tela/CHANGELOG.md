@@ -10,7 +10,10 @@ Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui
   arquiva, tanto quando o agente olha quanto na gravação. Roteiro recusado volta ao agente com o motivo, uma vez.
 - Pedido de tour ou tutorial segue as etapas do próprio tour; a que pede para criar algo só aparece no fim.
 - A revisão recebe as ações do roteiro e não conta mais como "fora do roteiro" o que elas fazem (fechar a lista,
-  trocar de seção, o tour avançando), nem as células pretas do fim da última folha como tela preta.
+  trocar de seção, o tour avançando), nem as animações do app (a onda de cor do fim do tour), nem as células pretas do
+  fim da última folha como tela preta.
+- A gravação começa com a tela parada: depois do preparo, espera a página terminar de mudar (até 6 s), em vez de o
+  começo do vídeo mostrar o app ainda se arrumando.
 
 ## 0.2.1 — 2026-12-03
 
