@@ -18,6 +18,7 @@ button.principal, form button { background: var(--azul); border-color: var(--azu
 button:disabled { opacity: .5; cursor: default; }
 .topo { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; }
 .lado { display: flex; gap: 10px; align-items: center; }
+button.pequeno { font-size: 13px; padding: 3px 10px; }
 button.remover { font-size: 13px; padding: 3px 10px; color: var(--vermelho); } button.remover.armado { background: var(--vermelho); border-color: var(--vermelho); color: #fff; }
 .etapa { font-size: 13px; font-weight: 600; } .etapa.pronto { color: var(--verde); } .etapa.erro { color: var(--vermelho); } .etapa.andando { color: var(--amarelo); } .etapa.fora { color: var(--suave); }
 .meta { color: var(--suave); font-size: 13px; margin: 2px 0 8px; }

@@ -48,18 +48,22 @@ function novo(dados) {
 function anota(id, linha) { const p = ler(id); if (!p) return; p.log = [...(p.log || []), `${new Date().toLocaleTimeString('pt-BR')} ${linha}`].slice(-80); grava(p); log(id, linha); }
 function muda(id, f) { const p = ler(id); if (!p) return null; f(p); return grava(p); }
 
-// ——— remover no meio: o que está rodando por um projeto para e a pasta dele some ———
-// Cada tarefa (escrever o roteiro, produzir o vídeo) entra e sai; remover() corta o sinal do projeto: o agente dele
-// morre na hora, a gravação para no passo seguinte, o OpenScreen fecha, e a pasta é apagada (de novo quando a última
-// tarefa sai, porque a gravação pode ter escrito nela no caminho).
+// ——— interromper e remover no meio: o que está rodando por um projeto para ———
+// Cada tarefa (escrever o roteiro, produzir o vídeo) entra e sai; parar() e remover() cortam o sinal do projeto: o
+// agente dele morre na hora, a gravação para no passo seguinte e o OpenScreen fecha. Interrompido, o projeto fica, parado
+// (com o roteiro que já tinha, se tinha); removido, a pasta é apagada (de novo quando a última tarefa sai, porque a
+// gravação pode ter escrito nela no caminho).
 class Removido extends Error { constructor() { super('removido'); } }
 const cortes = new Map();   // id → { n: tarefas rodando, ac: AbortController }
 function entra(id) { const c = cortes.get(id) || { n: 0, ac: new AbortController() }; c.n++; cortes.set(id, c); }
-function sai(id) { const c = cortes.get(id); if (!c || --c.n > 0) return; cortes.delete(id); if (c.ac.signal.aborted) fs.rmSync(pastaDe(id), { recursive: true, force: true }); }
+function sai(id) { const c = cortes.get(id); if (!c || --c.n > 0) return; cortes.delete(id); if (c.fim === 'remover') fs.rmSync(pastaDe(id), { recursive: true, force: true }); else if (c.fim) assenta(id); }
 const sinalDe = id => cortes.get(id)?.ac.signal;
-const removido = id => !!sinalDe(id)?.aborted;
+const removido = id => !!sinalDe(id)?.aborted;   // cortado: interrompido ou removido
 const vivo = id => { if (removido(id)) throw new Removido(); };
-function remover(id) { const rodava = cortes.has(id); cortes.get(id)?.ac.abort(); fs.rmSync(pastaDe(id), { recursive: true, force: true }); log(id, rodava ? 'removido no meio: o que rodava por ele foi parado' : 'removido'); return rodava; }
+// o projeto interrompido volta a um estado de onde se continua: roteiro pronto para gravar, ou parado à espera de um
+const assenta = id => muda(id, x => { x.etapa = x.roteiro ? 'roteiro-pronto' : 'parado'; x.erro = null; });
+function parar(id) { const c = cortes.get(id); if (!c || c.fim) return false; anota(id, 'interrompido por você'); c.fim = 'parar'; c.ac.abort(); assenta(id); return true; }
+function remover(id) { const c = cortes.get(id); if (c) { c.fim = 'remover'; c.ac.abort(); } fs.rmSync(pastaDe(id), { recursive: true, force: true }); log(id, c ? 'removido no meio: o que rodava por ele foi parado' : 'removido'); return !!c; }
 
 // ——— o agente: Claude Code deste Mac em modo não interativo ———
 function agente(prompt, { ferramentas = 'Read', timeout = 10 * 60000, id = null } = {}) {
@@ -365,17 +369,20 @@ http.createServer(async (req, res) => {
       const p = novo({ origem: 'pedido', pedido, titulo: pedido.slice(0, 60), destino: DESTINOS[b.destino] ? b.destino : destinoPadrao() });
       escreverRoteiro(p.id); return json(res, 201, p);
     }
-    let m = /^\/api\/projeto\/([\w-]+)(?:\/(roteiro|gravar))?$/.exec(rota);
+    let m = /^\/api\/projeto\/([\w-]+)(?:\/(roteiro|gravar|parar))?$/.exec(rota);
     if (m && idOk(m[1])) {
       const id = m[1];
       if (!m[2] && req.method === 'GET') return json(res, 200, ler(id));
       if (!m[2] && req.method === 'DELETE') return json(res, 200, { ok: true, parado: remover(id) });   // no meio também: para o que roda por ele
+      // interrompido há instantes: a gravação ainda está devolvendo o app (para no passo seguinte)
+      if ((m[2] === 'roteiro' || m[2] === 'gravar') && req.method === 'POST' && removido(id)) return json(res, 409, { erro: 'ainda parando o que rodava: tente de novo em instantes' });
       if (m[2] === 'roteiro' && req.method === 'POST') { escreverRoteiro(id); return json(res, 202, { ok: true }); }
       if (m[2] === 'roteiro' && req.method === 'PUT') {
         const b = await corpo(req);
         try { const { roteiro, avisos } = validaRoteiro(b.roteiro); return json(res, 200, muda(id, x => { x.roteiro = roteiro; x.avisos = avisos; x.etapa = 'roteiro-pronto'; if (DESTINOS[b.destino]) x.destino = b.destino; })); }
         catch (e) { return json(res, 400, { erro: e.message }); }
       }
+      if (m[2] === 'parar' && req.method === 'POST') return json(res, 200, { ok: true, parado: parar(id) });
       if (m[2] === 'gravar' && req.method === 'POST') { if (!ler(id).roteiro) return json(res, 400, { erro: 'ainda sem roteiro' }); pedirGravacao(id); return json(res, 202, { ok: true }); }
     }
     m = /^\/projetos\/([\w-]+)\/(final\.mp4|folha\.jpg|captura\.mp4)$/.exec(rota);

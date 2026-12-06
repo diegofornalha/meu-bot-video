@@ -11,7 +11,7 @@ async function api(metodo, rota, corpo) {
 const ETAPAS = {
   roteiro: ['o agente está escrevendo o roteiro…', 'andando'], 'roteiro-pronto': ['roteiro pronto', ''], 'na-fila': ['na fila para gravar', 'andando'],
   gravando: ['gravando no app…', 'andando'], revisando: ['revisando a gravação…', 'andando'], montando: ['montando no OpenScreen…', 'andando'],
-  pronto: ['pronto', 'pronto'], erro: ['deu erro', 'erro'], fora: ['sem passo a passo', 'fora'],
+  pronto: ['pronto', 'pronto'], erro: ['deu erro', 'erro'], fora: ['sem passo a passo', 'fora'], parado: ['interrompido', 'fora'],
 };
 const editando = new Set(); let ultimo = null, armado = null;
 
@@ -48,7 +48,7 @@ function cartao(p, e) {
   const [rot, cls] = ETAPAS[p.etapa] || [p.etapa, ''];
   const andando = cls === 'andando';
   const c = el('article', { class: 'cartao', id: `p-${p.id}` },
-    el('div', { class: 'topo' }, el('h3', {}, p.roteiro?.titulo || p.titulo), el('span', { class: 'lado' }, el('span', { class: `etapa ${cls}` }, rot), andando ? botaoRemover(p) : null)),
+    el('div', { class: 'topo' }, el('h3', {}, p.roteiro?.titulo || p.titulo), el('span', { class: 'lado' }, el('span', { class: `etapa ${cls}` }, rot), andando ? el('button', { class: 'pequeno', title: 'Para o que está rodando e deixa este passo a passo aqui, para continuar depois', onclick: () => api('POST', `/api/projeto/${p.id}/parar`).then(atualiza, alerta) }, 'Interromper') : null, andando ? botaoRemover(p) : null)),
     el('div', { class: 'meta' }, p.origem === 'lancamento' ? `Novidade do ${p.release}` : 'Pedido seu', ` · ${e.destinos[p.destino] || p.destino} · ${new Date(p.criado).toLocaleString('pt-BR')}`),
     p.origem === 'lancamento' && p.texto ? el('div', { class: 'novidade' }, `${p.titulo}\n${p.texto}`) : p.pedido ? el('div', { class: 'novidade' }, p.pedido) : null,
     p.etapa === 'fora' ? el('p', { class: 'meta' }, p.motivo) : null,
