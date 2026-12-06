@@ -109,3 +109,11 @@ export function acertarDesfoques(video, borroes, total, log = () => {}) {
   });
   return semRepetidos(todos);
 }
+
+// Desfoque é escolha de quem usa (opção DESFOCAR do módulo, desligada de fábrica). Desligada, nenhum desfoque entra no
+// vídeo e cada dado que a revisão viu vira um aviso do projeto, para a pessoa decidir antes de divulgar.
+export function desfoquesDoVideo(borroes, ligado) {
+  const lista = Array.isArray(borroes) ? borroes : [];
+  if (ligado) return { borroes: lista, avisos: [] };
+  return { borroes: [], avisos: lista.map(b => `aparece sem desfoque: ${b.o_que || 'dado pessoal'} (${b.ini}–${b.fim} s)`) };
+}

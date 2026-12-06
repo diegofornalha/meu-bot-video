@@ -65,7 +65,7 @@
       "id": "video-tela",
       "rotulo": "Vídeo de tela",
       "descricao": "O passo a passo de cada novidade do meu-bot, gravado nas telas do próprio app: a cada lançamento de staging, o agente escreve o roteiro, grava o app, desfoca dado pessoal e entrega o vídeo com cursor, zoom nos cliques e um texto por passo.",
-      "versao": "0.2.12",
+      "versao": "0.2.13",
       "pasta": "modulo-tela",
       "instalar": "instalar.sh",
       "desinstalar": "desinstalar.sh",
@@ -104,6 +104,13 @@
           "tipo": "booleano",
           "padrao": true,
           "ajuda": "Ligado, o Estúdio grava assim que o roteiro fica pronto: o app mexe sozinho por uns segundos. Desligado, ele espera você clicar em Gravar."
+        },
+        {
+          "chave": "DESFOCAR",
+          "rotulo": "Desfocar dado pessoal",
+          "tipo": "booleano",
+          "padrao": false,
+          "ajuda": "Desligado, o vídeo sai sem nenhum desfoque e o Estúdio só avisa o que a revisão viu (e-mail, nome, caminho com nome de usuário). Ligado, cada dado ganha um borrão enquanto aparece."
         }
       ],
       "pagina": {

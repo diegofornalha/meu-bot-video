@@ -3,6 +3,13 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-tela`) e na marca `tela-v<versão>` do git.
 
+## 0.2.13 — 2026-12-06
+
+### Mudado
+- O vídeo sai sem desfoque. O borrão de dado pessoal virou a opção "Desfocar dado pessoal" do módulo, desligada de
+  fábrica: a revisão continua olhando a gravação e o que ela vê (e-mail, nome, caminho com nome de usuário) aparece
+  como aviso do projeto, para você decidir antes de divulgar. Ligando a opção, volta o borrão da 0.2.12.
+
 ## 0.2.12 — 2026-12-06
 
 ### Corrigido

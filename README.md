@@ -51,7 +51,7 @@ changelog próprios em `tela/CHANGELOG.md`, marca `tela-v<x>` no git).
 - **Gravação sem permissão de tela:** o app é dirigido pelo controle remoto dele (`tela/controle.mjs`: `pagina_abrir`,
   `ui_clicar`, `ui_digitar`, `print_janela`), ~30 a 45 imagens por segundo da própria janela. Precisa do app aberto e do
   Controle remoto ligado. O Estúdio nunca clica em Sair, Remover, Apagar, Enviar, Desligar e afins.
-- **Revisão e montagem:** um agente olha a gravação a 1 quadro por segundo e desfoca dado pessoal (e-mail, nome, token,
+- **Revisão e montagem:** um agente olha a gravação a 1 quadro por segundo e avisa de dado pessoal; com a opção "Desfocar dado pessoal" ligada, desfoca (e-mail, nome, token,
   caminho com usuário); o [OpenScreen](https://github.com/getopenscreen/openscreen) 2.4.0 (MIT, instalado da release
   oficial pelo `modulo-tela/instalar.sh`) põe cursor, zoom nos cliques, título e um texto por passo, e exporta.
 - **Entrega:** `<entregas>/passo-a-passo/<projeto>.mp4`. Nada é publicado sem o seu "sim".

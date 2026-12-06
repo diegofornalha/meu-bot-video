@@ -1,7 +1,7 @@
 // Testes da hora e do lugar do desfoque (node --test tela/*.test.mjs): uma faixa de tela de mentira, 100 linhas de
 // altura, com o "dado" (um desenho de linhas claras e escuras) numa altura e o resto liso.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { trilhaDoDesfoque, semRepetidos, QPS, LARG } from './desfoque-tempo.mjs';
+import { trilhaDoDesfoque, semRepetidos, desfoquesDoVideo, QPS, LARG } from './desfoque-tempo.mjs';
 
 const ALTURA = 100, FUNDO = 30;
 /** Uma faixa: fundo liso, `outro` (um botão) e o dado (10 linhas) com o topo em `dado`; null = não está na tela. */
@@ -78,4 +78,11 @@ test('duas caixas do revisor para o mesmo dado viram uma trilha só', () => {
   const a = { x: 62, w: 52, h: 9, o_que: 'caminho' }, b = { x: 62.2, w: 52, h: 8.5, o_que: 'caminho, depois da rolagem' };
   const r = semRepetidos([{ ...a, ini: 13.8, fim: 21.2, y: 24.6 }, { ...a, ini: 22.2, fim: 41.5, y: 16.5 }, { ...b, ini: 13.8, fim: 21.2, y: 25.1 }, { ...b, ini: 22.2, fim: 41.5, y: 17 }, { x: 77, w: 16, h: 9, ini: 16, fim: 21, y: 41, o_que: 'nome' }]);
   assert.deepEqual(r.map(x => [x.ini, x.y, x.o_que]), [[13.8, 24.6, 'caminho'], [16, 41, 'nome'], [22.2, 16.5, 'caminho']]);
+});
+
+test('desfoquesDoVideo: desligado, o vídeo sai sem desfoque e cada dado vira aviso', () => {
+  const b = [{ ini: 3, fim: 7, x: 30, y: 42, w: 20, h: 3, o_que: 'e-mail' }];
+  assert.deepEqual(desfoquesDoVideo(b, false), { borroes: [], avisos: ['aparece sem desfoque: e-mail (3–7 s)'] });
+  assert.deepEqual(desfoquesDoVideo(b, true), { borroes: b, avisos: [] });
+  assert.deepEqual(desfoquesDoVideo(undefined, false), { borroes: [], avisos: [] });
 });

@@ -9,7 +9,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { gravar } from './captura.mjs';
 import { montar, avisosDeTexto, caixaDoDesfoque, DESTINOS } from './edicao.mjs';
-import { acertarDesfoques } from './desfoque-tempo.mjs';
+import { acertarDesfoques, desfoquesDoVideo } from './desfoque-tempo.mjs';
 import { acaoPerigosa, mudaOApp } from './olhar.mjs';
 import { executavel, versaoInstalada, versaoOk, VERSAO_RECOMENDADA } from './openscreen.mjs';
 import { stagings, novidadesDe, versaoDoApp, compara } from './lancamentos.mjs';
@@ -277,7 +277,10 @@ async function produzir(id) {
       muda(id, x => { x.roteiro = roteiro; });
     }
     // a hora de cada desfoque sai da gravação: o revisor lê 1 quadro por segundo e erra a borda (desfoque-tempo.mjs)
-    rev.borroes = acertarDesfoques(cap.video, rev.borroes, cap.segundos, registro);
+    // desfoque é opção (DESFOCAR), desligada de fábrica: sem ela o vídeo sai limpo e o que a revisão viu vira aviso
+    const priv = desfoquesDoVideo(rev.borroes, sim(opcao('DESFOCAR', false)));
+    if (priv.avisos.length) registro(`sem desfoque (opção desligada): ${priv.avisos.join(' · ')}`);
+    rev.borroes = acertarDesfoques(cap.video, priv.borroes, cap.segundos, registro);
     if (rev.borroes.length) registro(`desfoque em ${rev.borroes.length} ponto(s): ${rev.borroes.map(b => `${b.o_que} ${b.ini}–${b.fim} s`).join(', ')}`);
     muda(id, x => { x.etapa = 'montando'; x.revisao = rev; });
     const m = await montar({ pasta, cap, titulo: p.roteiro.titulo, destino: p.destino, borroes: rev.borroes, log: registro, sinal: sinalDe(id) });
@@ -285,7 +288,7 @@ async function produzir(id) {
     const c = conferir(m.final, p.destino);
     fs.mkdirSync(ENTREGAS, { recursive: true });
     const entregue = path.join(ENTREGAS, `${id}.mp4`); fs.copyFileSync(m.final, entregue);
-    muda(id, x => { x.etapa = 'pronto'; x.video = 'final.mp4'; x.folha = m.folha ? 'folha.jpg' : null; x.entregue = entregue; x.conferencia = c; x.avisos = [...(x.avisos || []).filter(a => !/^(duração|revisão)/.test(a)), ...c.avisos, ...(perfeita(rev) ? [] : [`revisão: não ficou perfeita em ${TENTATIVAS} tentativas`]), ...(rev.passosOk ? [] : ['revisão: nem todos os passos apareceram']), ...rev.problemas.map(t => `revisão: ${t}`)]; });
+    muda(id, x => { x.etapa = 'pronto'; x.video = 'final.mp4'; x.folha = m.folha ? 'folha.jpg' : null; x.entregue = entregue; x.conferencia = c; x.avisos = [...(x.avisos || []).filter(a => !/^(duração|revisão)/.test(a)), ...c.avisos, ...(perfeita(rev) ? [] : [`revisão: não ficou perfeita em ${TENTATIVAS} tentativas`]), ...(rev.passosOk ? [] : ['revisão: nem todos os passos apareceram']), ...priv.avisos.map(t => `revisão: ${t}`), ...rev.problemas.map(t => `revisão: ${t}`)]; });
     registro(`pronto: ${c.segundos} s, ${c.largura}×${c.altura}, ${c.mb} MB → ${entregue}`);
   } catch (e) { if (removido(id)) return; muda(id, x => { x.etapa = 'erro'; x.erro = e.message; }); registro(`ERRO: ${e.message}`); }
 }

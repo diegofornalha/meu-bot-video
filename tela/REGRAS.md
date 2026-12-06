@@ -17,7 +17,8 @@ código (o arquivo vai entre parênteses); o resto é o que o agente segue ao es
   adjetivo que o app não usa.
 - **O último passo segura o resultado 2 s** (`captura.mjs`, `RITMO.fim`).
 - **Dado de verdade só o que não é pessoal.** Prefira telas sem e-mail, nome, token, conversa ou notificação. Quando a
-  novidade mora numa tela assim (Configurações → Sua conta mostra o e-mail), o desfoque é obrigatório (ver Verificação).
+  novidade mora numa tela assim (Configurações → Sua conta mostra o e-mail), a revisão avisa; o desfoque só entra com
+  a opção "Desfocar dado pessoal" (`DESFOCAR`) ligada (ver Verificação).
 
 ## Captura (`captura.mjs`)
 
@@ -60,8 +61,10 @@ código (o arquivo vai entre parênteses); o resto é o que o agente segue ao es
    nenhum quadro preto ou tela de preparo sobrando.
 2. **Título e textos**: legíveis, até 6 palavras (título até 8), fiéis ao que a tela mostra, sem cobrir a ação.
 3. **Zooms**: no que muda, segurando ação e resultado, entrando antes da ação.
-4. **Ponteiro e privacidade**: o ponteiro nunca em cima do texto que se lê; **nenhum dado pessoal** (e-mail, nome, token,
-   chave, caminho com nome de usuário, notificação): cada um ganha um desfoque pelo tempo todo em que aparece, do tamanho do dado (as palavras, não a linha inteira), com a folga do `caixaDoDesfoque` (`edicao.mjs`). A revisão
+4. **Ponteiro e privacidade**: o ponteiro nunca em cima do texto que se lê. O vídeo sai **sem desfoque** (decisão do
+   usuário em 6 dez 2026: a tarja atrapalhava mais do que protegia); o dado pessoal que a revisão vê (e-mail, nome, token,
+   chave, caminho com nome de usuário, notificação) vira aviso do projeto (`desfoquesDoVideo`). Com a opção `DESFOCAR`
+   ligada, cada um ganha um desfoque pelo tempo todo em que aparece, do tamanho do dado (as palavras, não a linha inteira), com a folga do `caixaDoDesfoque` (`edicao.mjs`). A revisão
    olha a captura a 1 quadro por segundo, não só a folha. A hora e o lugar de cada desfoque são acertados
    depois pela própria gravação (`desfoque-tempo.mjs`): a revisão diz qual é o dado, os quadros dizem quando ele está
    na tela e para onde vai quando ela rola. Na dúvida, a caixa da revisão fica.
