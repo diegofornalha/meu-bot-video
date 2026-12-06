@@ -26,7 +26,7 @@ mudar entre versões, então o instalador fixa a versão (`modulo-tela/instalar.
 | `setEditorSettings` | janela inteira no formato fixo | `formatFollowCursor: false` |
 | `addZooms` | zooms planejados por nós | `regions: [{ startSec, endSec, depth 1–6, focus { cx, cy } }]` (profundidade 1 = 1,25×, 2 = 1,5×, 3 = 1,8×, 4 = 2,2×) |
 | `setPointerTrack` | cursor desenhado e zooms nos cliques sem zoom | `recordingStartedAt: 0`, `events: [{ at ms do vídeo, x, y frações, click? }]` |
-| `addAnnotation` | título, textos e desfoque | `type: text` (`text`, `x`/`y` em %, `fontSize`, `bold`, `color`, `background`, `animation: pop`) ou `type: blur` (`x`, `y`, `width`, `height` em % da imagem gravada) |
+| `addAnnotation` | título, textos e desfoque | `type: text` (`text`, `x`/`y` em %, `fontSize`, `bold`, `color`, `background`, `animation: pop`) ou `type: blur` (`x`, `y`, `width`, `height` em % da imagem gravada; `blurData`: `type` blur ou mosaic, `intensity`; usamos o borrão, `DESFOQUE` em `edicao.mjs`) |
 | `exportVideo` | o MP4 | `path` absoluto, `quality: medium (720) / good (1080) / source`, `fps: 24/30/60` |
 | `getContactSheet` | folha para revisar | `path` ou `projectId`, `count` até 36 → uma imagem |
 

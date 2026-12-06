@@ -54,7 +54,13 @@ export function caixaDoDesfoque({ x, y, w, h }) {
   return { x: cx, y: cy, w: cw, h: ch };
 }
 
-export async function montar({ pasta, cap, titulo, destino = 'tutorial', borroes = [], log = console.log, sinal = null }) {
+/**
+ * A cara do desfoque no OpenScreen. O padrão dele é o mosaico com grade branca, que numa tela escura (o tema do
+ * meu-bot) vira um bloco cinza claro, mais chamativo que o dado que esconde. O borrão de verdade some no fundo, claro
+ * ou escuro; a 20 uma linha de texto da janela não se lê.
+ */
+export const DESFOQUE = { type: 'blur', shape: 'rectangle', intensity: 20 };
+export async function montar({ pasta, cap, titulo, destino = 'tutorial', borroes = [], desfoque = DESFOQUE, log = console.log, sinal = null }) {
   const d = DESTINOS[destino] || DESTINOS.tutorial;
   const os = await abrir();
   const corta = () => os.fecha();   // projeto removido no meio: o OpenScreen fecha e a chamada pendente falha
@@ -83,7 +89,7 @@ export async function montar({ pasta, cap, titulo, destino = 'tutorial', borroes
       if (!m.legenda || fim - ini < 1) continue;
       await os.chama('addAnnotation', { projectId, startSec: +ini.toFixed(2), endSec: +fim.toFixed(2), type: 'text', text: m.legenda, x: 50, y: 7, fontSize: 40, bold: true, color: '#ffffff', background: COR, animation: 'pop' });
     }
-    for (const b of borroes) await os.chama('addAnnotation', { projectId, startSec: b.ini, endSec: Math.min(total, b.fim), type: 'blur', x: b.x, y: b.y, width: b.w, height: b.h });
+    for (const b of borroes) await os.chama('addAnnotation', { projectId, startSec: b.ini, endSec: Math.min(total, b.fim), type: 'blur', x: b.x, y: b.y, width: b.w, height: b.h, blurData: desfoque });
     const final = path.join(pasta, 'final.mp4');
     log(`exportando ${d.rotulo}`);
     await os.chama('exportVideo', { projectId, path: final, quality: d.qualidade, fps: d.qps }, 900000);

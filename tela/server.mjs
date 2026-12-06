@@ -9,6 +9,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { gravar } from './captura.mjs';
 import { montar, avisosDeTexto, caixaDoDesfoque, DESTINOS } from './edicao.mjs';
+import { acertarDesfoques } from './desfoque-tempo.mjs';
 import { acaoPerigosa, mudaOApp } from './olhar.mjs';
 import { executavel, versaoInstalada, versaoOk, VERSAO_RECOMENDADA } from './openscreen.mjs';
 import { stagings, novidadesDe, versaoDoApp, compara } from './lancamentos.mjs';
@@ -275,6 +276,8 @@ async function produzir(id) {
       roteiro = validaRoteiro(extrairJSON(await agente(promptCorrecao({ ...p, roteiro }, rev), { id, ferramentas: `Read,Bash(node tela/olhar.mjs:*)` }))).roteiro;
       muda(id, x => { x.roteiro = roteiro; });
     }
+    // a hora de cada desfoque sai da gravação: o revisor lê 1 quadro por segundo e erra a borda (desfoque-tempo.mjs)
+    rev.borroes = acertarDesfoques(cap.video, rev.borroes, cap.segundos, registro);
     if (rev.borroes.length) registro(`desfoque em ${rev.borroes.length} ponto(s): ${rev.borroes.map(b => `${b.o_que} ${b.ini}–${b.fim} s`).join(', ')}`);
     muda(id, x => { x.etapa = 'montando'; x.revisao = rev; });
     const m = await montar({ pasta, cap, titulo: p.roteiro.titulo, destino: p.destino, borroes: rev.borroes, log: registro, sinal: sinalDe(id) });
