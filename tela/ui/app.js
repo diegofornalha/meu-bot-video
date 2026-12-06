@@ -13,7 +13,16 @@ const ETAPAS = {
   gravando: ['gravando no app…', 'andando'], revisando: ['revisando a gravação…', 'andando'], montando: ['montando no OpenScreen…', 'andando'],
   pronto: ['pronto', 'pronto'], erro: ['deu erro', 'erro'], fora: ['sem passo a passo', 'fora'],
 };
-const editando = new Set(); let ultimo = null;
+const editando = new Set(); let ultimo = null, armado = null;
+
+// Remover no meio (roteiro sendo escrito, gravando, montando): para o que está rodando e apaga o passo a passo.
+// Dois cliques, porque não tem volta: o primeiro arma por 4 s.
+function botaoRemover(p) {
+  return el('button', { class: `remover${armado === p.id ? ' armado' : ''}`, title: 'Para o que está rodando e apaga este passo a passo', onclick: async () => {
+    if (armado !== p.id) { armado = p.id; setTimeout(() => { if (armado === p.id) { armado = null; atualiza(); } }, 4000); return atualiza(); }
+    armado = null; await api('DELETE', `/api/projeto/${p.id}`).catch(alerta); atualiza();
+  } }, armado === p.id ? 'Confirmar remover?' : 'Remover');
+}
 
 function situacao(e) {
   const s = $('#situacao'); s.textContent = '';
@@ -39,7 +48,7 @@ function cartao(p, e) {
   const [rot, cls] = ETAPAS[p.etapa] || [p.etapa, ''];
   const andando = cls === 'andando';
   const c = el('article', { class: 'cartao', id: `p-${p.id}` },
-    el('div', { class: 'topo' }, el('h3', {}, p.roteiro?.titulo || p.titulo), el('span', { class: `etapa ${cls}` }, rot)),
+    el('div', { class: 'topo' }, el('h3', {}, p.roteiro?.titulo || p.titulo), el('span', { class: 'lado' }, el('span', { class: `etapa ${cls}` }, rot), andando ? botaoRemover(p) : null)),
     el('div', { class: 'meta' }, p.origem === 'lancamento' ? `Novidade do ${p.release}` : 'Pedido seu', ` · ${e.destinos[p.destino] || p.destino} · ${new Date(p.criado).toLocaleString('pt-BR')}`),
     p.origem === 'lancamento' && p.texto ? el('div', { class: 'novidade' }, `${p.titulo}\n${p.texto}`) : p.pedido ? el('div', { class: 'novidade' }, p.pedido) : null,
     p.etapa === 'fora' ? el('p', { class: 'meta' }, p.motivo) : null,
@@ -78,7 +87,7 @@ async function atualiza() {
   let e; try { e = await api('GET', '/api/estado'); } catch (x) { return alerta(x); }
   situacao(e);
   const sel = $('#destino'); if (!sel.options.length) for (const [k, r] of Object.entries(e.destinos)) sel.append(el('option', { value: k, selected: k === e.destino }, r));
-  const chave = JSON.stringify(e.projetos.map(p => [p.id, p.atualizado])) + [...editando].join();
+  const chave = JSON.stringify(e.projetos.map(p => [p.id, p.atualizado])) + [...editando].join() + (armado || '');
   if (chave === ultimo) return; ultimo = chave;
   const lista = $('#lista'); lista.textContent = '';
   if (!e.projetos.length) lista.append(el('p', { class: 'vazio' }, 'Nenhum passo a passo ainda. O vigia cria um para cada novidade do próximo lançamento do meu-bot-staging; ou peça um acima.'));

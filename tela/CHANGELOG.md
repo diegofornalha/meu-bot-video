@@ -3,6 +3,14 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-tela`) e na marca `tela-v<versão>` do git.
 
+## 0.2.7 — 2026-12-06
+
+### Novo
+- **Remover no meio.** O cartão de um passo a passo que está andando (o agente escrevendo o roteiro, na fila, gravando,
+  revisando, montando) ganha o botão "Remover" ao lado da situação: dois cliques ("Confirmar remover?") param o agente
+  dele, a gravação (no passo seguinte) e o OpenScreen, e apagam o passo a passo. Antes só dava para apagar parado, e um
+  roteiro que não saía ficava na tela até o agente desistir.
+
 ## 0.2.6 — 2026-12-06
 
 ### Novo

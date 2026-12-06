@@ -41,10 +41,13 @@ export function planejarZooms(eventos, total) {
  * `cap` = { video, ponteiro, marcas, segundos } (de captura.mjs); `borroes` = [{ ini, fim, x, y, w, h }] em segundos e
  * porcentagem da imagem gravada. Devolve { final, folha, largura, altura, avisos }.
  */
-export async function montar({ pasta, cap, titulo, destino = 'tutorial', borroes = [], log = console.log }) {
+export async function montar({ pasta, cap, titulo, destino = 'tutorial', borroes = [], log = console.log, sinal = null }) {
   const d = DESTINOS[destino] || DESTINOS.tutorial;
   const os = await abrir();
+  const corta = () => os.fecha();   // projeto removido no meio: o OpenScreen fecha e a chamada pendente falha
+  sinal?.addEventListener('abort', corta, { once: true });
   try {
+    if (sinal?.aborted) throw new Error('removido');
     log(`OpenScreen ${os.versao}: montando o projeto`);
     const proj = await os.chama('createProject', { title: titulo || 'Passo a passo', videoPath: cap.video });
     const projectId = proj.projectId || proj?.dados?.projectId;
@@ -75,5 +78,5 @@ export async function montar({ pasta, cap, titulo, destino = 'tutorial', borroes
     const img = folha?.imagens?.[0];
     if (img) fs.writeFileSync(path.join(pasta, 'folha.jpg'), img);
     return { final, folha: img ? path.join(pasta, 'folha.jpg') : null, projectId };
-  } finally { os.fecha(); }
+  } finally { sinal?.removeEventListener('abort', corta); os.fecha(); }
 }
