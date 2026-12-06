@@ -3,6 +3,15 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-generativo`) e na marca `video-generativo-v<versão>` do git.
 
+## 0.2.0 — 2026-12-06
+
+### Novo
+- Quarto motor, **Combinado**: uma cena só que passa pelos três visuais (gaussian splats, ASCII e pixels), com
+  cortina, tela dividida e fusão entre eles. O agente decide quando e onde cada visual aparece, para a troca contar
+  algo: revelar, transformar, comparar.
+- No Combinado, o visual de pixels é um filtro sobre a cena 3D (blocos grandes e poucas cores). Pixel art com luz
+  calculada continua sendo o motor Pixel art.
+
 ## 0.1.0 — 2026-12-06
 
 ### Novo

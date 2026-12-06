@@ -10,6 +10,7 @@ const AQUI = path.dirname(fileURLToPath(import.meta.url));
 export const MOTORES = {
   '3dgs': { rotulo: 'Three.js + 3DGS', frase: 'Cena 3D feita de gaussian splats criados por código, com o Spark sobre o three.js.', minutos: 25 },
   ascii: { rotulo: 'ASCII', frase: 'Cena 3D redesenhada em caracteres, quadro a quadro.', minutos: 20 },
+  misto: { rotulo: 'Combinado', frase: 'Uma cena só que passa por gaussian splats, ASCII e pixels, com transições e tela dividida.', minutos: 25 },
   pixel: { rotulo: 'Pixel art', frase: 'Filme em pixel art com luz calculada, pela skill pixelcore.', minutos: 60 },
 };
 export const FORMATOS = {
@@ -91,7 +92,7 @@ ${formatoEmTexto(p)}. Sem som nesta versão: a história tem de se entender só 
 - Antes de escrever, decida em poucas linhas: o que se vê em cada trecho do vídeo (2 a 5 trechos), qual é a imagem forte, a paleta (3 a 5 cores) e o movimento da câmera. Um pedido vago ("um vídeo sobre café") vira uma ideia concreta e visual, não um slide com texto.
 - Escreva a cena e **olhe**: \`node foto.mjs --folha 6\` e leia \`fotos/folha.jpg\` com Read. Depois, nos instantes que importam, \`node foto.mjs --t <s>\` e leia a foto em tamanho real.
 - Corrija o que a foto mostrar (assunto cortado ou pequeno, buraco, borrão, texto que não cabe, quadro vazio, cena parada) e olhe de novo. No mínimo três olhadas; pare quando a folha inteira estiver boa, não quando o código estiver escrito.
-- Erro que o \`foto.mjs\` imprimir (linha "ERRO" ou "PROBLEMA") tem de sumir antes de terminar.
+${p.motor === 'misto' ? '- Este motor combina os três visuais na mesma cena: gaussian splats, ASCII e pixels. Planeje **quando e onde** cada um aparece (a função `visual(t)` do contrato): a troca de visual tem de servir à história (algo que se revela, se transforma, se compara lado a lado), não ser um efeito solto. Os três aparecem no vídeo, cada um por pelo menos 1,5 s, e as trocas são animadas (cortina, tela dividida, fusão).\n' : ''}- Erro que o \`foto.mjs\` imprimir (linha "ERRO" ou "PROBLEMA") tem de sumir antes de terminar.
 - Só mexa nos arquivos desta pasta. Pode ler \`${pastaDe('three')}\` (o three.js: \`build/\` e \`examples/jsm/\`) para conferir um complemento.
 
 ## O contrato da cena (siga à risca)

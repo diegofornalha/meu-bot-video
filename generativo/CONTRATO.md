@@ -1,4 +1,4 @@
-# Contrato da cena (motores 3dgs e ascii)
+# Contrato da cena (motores 3dgs, ascii e combinado)
 
 A cena de um vídeo é **um arquivo, `cena.js`**, na pasta do projeto. O palco (`generativo/base/palco.js`) carrega esse
 arquivo num Chrome sem janela, pede cada instante do vídeo e fotografa. O motor `pixel` não usa este contrato: segue a
@@ -17,7 +17,7 @@ export async function criar({ THREE, SPARK, renderer, spark, largura, altura, fp
     sobrepor(ctx, t, { largura, altura, duracao }) { /* opcional: canvas 2D por cima do quadro (título, legenda) */ },
   };
 }
-export const ascii = { colunas: 96 };   // opcional, só no motor ascii
+export const ascii = { colunas: 96 };   // opcional, nos motores ascii e combinado
 ```
 
 - `THREE` é o three.js 0.187; `SPARK` é o Spark 2.4 (gaussian splats). Importe complementos do three com
@@ -103,6 +103,35 @@ célula escolhe o caractere, a cor da cena pinta o caractere. O que rende:
   | `brilho` | 1 | multiplica a cor dos caracteres (com `cor: 'cena'`) |
   | `inverter` | false | true: fundo claro e letra escura (troque `fundo` também) |
   | `negrito` | true | |
+
+## Motor combinado (`misto`)
+
+Uma cena 3D só (o assunto feito de splats, como no motor 3dgs) vista de três jeitos: **splats** (a cena como ela é),
+**pixels** (a mesma cena em blocos grandes e poucas cores) e **ASCII** (a mesma cena em caracteres). A cena diz, a cada
+instante, quanto de cada visual aparece e em que parte do quadro:
+
+```js
+export function visual(t) {          // função só de t, como atualizar(t); pode vir também no objeto que criar devolve
+  return {
+    pixel: 1, areaPixel: [0, 0, 0.5, 1],     // metade esquerda em pixels
+    ascii: 0.8, areaAscii: [0, 0.6, 1, 1],   // faixa de baixo em caracteres, 80 % opaca
+  };
+}
+export const ascii = { colunas: 72 };            // as mesmas opções do motor ascii
+export const pixel = { largura: 120, niveis: 5 }; // pixels de arte na largura do quadro; tons por canal de cor
+```
+
+- `ascii` e `pixel` são pesos de 0 a 1 (0 ou ausente = a camada não aparece). As camadas se empilham nesta ordem:
+  splats embaixo, pixels no meio, caracteres em cima. Sem `visual`, o vídeo sai só em splats.
+- `areaAscii` e `areaPixel` são retângulos em frações do quadro, `[x0, y0, x1, y1]` (0,0 = canto de cima à esquerda).
+  Sem área, a camada cobre o quadro inteiro. Animar a área faz **cortina** (a borda corre pela tela) e **tela dividida**;
+  animar o peso faz **fusão**.
+- Uma área de caracteres por cima esconde o que está embaixo (ela tem fundo próprio, a opção `fundo`). Para ver splats
+  e caracteres lado a lado, dê áreas que não se cobrem.
+- Os três visuais aparecem no vídeo, cada um por pelo menos 1,5 s, e a troca conta algo: revela, transforma, compara.
+- O que vale para o ASCII vale aqui: formas grandes, contraste forte e fundo preto. Como splat não recebe luz do
+  three, ponha a luz na cor (claro de um lado, escuro do outro), senão os caracteres e os pixels saem chapados.
+- O filtro de pixels é só o visual. Pixel art de verdade, com luz calculada, é o motor `pixel` (skill pixelcore).
 
 ## `sobrepor(ctx, t, info)`: texto e marca por cima
 

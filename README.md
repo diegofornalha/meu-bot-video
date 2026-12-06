@@ -3,7 +3,7 @@
 Produto de módulos do [meu-bot](https://github.com/diegofornalha/meu-bot) com três módulos de vídeo: **Vídeo cartoon**
 (vídeos cartoon 3D de divulgação), **Vídeo de tela** (o passo a passo de cada novidade do meu-bot, gravado nas telas
 do próprio app; seção [Vídeo de tela](#vídeo-de-tela)) e **Vídeo generativo** (um vídeo a partir de uma frase, gerado
-por código em Three.js + 3DGS, ASCII ou pixel art; seção [Vídeo generativo](#vídeo-generativo)).
+por código em Three.js + 3DGS, ASCII, pixel art ou os três combinados; seção [Vídeo generativo](#vídeo-generativo)).
 O app que o abre é o derivado **meu-bot-video-staging** (repositório `meu-bot-video-app`, só ficha e ícone).
 
 O jeito é o do meu-bot: **você escreve uma frase, o agente faz o trabalho**, e nada segue sem o seu OK. Cada avaliação
@@ -68,10 +68,12 @@ changelog próprios em `tela/CHANGELOG.md`, marca `tela-v<x>` no git).
 O terceiro módulo (`video-generativo`, página "Estúdio generativo" em 127.0.0.1:8869, pasta `modulo-generativo/` +
 `generativo/`, versão e changelog próprios em `generativo/CHANGELOG.md`, marca `video-generativo-v<x>` no git).
 
-- **Uma frase vira um vídeo**, em um de três motores:
+- **Uma frase vira um vídeo**, em um de quatro motores:
   - `3dgs`: cena 3D feita de gaussian splats criados por código, com o [Spark](https://sparkjs.dev) 2.4 sobre o three.js 0.187;
   - `ascii`: a cena 3D (malhas ou splats) redesenhada em caracteres, quadro a quadro (`generativo/base/ascii.js`);
-  - `pixel`: filme em pixel art pela skill [pixelcore](https://github.com/xikhar/pixelcore) 0.2.
+  - `pixel`: filme em pixel art pela skill [pixelcore](https://github.com/xikhar/pixelcore) 0.2;
+  - `misto` (Combinado): a mesma cena 3D passando por splats, ASCII e pixels, com cortina, tela dividida e fusão
+    (`visual(t)` no contrato; o filtro de pixels é `generativo/base/pixel.js`, não a pixelcore).
 - **O agente olha o que faz:** ele escreve a `cena.js` na pasta do projeto e tira fotos dela (`node foto.mjs --folha 6`)
   até a folha inteira ficar boa. O contrato da cena, com o que do Spark se usa, está em `generativo/CONTRATO.md`.
 - **Conferência e render:** o Estúdio fotografa 5 instantes (erro de página, quadro preto e cena parada reprovam, e o

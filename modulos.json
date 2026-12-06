@@ -146,8 +146,8 @@
     {
       "id": "video-generativo",
       "rotulo": "Vídeo generativo",
-      "descricao": "Um vídeo a partir de uma frase, gerado por código em três motores: Three.js + 3DGS (cena 3D de gaussian splats), ASCII (a cena redesenhada em caracteres) e pixel art (skill pixelcore). O agente escreve a cena olhando fotos dela, o Estúdio confere, renderiza e entrega o MP4.",
-      "versao": "0.1.0",
+      "descricao": "Um vídeo a partir de uma frase, gerado por código em quatro motores: Three.js + 3DGS (cena 3D de gaussian splats), ASCII (a cena redesenhada em caracteres), pixel art (skill pixelcore) e Combinado (a mesma cena passando por splats, ASCII e pixels). O agente escreve a cena olhando fotos dela, o Estúdio confere, renderiza e entrega o MP4.",
+      "versao": "0.2.0",
       "pasta": "modulo-generativo",
       "instalar": "instalar.sh",
       "desinstalar": "desinstalar.sh",
@@ -156,7 +156,8 @@
       "exemplos": [
         "Crie um vídeo em 3DGS de uma cidade à noite que se forma de pontos de luz.",
         "Faça um vídeo em ASCII de um foguete decolando, estilo terminal verde.",
-        "Crie um filme em pixel art de uma padaria abrindo de manhã."
+        "Crie um filme em pixel art de uma padaria abrindo de manhã.",
+        "Faça um vídeo combinado: um coração que começa em ASCII, vira pontos de luz e termina em pixels."
       ],
       "opcoes": [
         {
@@ -164,7 +165,7 @@
           "rotulo": "Motor padrão",
           "tipo": "texto",
           "padrao": "3dgs",
-          "ajuda": "3dgs (Three.js + gaussian splats), ascii (cena em caracteres) ou pixel (pixel art). Dá para trocar em cada vídeo."
+          "ajuda": "3dgs (Three.js + gaussian splats), ascii (cena em caracteres), pixel (pixel art) ou misto (combinado: splats, ASCII e pixels na mesma cena). Dá para trocar em cada vídeo."
         },
         {
           "chave": "FORMATO",
@@ -194,7 +195,7 @@
         "caminho": "/"
       },
       "guia": {
-        "paraQue": "Fazer vídeos curtos que não se parecem com banco de imagens: cenas 3D de gaussian splats, arte em caracteres e pixel art, tudo criado por código a partir do que você escreve.",
+        "paraQue": "Fazer vídeos curtos que não se parecem com banco de imagens: cenas 3D de gaussian splats, arte em caracteres, pixel art ou os três visuais combinados, tudo criado por código a partir do que você escreve.",
         "cuidados": [
           "Cada vídeo usa o Claude deste computador por alguns minutos (pixel art: dezenas de minutos).",
           "Os vídeos saem sem som nesta versão.",
