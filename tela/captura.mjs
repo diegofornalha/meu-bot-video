@@ -6,7 +6,7 @@
 //   node tela/captura.mjs <roteiro.json> <pasta>   → <pasta>/captura.mp4, ponteiro.json, marcas.json
 import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { controle } from './controle.mjs';
+import { abrirJanela, controle } from './controle.mjs';
 import { acaoPerigosa, mudaOApp, rotuloDe } from './olhar.mjs';
 
 // Ritmo (tela/REGRAS.md §Captura): o resultado parado nos primeiros 2,5 s; o ponteiro leva 800 ms até o alvo; cada
@@ -39,13 +39,14 @@ export function fracaoMudou(a, b) {
 
 /** Executa o roteiro e grava. `log(linha)` acompanha; devolve { video, ponteiro, marcas, segundos, qps }. */
 export async function gravar(roteiro, pasta, { log = console.log } = {}) {
-  const app = roteiro.app || 'meu-bot-staging', maquina = roteiro.maquina || 'local';
+  const app = roteiro.app || 'meu-bot-staging', pedida = roteiro.maquina || 'local';
   const c = controle(app);
   const quadros = path.join(pasta, 'quadros');
   fs.rmSync(quadros, { recursive: true, force: true }); fs.mkdirSync(quadros, { recursive: true });
 
-  log(`abrindo a janela "${maquina}" do ${app}`);
-  await c.chama('janela_abrir', { maquina });
+  log(`abrindo a janela "${pedida}" do ${app}`);
+  const maquina = await abrirJanela(c, pedida);
+  if (maquina !== pedida) log(`o ${app} só abre a janela "${maquina}": gravando nela`);
   const estado = await c.chama('app');
   const depuracaoAntes = estado?.depuracao;
   try { await c.chama('depuracao', { on: false }); } catch {}   // a faixa de depuração não entra no vídeo

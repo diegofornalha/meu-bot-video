@@ -142,7 +142,9 @@ Se a novidade não aparece nas telas do app deste Mac (é do servidor, do site, 
 }
 
 /** O app gravado está aberto e o controle remoto responde? Lança o erro em português se não. */
-const appNoAr = app => controle(app).chama('app');
+const noAr = {};   // app → versão que ele mesmo disse na última resposta (vale quando o .app não está em Applications)
+async function appNoAr(app) { const a = await controle(app).chama('app'); if (a?.versao) noAr[app] = String(a.versao); return a; }
+const versaoDe = app => versaoDoApp(app) || noAr[app] || null;
 
 async function escreverRoteiro(id) {
   const p = muda(id, x => { x.etapa = 'roteiro'; x.erro = null; });
@@ -247,7 +249,7 @@ async function produzir(id) {
     for (let tentativa = 1; ; tentativa++) {
       muda(id, x => { x.etapa = 'gravando'; x.video = null; x.folha = null; x.tentativa = tentativa; });
       registro(`gravando no ${p.app}${tentativa > 1 ? ` (tentativa ${tentativa} de ${TENTATIVAS})` : ''} (o app mexe sozinho; não use a janela até acabar)`);
-      try { cap = await gravar({ app: p.app, maquina: 'local', ...roteiro }, pasta, { log: registro }); }
+      try { cap = await gravar({ app: p.app, ...roteiro }, pasta, { log: registro }); }
       catch (e) {
         // Uma ação do roteiro falhou no meio (botão que não está na tela, nome que muda com o estado do app): vira
         // problema da tentativa e o agente corrige o roteiro com o erro, que já traz os botões que estavam na tela.
@@ -298,8 +300,9 @@ async function verificarLancamentos() {
     // primeira vez: começa pelo mais recente (não refaz o histórico inteiro)
     const ultimo = v.ultimo || (lista[1]?.tag ?? null);
     const novos = lista.filter(r => !ultimo || compara(r.versao, ultimo.replace(/^v/, '')) > 0).reverse();
-    const instalada = versaoDoApp(app);
-    if (novos.length) { try { await appNoAr(app); } catch (e) { vigia.estado = `${novos[0].tag} saiu; esperando o ${app} abrir (${e.message})`; return; } }
+    vigia.esperaApp = null;
+    if (novos.length) { try { await appNoAr(app); } catch (e) { vigia.estado = `${novos[0].tag} saiu; esperando o ${app} abrir (${e.message})`; vigia.esperaApp = app; return; } }
+    const instalada = versaoDe(app);
     if (!novos.length) { vigia.estado = `em dia: ${lista[0].tag} (${app} ${instalada || 'não instalado'})`; return; }
     for (const r of novos) {
       if (!instalada || compara(instalada, r.versao) < 0) { vigia.estado = `${r.tag} saiu; esperando o ${app} se atualizar (está em ${instalada || '?'})`; break; }
@@ -327,15 +330,23 @@ const minutos = () => Math.max(0, Number(opcao('VIGIAR_MIN', 30)) || 0);
 let relogio = null;
 function armarVigia() { clearInterval(relogio); relogio = null; if (minutos() > 0) relogio = setInterval(verificarLancamentos, minutos() * 60000); }
 armarVigia(); if (minutos() > 0) setTimeout(verificarLancamentos, 20000);
+// Parado em "esperando o app abrir": não espera a próxima volta (até 30 min com a mensagem velha na tela). Pergunta ao
+// controle do app de 15 em 15 s e, quando ele responde (ou a pessoa trocou o app gravado), olha os lançamentos de novo.
+const ESPERA_APP_MS = Number(process.env.ESPERA_APP_MS) || 15000;
+setInterval(async () => {
+  const app = vigia.esperaApp; if (!app || olhando || minutos() <= 0) return;
+  if (appAlvo() === app) { try { await appNoAr(app); } catch { return; } }
+  if (vigia.esperaApp === app && !olhando) { vigia.esperaApp = null; verificarLancamentos(); }   // se ainda faltar o app, a volta marca de novo
+}, ESPERA_APP_MS).unref();
 
 // ——— estado para a página ———
 function estado() {
   const app = appAlvo(), exe = executavel(), v = versaoInstalada(exe);
   let controle = null; try { acessoDoApp(app); controle = 'ligado'; } catch (e) { controle = e.message; }
   return {
-    app, versaoDoApp: versaoDoApp(app), controle, destino: destinoPadrao(), destinos: Object.fromEntries(Object.entries(DESTINOS).map(([k, d]) => [k, d.rotulo])),
+    app, versaoDoApp: versaoDe(app), controle, destino: destinoPadrao(), destinos: Object.fromEntries(Object.entries(DESTINOS).map(([k, d]) => [k, d.rotulo])),
     openscreen: { instalado: !!exe, versao: v, ok: versaoOk(v), recomendada: VERSAO_RECOMENDADA },
-    vigia: { ...vigia, minutos: minutos(), ultimo: vistos().ultimo || null, gravarSozinho: sim(opcao('GRAVAR_SOZINHO', true)) },
+    vigia: { ultimaVez: vigia.ultimaVez, estado: vigia.estado, erro: vigia.erro, minutos: minutos(), ultimo: vistos().ultimo || null, gravarSozinho: sim(opcao('GRAVAR_SOZINHO', true)) },
     entregas: ENTREGAS, projetos: todos().map(({ log: l, ...p }) => ({ ...p, log: (l || []).slice(-6) })),
   };
 }
