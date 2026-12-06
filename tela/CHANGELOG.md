@@ -3,6 +3,12 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-tela`) e na marca `tela-v<versão>` do git.
 
+## 0.2.6 — 2026-12-06
+
+### Novo
+- O Estúdio de tela grava também o **meu-bot-compartilhado-staging**: escreva esse nome em "App gravado", nas opções do
+  módulo. Antes, um app fora da lista voltava calado para o meu-bot-staging.
+
 ## 0.2.5 — 2026-12-03
 
 ### Corrigido

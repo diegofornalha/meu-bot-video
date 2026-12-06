@@ -5,7 +5,7 @@
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 
 /** A porta padrão de cada app (Produto.portaMcp do meu-bot; derivado: portaMcp do produto.json dele). */
-export const PORTAS = { 'meu-bot': 7830, 'meu-bot-staging': 7831, 'meu-bot-admin': 7833, 'meu-bot-video-staging': 7850 };
+export const PORTAS = { 'meu-bot': 7830, 'meu-bot-staging': 7831, 'meu-bot-admin': 7833, 'meu-bot-video-staging': 7850, 'meu-bot-compartilhado-staging': 7870 };
 export const APPS = Object.keys(PORTAS);
 
 /** Lê porta e token do app; erro em português quando o app não tem o controle remoto ligado. */
