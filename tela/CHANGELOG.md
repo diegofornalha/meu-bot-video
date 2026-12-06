@@ -3,6 +3,15 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-tela`) e na marca `tela-v<versão>` do git.
 
+## 0.2.11 — 2026-12-06
+
+### Corrigido
+- O desfoque de dado pessoal entra e sai na hora certa: a hora vem da própria gravação (a área do dado, lida a 5 quadros
+  por segundo), não mais só da revisão, que olha 1 quadro por segundo. Antes, um dado que aparecia depois de um clique
+  ganhava o desfoque até 2 segundos cedo, e uma tarja cobria o que estava ali antes (no passo a passo do "Este
+  computador", o botão Módulos e a busca).
+- O desfoque é um borrão, não mais um bloco cinza claro: o mosaico padrão do OpenScreen brilhava no tema escuro do app.
+
 ## 0.2.10 — 2026-12-06
 
 ### Corrigido
