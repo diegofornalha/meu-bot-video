@@ -48,14 +48,32 @@ function novo(dados) {
 function anota(id, linha) { const p = ler(id); if (!p) return; p.log = [...(p.log || []), `${new Date().toLocaleTimeString('pt-BR')} ${linha}`].slice(-80); grava(p); log(id, linha); }
 function muda(id, f) { const p = ler(id); if (!p) return null; f(p); return grava(p); }
 
+// ——— remover no meio: o que está rodando por um projeto para e a pasta dele some ———
+// Cada tarefa (escrever o roteiro, produzir o vídeo) entra e sai; remover() corta o sinal do projeto: o agente dele
+// morre na hora, a gravação para no passo seguinte, o OpenScreen fecha, e a pasta é apagada (de novo quando a última
+// tarefa sai, porque a gravação pode ter escrito nela no caminho).
+class Removido extends Error { constructor() { super('removido'); } }
+const cortes = new Map();   // id → { n: tarefas rodando, ac: AbortController }
+function entra(id) { const c = cortes.get(id) || { n: 0, ac: new AbortController() }; c.n++; cortes.set(id, c); }
+function sai(id) { const c = cortes.get(id); if (!c || --c.n > 0) return; cortes.delete(id); if (c.ac.signal.aborted) fs.rmSync(pastaDe(id), { recursive: true, force: true }); }
+const sinalDe = id => cortes.get(id)?.ac.signal;
+const removido = id => !!sinalDe(id)?.aborted;
+const vivo = id => { if (removido(id)) throw new Removido(); };
+function remover(id) { const rodava = cortes.has(id); cortes.get(id)?.ac.abort(); fs.rmSync(pastaDe(id), { recursive: true, force: true }); log(id, rodava ? 'removido no meio: o que rodava por ele foi parado' : 'removido'); return rodava; }
+
 // ——— o agente: Claude Code deste Mac em modo não interativo ———
-function agente(prompt, { ferramentas = 'Read', timeout = 10 * 60000 } = {}) {
+function agente(prompt, { ferramentas = 'Read', timeout = 10 * 60000, id = null } = {}) {
   return new Promise((ok, falha) => {
-    const p = spawn('claude', ['-p', '--output-format', 'json', '--allowedTools', ferramentas], { cwd: RAIZ, env: { ...process.env, PATH } });
-    let out = '', err = ''; const t = setTimeout(() => p.kill('SIGTERM'), timeout);
+    const sinal = id ? sinalDe(id) : null;
+    if (sinal?.aborted) return falha(new Removido());
+    // grupo próprio: matar leva junto o que o agente abriu (o node tela/olhar.mjs dele)
+    const p = spawn('claude', ['-p', '--output-format', 'json', '--allowedTools', ferramentas], { cwd: RAIZ, env: { ...process.env, PATH }, detached: true });
+    const mata = () => { try { process.kill(-p.pid, 'SIGTERM'); } catch { try { p.kill('SIGTERM'); } catch {} } };
+    let out = '', err = ''; const t = setTimeout(mata, timeout);
+    sinal?.addEventListener('abort', mata, { once: true });
     p.stdout.on('data', d => out += d); p.stderr.on('data', d => err += d);
     p.on('error', e => { clearTimeout(t); falha(new Error('não achei o comando claude neste Mac: ' + e.message)); });
-    p.on('close', code => { clearTimeout(t); try { const r = JSON.parse(out); if (r.is_error) throw new Error(r.result || 'erro do agente'); ok(String(r.result || '')); } catch (e) { falha(new Error(code ? `o agente parou (código ${code}): ${(err || out).slice(-300)}` : 'resposta do agente ilegível: ' + e.message)); } });
+    p.on('close', code => { clearTimeout(t); sinal?.removeEventListener('abort', mata); if (sinal?.aborted) return falha(new Removido()); try { const r = JSON.parse(out); if (r.is_error) throw new Error(r.result || 'erro do agente'); ok(String(r.result || '')); } catch (e) { falha(new Error(code ? `o agente parou (código ${code}): ${(err || out).slice(-300)}` : 'resposta do agente ilegível: ' + e.message)); } });
     p.stdin.end(prompt);
   });
 }
@@ -124,23 +142,26 @@ const appNoAr = app => controle(app).chama('app');
 
 async function escreverRoteiro(id) {
   const p = muda(id, x => { x.etapa = 'roteiro'; x.erro = null; });
+  if (!p) return false;
   anota(id, 'o agente está olhando o app e escrevendo o roteiro');
+  entra(id);
   try {
     await appNoAr(p.app);   // sem o app, o agente escreveria de memória: melhor parar e dizer
-    const r = extrairJSON(await agente(promptRoteiro(p), { ferramentas: `Read,Bash(node tela/olhar.mjs:*)` }));
+    const r = extrairJSON(await agente(promptRoteiro(p), { id, ferramentas: `Read,Bash(node tela/olhar.mjs:*)` }));
     if (r.visivel === false) { muda(id, x => { x.etapa = 'fora'; x.motivo = r.motivo || 'não aparece nas telas do app'; }); anota(id, `sem passo a passo: ${r.motivo || 'não aparece nas telas do app'}`); return false; }
     let roteiro, avisos;
     try { ({ roteiro, avisos } = validaRoteiro(r)); }
     catch (e) {   // uma chance de corrigir: o agente vê por que o roteiro foi recusado
       anota(id, `roteiro recusado (${e.message}): o agente corrige`);
-      const r2 = extrairJSON(await agente(`${promptRoteiro(p)}\n\n## Seu roteiro anterior foi recusado\nMotivo: ${e.message}\nRoteiro: ${JSON.stringify(r)}\nEscreva outro que respeite a regra.`, { ferramentas: `Read,Bash(node tela/olhar.mjs:*)` }));
+      const r2 = extrairJSON(await agente(`${promptRoteiro(p)}\n\n## Seu roteiro anterior foi recusado\nMotivo: ${e.message}\nRoteiro: ${JSON.stringify(r)}\nEscreva outro que respeite a regra.`, { id, ferramentas: `Read,Bash(node tela/olhar.mjs:*)` }));
       if (r2.visivel === false) { muda(id, x => { x.etapa = 'fora'; x.motivo = r2.motivo || 'não aparece nas telas do app'; }); anota(id, `sem passo a passo: ${r2.motivo || 'não aparece nas telas do app'}`); return false; }
       ({ roteiro, avisos } = validaRoteiro(r2));
     }
     muda(id, x => { x.roteiro = roteiro; x.avisos = avisos; x.etapa = 'roteiro-pronto'; });
     anota(id, `roteiro pronto: ${roteiro.passos.length} passos`);
     return true;
-  } catch (e) { muda(id, x => { x.etapa = 'erro'; x.erro = `roteiro: ${e.message}`; }); anota(id, `ERRO no roteiro: ${e.message}`); return false; }
+  } catch (e) { if (removido(id)) return false; muda(id, x => { x.etapa = 'erro'; x.erro = `roteiro: ${e.message}`; }); anota(id, `ERRO no roteiro: ${e.message}`); return false; }
+  finally { sai(id); }
 }
 
 // ——— gravar → revisar → montar → conferir → entregar (uma gravação por vez: o app é um só) ———
@@ -148,8 +169,8 @@ let filaGravacao = Promise.resolve();
 const emFila = new Set();
 function pedirGravacao(id) {
   if (emFila.has(id)) return false;
-  emFila.add(id); muda(id, x => { x.etapa = 'na-fila'; x.erro = null; });
-  filaGravacao = filaGravacao.then(() => produzir(id)).catch(() => {}).finally(() => emFila.delete(id));
+  emFila.add(id); entra(id); muda(id, x => { x.etapa = 'na-fila'; x.erro = null; });
+  filaGravacao = filaGravacao.then(() => produzir(id)).catch(() => {}).finally(() => { emFila.delete(id); sai(id); });
   return true;
 }
 
@@ -181,7 +202,7 @@ Responda só um JSON:
 { "borroes": [ { "ini": 3, "fim": 7, "x": 30, "y": 42, "w": 50, "h": 6, "o_que": "e-mail" } ], "passos_ok": true, "problemas": [], "fora_do_roteiro": [] }
 \`\`\`
 "problemas" e "fora_do_roteiro" levam só o que está errado (uma frase cada, com o segundo); passo que deu certo não entra em lista nenhuma.`;
-  const r = extrairJSON(await agente(prompt, { ferramentas: 'Read', timeout: 8 * 60000 }));
+  const r = extrairJSON(await agente(prompt, { id: p.id, ferramentas: 'Read', timeout: 8 * 60000 }));
   const num = (v, a, b) => Math.min(b, Math.max(a, Number(v) || 0));
   const borroes = (r.borroes || []).map(b => ({ ini: num(b.ini, 0, cap.segundos), fim: num(b.fim, 0, cap.segundos), x: num(b.x, 0, 100), y: num(b.y, 0, 100), w: num(b.w, 1, 100), h: num(b.h, 1, 100), o_que: String(b.o_que || '') })).filter(b => b.fim > b.ini);
   const fora = (r.fora_do_roteiro || []).map(String);
@@ -212,8 +233,9 @@ Olhe o app de novo e devolva o roteiro corrigido (mesmo formato), para que cada 
 }
 
 async function produzir(id) {
-  const p = ler(id); if (!p?.roteiro) return;
-  const pasta = pastaDe(id), registro = l => anota(id, l);
+  const p = ler(id); if (!p?.roteiro || removido(id)) return;
+  // cada linha do andamento é também o ponto em que um projeto removido para (a gravação anota a cada passo)
+  const pasta = pastaDe(id), registro = l => { vivo(id); anota(id, l); };
   try {
     // Perfeita = todos os passos na tela e nada fora do roteiro. Senão o agente corrige o roteiro (ou só regrava, se
     // os passos deram certo e foi mão de fora) e grava de novo, até TENTATIVAS vezes; a última sai com os problemas nos avisos.
@@ -226,7 +248,7 @@ async function produzir(id) {
         // Uma ação do roteiro falhou no meio (botão que não está na tela, nome que muda com o estado do app): vira
         // problema da tentativa e o agente corrige o roteiro com o erro, que já traz os botões que estavam na tela.
         // App fechado ou última tentativa: erro de verdade.
-        await appNoAr(p.app);
+        vivo(id); await appNoAr(p.app);
         if (tentativa >= TENTATIVAS) throw e;
         cap = null; rev = { borroes: [], passosOk: false, problemas: [`a gravação parou numa ação do roteiro: ${e.message}`], fora: [] };
         registro(`tentativa ${tentativa} parou: ${e.message}`);
@@ -244,18 +266,19 @@ async function produzir(id) {
       if (rev.passosOk) { registro('os passos deram certo, só algo de fora atrapalhou: gravando de novo com o mesmo roteiro'); continue; }
       muda(id, x => { x.etapa = 'roteiro'; });
       registro('o agente está corrigindo o roteiro com o que a revisão viu');
-      roteiro = validaRoteiro(extrairJSON(await agente(promptCorrecao({ ...p, roteiro }, rev), { ferramentas: `Read,Bash(node tela/olhar.mjs:*)` }))).roteiro;
+      roteiro = validaRoteiro(extrairJSON(await agente(promptCorrecao({ ...p, roteiro }, rev), { id, ferramentas: `Read,Bash(node tela/olhar.mjs:*)` }))).roteiro;
       muda(id, x => { x.roteiro = roteiro; });
     }
     if (rev.borroes.length) registro(`desfoque em ${rev.borroes.length} ponto(s): ${rev.borroes.map(b => `${b.o_que} ${b.ini}–${b.fim} s`).join(', ')}`);
     muda(id, x => { x.etapa = 'montando'; x.revisao = rev; });
-    const m = await montar({ pasta, cap, titulo: p.roteiro.titulo, destino: p.destino, borroes: rev.borroes, log: registro });
+    const m = await montar({ pasta, cap, titulo: p.roteiro.titulo, destino: p.destino, borroes: rev.borroes, log: registro, sinal: sinalDe(id) });
+    vivo(id);
     const c = conferir(m.final, p.destino);
     fs.mkdirSync(ENTREGAS, { recursive: true });
     const entregue = path.join(ENTREGAS, `${id}.mp4`); fs.copyFileSync(m.final, entregue);
     muda(id, x => { x.etapa = 'pronto'; x.video = 'final.mp4'; x.folha = m.folha ? 'folha.jpg' : null; x.entregue = entregue; x.conferencia = c; x.avisos = [...(x.avisos || []).filter(a => !/^(duração|revisão)/.test(a)), ...c.avisos, ...(perfeita(rev) ? [] : [`revisão: não ficou perfeita em ${TENTATIVAS} tentativas`]), ...(rev.passosOk ? [] : ['revisão: nem todos os passos apareceram']), ...rev.problemas.map(t => `revisão: ${t}`)]; });
     registro(`pronto: ${c.segundos} s, ${c.largura}×${c.altura}, ${c.mb} MB → ${entregue}`);
-  } catch (e) { muda(id, x => { x.etapa = 'erro'; x.erro = e.message; }); registro(`ERRO: ${e.message}`); }
+  } catch (e) { if (removido(id)) return; muda(id, x => { x.etapa = 'erro'; x.erro = e.message; }); registro(`ERRO: ${e.message}`); }
 }
 
 // ——— o vigia: cada lançamento de staging vira um passo a passo por novidade ———
@@ -346,7 +369,7 @@ http.createServer(async (req, res) => {
     if (m && idOk(m[1])) {
       const id = m[1];
       if (!m[2] && req.method === 'GET') return json(res, 200, ler(id));
-      if (!m[2] && req.method === 'DELETE') { if (emFila.has(id)) return json(res, 409, { erro: 'está gravando: espere acabar' }); fs.rmSync(pastaDe(id), { recursive: true, force: true }); return json(res, 200, { ok: true }); }
+      if (!m[2] && req.method === 'DELETE') return json(res, 200, { ok: true, parado: remover(id) });   // no meio também: para o que roda por ele
       if (m[2] === 'roteiro' && req.method === 'POST') { escreverRoteiro(id); return json(res, 202, { ok: true }); }
       if (m[2] === 'roteiro' && req.method === 'PUT') {
         const b = await corpo(req);
