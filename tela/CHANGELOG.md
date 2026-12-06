@@ -3,6 +3,13 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-tela`) e na marca `tela-v<versão>` do git.
 
+## 0.2.10 — 2026-12-06
+
+### Corrigido
+- O desfoque de dado pessoal cobre o dado, não vira uma tarja por cima da tela: a revisão dá a caixa justa das palavras
+  (o nome, o endereço), e a folga, pequena, é do Estúdio. Antes a folga era pedida ao revisor (3 pontos de cada lado) e
+  uma linha de texto ganhava uma faixa de 8% da altura do vídeo, que cobria o título de cima e o cartão de baixo.
+
 ## 0.2.9 — 2026-12-06
 
 ### Corrigido

@@ -41,6 +41,19 @@ export function planejarZooms(eventos, total) {
  * `cap` = { video, ponteiro, marcas, segundos } (de captura.mjs); `borroes` = [{ ini, fim, x, y, w, h }] em segundos e
  * porcentagem da imagem gravada. Devolve { final, folha, largura, altura, avisos }.
  */
+/**
+ * A caixa do desfoque, a partir da caixa justa que o revisor deu (centro x, y e tamanho w, h, em % do quadro): a folga
+ * é nossa e pequena (o revisor lê quadros de 640 px, erra por um ponto ou dois), 2 pontos de cada lado na largura e 1,5
+ * na altura, sem sair do quadro. Antes a folga era pedida ao revisor, 3 pontos de cada lado: uma linha de texto virava
+ * uma tarja de 8% da altura, por cima do título de cima e do cartão de baixo.
+ */
+export const FOLGA = { x: 2, y: 1.5 };
+export function caixaDoDesfoque({ x, y, w, h }) {
+  const lado = (c, t, f) => { const a = Math.max(0, c - t / 2 - f), b = Math.min(100, c + t / 2 + f); return [+((a + b) / 2).toFixed(2), +Math.max(1, b - a).toFixed(2)]; };
+  const [cx, cw] = lado(x, w, FOLGA.x), [cy, ch] = lado(y, h, FOLGA.y);
+  return { x: cx, y: cy, w: cw, h: ch };
+}
+
 export async function montar({ pasta, cap, titulo, destino = 'tutorial', borroes = [], log = console.log, sinal = null }) {
   const d = DESTINOS[destino] || DESTINOS.tutorial;
   const os = await abrir();
