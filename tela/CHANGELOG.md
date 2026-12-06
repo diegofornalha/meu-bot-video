@@ -3,6 +3,17 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-tela`) e na marca `tela-v<versão>` do git.
 
+## 0.2.9 — 2026-12-06
+
+### Corrigido
+- Gravar o **meu-bot-compartilhado-staging** funciona: o Estúdio usa a janela que o app tem (a da máquina
+  compartilhada) em vez de pedir a janela "este Mac", que esse app não tem. Antes a gravação parava em "nenhuma janela
+  aberta da máquina local" e, em versão mais velha do app, abria uma janela "este Mac" que não devia existir.
+- O aviso "esperando o app abrir" some em até 15 segundos depois que o app abre; antes ficava na tela até a próxima
+  volta do vigia (até 30 minutos).
+- A versão do app gravado aparece também quando ele está aberto mas fora de `~/Applications` e `/Applications`, em vez
+  de "(não instalado)".
+
 ## 0.2.8 — 2026-12-06
 
 ### Novo

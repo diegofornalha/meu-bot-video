@@ -59,6 +59,9 @@ changelog próprios em `tela/CHANGELOG.md`, marca `tela-v<x>` no git).
   `tela/OPENSCREEN.md`. Tudo o que importava do repositório dele está nesses arquivos e em `tela/captura.mjs`.
 - Testar à parte: `MEU_BOT_VIDEO_DADOS=/tmp/x MODULO_OPCOES=opcoes.json PORTA=8868 node tela/server.mjs`, com
   `opcoes.json` = `{"APP":"meu-bot-video-staging","VIGIAR_MIN":0}`.
+  Testes: `node --test tela/*.test.mjs` (o `ferramentas/checar.sh` roda).
+- **App de máquina fixa** (o meu-bot-compartilhado-staging só tem a janela da máquina dele): o Estúdio lê as `janelas`
+  da ferramenta `app` e trabalha na que existe, sem pedir a janela "local" (`abrirJanela`, em `tela/controle.mjs`).
 
 ## Onde ficam os dados
 Tudo o que é seu ou é gerado mora **fora do repositório**, em `~/.local/share/meu-bot-video` (ou `MEU_BOT_VIDEO_DADOS`):

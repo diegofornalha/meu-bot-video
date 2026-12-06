@@ -5,7 +5,7 @@
 //   node tela/olhar.mjs <app> [--pagina modulos] [--clicar "Texto do botão"] [--tecla esc] [--foto /abs/arquivo.png]
 // Escreve o texto da janela e os elementos numerados (ui_ler); com --foto, grava a imagem para o agente olhar (Read).
 import fs from 'node:fs'; import { pathToFileURL } from 'node:url';
-import { controle } from './controle.mjs';
+import { abrirJanela, controle } from './controle.mjs';
 
 /** Rótulos que nunca são clicados pelo Estúdio (sair, remover, apagar, enviar, desligar, pagar…). */
 export const PERIGO = /\b(sair|remover|apagar|excluir|deletar|desligar|desconectar|desinstalar|enviar|publicar|pagar|assinar|comprar|resetar|redefinir|limpar|encerrar|revogar|cancelar assinatura|esquecer|trocar conta|logout|delete|remove|sign out|send)\b/i;
@@ -25,10 +25,9 @@ export async function rotuloDe(c, maquina, alvo) {
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const a = process.argv.slice(2), app = a[0], op = k => { const i = a.indexOf(k); return i > 0 ? a[i + 1] : null; };
   if (!app) { console.error('uso: node tela/olhar.mjs <app> [--maquina local] [--pagina p] [--clicar texto] [--tecla esc] [--foto arquivo.png]'); process.exit(2); }
-  const maquina = op('--maquina') || 'local';
   try {
     const c = controle(app);
-    await c.chama('janela_abrir', { maquina });
+    const maquina = await abrirJanela(c, op('--maquina') || 'local');
     if (op('--pagina')) await c.chama('pagina_abrir', { maquina, pagina: op('--pagina') });
     if (op('--clicar')) {
       const alvo = /^\d+$/.test(op('--clicar')) ? { n: Number(op('--clicar')) } : { texto: op('--clicar') };
