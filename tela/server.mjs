@@ -8,7 +8,7 @@ import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { gravar } from './captura.mjs';
-import { montar, avisosDeTexto, DESTINOS } from './edicao.mjs';
+import { montar, avisosDeTexto, caixaDoDesfoque, DESTINOS } from './edicao.mjs';
 import { acaoPerigosa, mudaOApp } from './olhar.mjs';
 import { executavel, versaoInstalada, versaoOk, VERSAO_RECOMENDADA } from './openscreen.mjs';
 import { stagings, novidadesDe, versaoDoApp, compara } from './lancamentos.mjs';
@@ -201,7 +201,7 @@ Procure:
 1. Dado pessoal visível: endereço de e-mail, nome de pessoa, telefone, token, chave, senha, caminho com nome de usuário, conversa, notificação. Para cada um, um desfoque cobrindo o tempo todo em que aparece, com folga de meio segundo antes e depois (só enquanto o dado está na tela).
 2. Se cada passo do roteiro aconteceu, na ordem, com o resultado na tela por pelo menos 1 segundo.
 3. O que mudou na tela sem estar no roteiro: aba entrando em edição, texto sendo digitado, interruptor mudando, janela trocando, algo abrindo ou fechando sozinho. Isso é interferência (mão de fora) ou efeito colateral, e estraga o vídeo. Não conta o que as ações acima fazem (abrir e fechar a lista, trocar de seção, apertar esc), nem a resposta do próprio app a elas (um tour que avança, uma página que ele abre ao terminar), nem as animações dele (bonequinhos que se mexem, uma onda de cor que cobre a tela por um instante quando o tour acaba). Antes de gravar, o preparo já fez isto: ${JSON.stringify(p.roteiro.preparo || [])}.
-Posições em porcentagem do quadro: x e y são o CENTRO da área (0 a 100, x da esquerda, y de cima), w e h a largura e a altura (dê 3 pontos de folga em cada lado).
+Posições em porcentagem do quadro: x e y são o CENTRO da área (0 a 100, x da esquerda, y de cima), w e h a largura e a altura JUSTAS do dado: só as palavras que são o dado (o endereço, o nome), não a linha inteira nem o texto em volta; uma linha de texto tem 1 a 3 pontos de altura. Não dê folga: o Estúdio põe.
 
 Responda só um JSON:
 \`\`\`json
@@ -210,7 +210,7 @@ Responda só um JSON:
 "problemas" e "fora_do_roteiro" levam só o que está errado (uma frase cada, com o segundo); passo que deu certo não entra em lista nenhuma.`;
   const r = extrairJSON(await agente(prompt, { id: p.id, ferramentas: 'Read', timeout: 8 * 60000 }));
   const num = (v, a, b) => Math.min(b, Math.max(a, Number(v) || 0));
-  const borroes = (r.borroes || []).map(b => ({ ini: num(b.ini, 0, cap.segundos), fim: num(b.fim, 0, cap.segundos), x: num(b.x, 0, 100), y: num(b.y, 0, 100), w: num(b.w, 1, 100), h: num(b.h, 1, 100), o_que: String(b.o_que || '') })).filter(b => b.fim > b.ini);
+  const borroes = (r.borroes || []).map(b => ({ ini: num(b.ini, 0, cap.segundos), fim: num(b.fim, 0, cap.segundos), ...caixaDoDesfoque({ x: num(b.x, 0, 100), y: num(b.y, 0, 100), w: num(b.w, 0, 100), h: num(b.h, 0, 100) }), o_que: String(b.o_que || '') })).filter(b => b.fim > b.ini);
   const fora = (r.fora_do_roteiro || []).map(String);
   return { borroes, problemas: [...(r.problemas || []).map(String), ...fora.map(t => `fora do roteiro: ${t}`)], passosOk: r.passos_ok !== false, fora };
 }

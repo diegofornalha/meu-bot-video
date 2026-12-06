@@ -61,7 +61,7 @@ código (o arquivo vai entre parênteses); o resto é o que o agente segue ao es
 2. **Título e textos**: legíveis, até 6 palavras (título até 8), fiéis ao que a tela mostra, sem cobrir a ação.
 3. **Zooms**: no que muda, segurando ação e resultado, entrando antes da ação.
 4. **Ponteiro e privacidade**: o ponteiro nunca em cima do texto que se lê; **nenhum dado pessoal** (e-mail, nome, token,
-   chave, caminho com nome de usuário, notificação): cada um ganha um desfoque pelo tempo todo em que aparece. A revisão
+   chave, caminho com nome de usuário, notificação): cada um ganha um desfoque pelo tempo todo em que aparece, do tamanho do dado (as palavras, não a linha inteira), com a folga do `caixaDoDesfoque` (`edicao.mjs`). A revisão
    olha a captura a 1 quadro por segundo, não só a folha.
 5. **O arquivo exportado**: duração e tamanho dentro do destino (`destinos.json`), sem faixas de compressão.
 - Passa quando uma volta inteira não acha defeito. O que não tem conserto vai para a tela com o segundo e o motivo.
