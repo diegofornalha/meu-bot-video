@@ -1,6 +1,6 @@
 // Estúdio generativo do meu-bot-video: a "pagina" do módulo video-generativo (contrato do modulos.json do meu-bot).
-// Um vídeo a partir de uma frase, gerado por código, em três motores: Three.js + 3DGS (gaussian splats, Spark),
-// ASCII e pixel art (skill pixelcore). O agente escreve a cena olhando fotos dela, o Estúdio confere, renderiza quadro
+// Um vídeo a partir de uma frase, gerado por código, em quatro motores: Three.js + 3DGS (gaussian splats, Spark),
+// ASCII, pixel art (skill pixelcore) e Combinado (splats, ASCII e pixels na mesma cena). O agente escreve a cena olhando fotos dela, o Estúdio confere, renderiza quadro
 // a quadro num Chrome sem janela e entrega o MP4. Contrato da cena em generativo/CONTRATO.md.
 // Só em 127.0.0.1. Com MODULO_PAGINA_TOKEN (arquivo com o token), recusa pedido sem ?token= ou o cookie.
 //   node generativo/server.mjs  →  http://127.0.0.1:8869

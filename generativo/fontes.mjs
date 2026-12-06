@@ -33,7 +33,7 @@ export const pastaDe = (nome, env = process.env) => path.join(pastaDasFontes(env
 export const tem = (nome, env = process.env) => fs.existsSync(path.join(pastaDe(nome, env), FONTES[nome].prova));
 export const estado = (env = process.env) => Object.fromEntries(Object.entries(FONTES).map(([k, f]) => [k, { rotulo: f.rotulo, versao: f.versao, licenca: f.licenca, instalado: tem(k, env) }]));
 /** Quais fontes cada motor usa. */
-export const DO_MOTOR = { '3dgs': ['three', 'spark'], ascii: ['three', 'spark'], pixel: ['pixelcore'] };
+export const DO_MOTOR = { '3dgs': ['three', 'spark'], ascii: ['three', 'spark'], misto: ['three', 'spark'], pixel: ['pixelcore'] };
 export const faltando = (motor, env = process.env) => (DO_MOTOR[motor] || []).filter(n => !tem(n, env));
 
 /** Baixa e desempacota uma fonte (nada faz se já está lá). Lança o erro em português. */

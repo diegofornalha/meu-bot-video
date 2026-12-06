@@ -2,6 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { celulas, grade, RAMPA } from './base/ascii.js';
+import { posterizar, gradeDePixels } from './base/pixel.js';
 import { MOTORES, FORMATOS, validaPedido, validaResposta, promptCena, promptPixel, promptAjuste, prepararPasta, ferramentasDe } from './motores.mjs';
 import { arquivoDaRota, acertaCfg, problemasDasFotos } from './render.mjs';
 import { lerArgs, espalhados } from './quadro.mjs';
@@ -27,6 +28,25 @@ test('ascii: a grade cobre o quadro inteiro com células de letra (mais altas qu
   assert.equal(g.colunas, 96); assert.ok(g.celA > g.celL);
   assert.ok(Math.abs(g.linhas * g.celA - 1920) < 0.001);
   assert.equal(grade(1080, 1920, 5000).colunas, 400);
+});
+
+test('pixels do combinado: poucos tons por canal, blocos quadrados e limites', () => {
+  const p = posterizar(new Uint8ClampedArray([0, 100, 255, 255, 130, 60, 200, 77]), 2);
+  assert.deepEqual([...p], [0, 0, 255, 255, 255, 0, 255, 77]);   // o alfa não muda
+  const cinzas = posterizar(Uint8ClampedArray.from({ length: 1024 }, (_, i) => i % 4 === 3 ? 255 : Math.floor(i / 4)), 5);
+  assert.equal(new Set(cinzas.filter((_, i) => i % 4 === 0)).size, 5);
+  // a sombra de um azul continua azul (o vermelho e o verde não passam do azul)
+  const azul = posterizar(new Uint8ClampedArray([10, 22, 60, 255]), 6); assert.ok(azul[2] > azul[0] && azul[2] >= azul[1]);
+  assert.deepEqual(gradeDePixels(1080, 1920, 135), { l: 135, a: 240 });
+  assert.equal(gradeDePixels(1080, 1920, 5).l, 16); assert.equal(gradeDePixels(1080, 1920, 9999).l, 1080);
+});
+test('combinado: o agente recebe a regra de usar os três visuais; os outros motores não', () => {
+  const p = validaPedido({ pedido: 'uma cidade à noite que acorda', motor: 'misto' });
+  assert.equal(p.motor, 'misto');
+  assert.ok(promptCena(p, { contrato: '' }).includes('visual(t)'));
+  assert.ok(!promptCena({ ...p, motor: '3dgs' }, { contrato: '' }).includes('combina os três visuais'));
+  assert.ok(fs.readFileSync(new URL('./exemplos/misto.js', import.meta.url), 'utf8').includes('export function visual'));
+  assert.ok(fs.readFileSync(new URL('./CONTRATO.md', import.meta.url), 'utf8').includes('areaAscii'));
 });
 
 test('pedido: recusa frase curta, usa os padrões do módulo e limita a duração', () => {
@@ -74,7 +94,7 @@ test('pasta da cena: nasce com o exemplo do motor e o foto.mjs, e não apaga a c
   } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 test('exemplos: cada motor de cena tem o seu, com criar(ctx)', () => {
-  for (const m of ['3dgs', 'ascii']) assert.ok(fs.readFileSync(new URL(`./exemplos/${m}.js`, import.meta.url), 'utf8').includes('export async function criar'), m);
+  for (const m of Object.keys(MOTORES).filter(m => m !== 'pixel')) assert.ok(fs.readFileSync(new URL(`./exemplos/${m}.js`, import.meta.url), 'utf8').includes('export async function criar'), m);
 });
 
 test('servidor da cena: a rota não sai da pasta dela, da base nem das bibliotecas', () => {
