@@ -3,6 +3,17 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-tela`) e na marca `tela-v<versão>` do git.
 
+## 0.2.12 — 2026-12-06
+
+### Corrigido
+- O desfoque de dado pessoal acompanha o dado quando a tela rola: a gravação é lida a 5 quadros por segundo e a caixa
+  sobe ou desce junto. Antes, quando uma mensagem chegava no chat e empurrava o dado para cima, ele ficava cerca de um
+  segundo sem desfoque (a revisão olha 1 quadro por segundo e só dava a posição de antes e a de depois). A 0.2.11 ainda
+  tirava o desfoque assim que a área mudava, mesmo com o dado só alguns pontos fora do lugar.
+- Na dúvida, o desfoque fica: dentro do trecho que a revisão deu, só a borda (até 3 segundos) é aparada; no meio, se o
+  dado some da conta, a caixa da revisão continua lá.
+- Duas caixas da revisão para o mesmo dado ("antes" e "depois da rolagem") viram um desfoque só, não dois por cima.
+
 ## 0.2.11 — 2026-12-06
 
 ### Corrigido
