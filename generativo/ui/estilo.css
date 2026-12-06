@@ -47,3 +47,5 @@ form .motor[aria-checked="true"] { border-color: var(--azul); box-shadow: 0 0 0 
 .ajuste { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; } .ajuste input { flex: 1 1 260px; }
 .versoes { font-size: 13px; color: var(--suave); } .versoes a { color: var(--azul); margin-left: 6px; }
 .video video.deitado { max-height: 360px; }
+a.botao { font: inherit; text-decoration: none; border: 1px solid var(--linha); background: var(--cartao); color: var(--texto); border-radius: 8px; padding: 7px 14px; cursor: pointer; display: inline-block; }
+.linha.salvar { margin: 10px 0 4px; }

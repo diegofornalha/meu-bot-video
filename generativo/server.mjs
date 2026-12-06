@@ -12,6 +12,7 @@ import { fotografar, problemasDasFotos, renderizar, acertaCfg, folha, medir } fr
 import { espalhados } from './quadro.mjs';
 import { estado as estadoDasFontes, faltando, baixar, pastaDe, pastaDeDados } from './fontes.mjs';
 import { acharChrome } from './navegador.mjs';
+import { slug, nomeParaSalvar, caminhoLivre } from './salvar.mjs';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url)), RAIZ = path.resolve(AQUI, '..'), UI = path.join(AQUI, 'ui');
 const PORTA = Number(process.env.PORTA || 8869);
@@ -38,7 +39,6 @@ const pastaDoProjeto = id => path.join(PROJ, id);
 const ler = id => { try { return JSON.parse(fs.readFileSync(path.join(pastaDoProjeto(id), 'projeto.json'), 'utf8')); } catch { return null; } };
 const grava = p => { fs.mkdirSync(pastaDoProjeto(p.id), { recursive: true }); p.atualizado = new Date().toISOString(); const f = path.join(pastaDoProjeto(p.id), 'projeto.json'); fs.writeFileSync(f + '.tmp', JSON.stringify(p, null, 1)); fs.renameSync(f + '.tmp', f); return p; };
 const todos = () => fs.readdirSync(PROJ).map(ler).filter(Boolean).sort((a, b) => String(b.criado).localeCompare(String(a.criado)));
-const slug = t => String(t || 'video').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'video';
 function novo(dados) {
   const id = `${new Date().toISOString().slice(0, 10)}-${slug(dados.pedido)}-${Math.random().toString(36).slice(2, 6)}`;
   return grava({ id, criado: new Date().toISOString(), etapa: 'na-fila', log: [], avisos: [], versao: 0, ...dados });
@@ -220,6 +220,24 @@ async function produzir(id, { ajuste = null, soRender = false } = {}) {
   }
 }
 
+// ——— baixar e salvar numa pasta escolhida ———
+const ULTIMA_PASTA = path.join(DADOS, 'pasta-de-salvar.txt');
+const ultimaPasta = () => { const f = texto(ULTIMA_PASTA).trim(); return f && fs.existsSync(f) ? f : path.join(os.homedir(), 'Downloads'); };
+/** Abre a janela de escolher pasta do sistema (macOS: a do Finder; Linux: zenity). Devolve o caminho, ou null se a pessoa cancelou. */
+function escolherPasta(titulo) {
+  return new Promise((ok, falha) => {
+    const de = ultimaPasta();
+    const [cmd, args] = process.platform === 'darwin'
+      ? ['osascript', ['-e', 'on run argv', '-e', 'activate', '-e', 'set onde to POSIX file (item 2 of argv)', '-e', 'try', '-e', 'set p to choose folder with prompt (item 1 of argv) default location onde', '-e', 'on error number -1700', '-e', 'set p to choose folder with prompt (item 1 of argv)', '-e', 'end try', '-e', 'POSIX path of p', '-e', 'end run', titulo, de]]
+      : ['zenity', ['--file-selection', '--directory', `--title=${titulo}`, `--filename=${de}/`]];
+    const p = spawn(cmd, args); let out = '', err = '';
+    p.stdout.on('data', d => out += d); p.stderr.on('data', d => err += d);
+    p.on('error', () => falha(new Error('este computador não tem a janela de escolher pasta: use Baixar')));
+    p.on('close', c => { if (c === 0 && out.trim()) return ok(out.trim().replace(/\/$/, '') || '/'); if (process.platform === 'darwin' ? /-128/.test(err) : c === 1) return ok(null);   /* a pessoa cancelou */ falha(new Error(`não consegui abrir a janela de escolher pasta: ${err.trim().slice(0, 200)}`)); });
+  });
+}
+let escolhendo = false;
+
 // ——— estado para a página ———
 const temComando = c => spawnSync('sh', ['-c', `command -v ${c}`], { env: { ...process.env, PATH } }).status === 0;
 let ferramentasVistas = null;
@@ -265,13 +283,25 @@ http.createServer(async (req, res) => {
       const p = novo({ ...dados, titulo: dados.pedido.slice(0, 60) });
       pedir(p.id); return json(res, 201, p);
     }
-    const m = /^\/api\/projeto\/([\w-]+)(?:\/(ajustar|renderizar|refazer|parar))?$/.exec(rota);
+    const m = /^\/api\/projeto\/([\w-]+)(?:\/(ajustar|renderizar|refazer|parar|salvar))?$/.exec(rota);
     if (m && idOk(m[1])) {
       const id = m[1];
       if (!m[2] && req.method === 'GET') { const { sessao, ...p } = ler(id); return json(res, 200, p); }
       if (!m[2] && req.method === 'DELETE') return json(res, 200, { ok: true, parado: remover(id) });
       if (req.method !== 'POST') return json(res, 405, { erro: 'método' });
       if (m[2] === 'parar') return json(res, 200, { ok: true, parado: parar(id) });
+      if (m[2] === 'salvar') {   // copia o vídeo (ou a folha de quadros) para uma pasta que a pessoa escolhe na janela do sistema
+        const p = ler(id), oQue = (await corpo(req)).oQue === 'folha' ? 'folha' : 'video', origem = path.join(pastaDoProjeto(id), oQue === 'folha' ? (p.folha || '') : (p.video || ''));
+        if (!(oQue === 'folha' ? p.folha : p.video) || !fs.existsSync(origem)) return json(res, 400, { erro: 'este vídeo ainda não está pronto' });
+        if (escolhendo) return json(res, 409, { erro: 'a janela de escolher pasta já está aberta' });
+        escolhendo = true; let pasta;
+        try { pasta = await escolherPasta(oQue === 'folha' ? 'Salvar a imagem dos quadros em…' : 'Salvar o vídeo em…'); } catch (e) { return json(res, 500, { erro: e.message }); } finally { escolhendo = false; }
+        if (!pasta) return json(res, 200, { ok: false, cancelado: true });
+        const destino = caminhoLivre(pasta, nomeParaSalvar(p, oQue));
+        try { fs.copyFileSync(origem, destino); } catch (e) { return json(res, 500, { erro: `não consegui gravar em ${pasta}: ${e.message}` }); }
+        try { fs.writeFileSync(ULTIMA_PASTA, pasta); } catch {}
+        log(id, `salvo em ${destino}`); return json(res, 200, { ok: true, salvo: destino });
+      }
       if (emFila.has(id)) return json(res, 409, { erro: 'este vídeo já está na fila ou em produção' });
       if (m[2] === 'ajustar') {
         const pedido = String((await corpo(req)).pedido || '').trim().slice(0, 2000);
@@ -286,7 +316,11 @@ http.createServer(async (req, res) => {
       }
     }
     const a = /^\/projetos\/([\w-]+)\/(v\d{1,3}\.mp4|folha\.jpg)$/.exec(rota);
-    if (a && idOk(a[1])) return arquivo(req, res, path.join(pastaDoProjeto(a[1]), a[2]));
+    if (a && idOk(a[1])) {
+      // ?baixar=1: o navegador salva com um nome legível em vez de abrir
+      if (u.searchParams.has('baixar')) { const p = ler(a[1]), v = /^v(\d+)\.mp4$/.exec(a[2]); res.setHeader('content-disposition', `attachment; filename="${nomeParaSalvar(p, v ? 'video' : 'folha', v ? Number(v[1]) : undefined)}"`); }
+      return arquivo(req, res, path.join(pastaDoProjeto(a[1]), a[2]));
+    }
     const f = path.join(UI, rota === '/' ? 'index.html' : path.normalize(rota).replace(/^\/+/, ''));
     if (f.startsWith(UI + path.sep) && fs.existsSync(f) && fs.statSync(f).isFile()) return arquivo(req, res, f);
     return json(res, 404, { erro: 'não existe' });
