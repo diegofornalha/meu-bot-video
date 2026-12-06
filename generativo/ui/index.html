@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estúdio generativo</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <h1>Estúdio generativo</h1>
+  <p class="sub">Um vídeo a partir de uma frase, gerado por código: gaussian splats em 3D, ASCII ou pixel art.</p>
+  <div id="situacao" class="situacao"></div>
+</header>
+<main>
+  <section class="cartao">
+    <h2>Novo vídeo</h2>
+    <form id="form-novo">
+      <textarea id="pedido" rows="3" placeholder="O que o vídeo deve mostrar? Ex.: uma cidade à noite que se forma de pontos de luz e vira a frase “Trabalha enquanto você dorme”"></textarea>
+      <div id="motores" class="motores" role="radiogroup" aria-label="Motor"></div>
+      <div class="linha">
+        <select id="formato" aria-label="Formato"></select>
+        <label class="campo">Duração <input id="duracao" type="number" inputmode="numeric"> s</label>
+        <button type="submit">Criar o vídeo</button>
+      </div>
+    </form>
+  </section>
+  <section id="lista"></section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

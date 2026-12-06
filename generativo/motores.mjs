@@ -1,0 +1,143 @@
+// Os três motores do Estúdio generativo: o que cada um é, em que tamanho trabalha, como a pasta do projeto nasce e o
+// que o agente recebe para escrever a cena.
+import fs from 'node:fs'; import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { pastaDe } from './fontes.mjs';
+
+const AQUI = path.dirname(fileURLToPath(import.meta.url));
+
+export const MOTORES = {
+  '3dgs': { rotulo: 'Three.js + 3DGS', frase: 'Cena 3D feita de gaussian splats criados por código, com o Spark sobre o three.js.', minutos: 25 },
+  ascii: { rotulo: 'ASCII', frase: 'Cena 3D redesenhada em caracteres, quadro a quadro.', minutos: 20 },
+  pixel: { rotulo: 'Pixel art', frase: 'Filme em pixel art com luz calculada, pela skill pixelcore.', minutos: 60 },
+};
+export const FORMATOS = {
+  vertical: { rotulo: 'Vertical 9:16 (Reels, Shorts, TikTok)', largura: 1080, altura: 1920, pixel: [270, 480] },
+  horizontal: { rotulo: 'Horizontal 16:9', largura: 1920, altura: 1080, pixel: [480, 270] },
+  quadrado: { rotulo: 'Quadrado 1:1', largura: 1080, altura: 1080, pixel: [270, 270] },
+};
+export const DURACAO = { min: 4, max: 60, padrao: 12 };
+export const FPS = 30;
+
+/** Confere o pedido de um vídeo novo; devolve os dados do projeto ou lança o erro em português. */
+export function validaPedido({ pedido, motor, formato, duracao }, padroes = {}) {
+  const texto = String(pedido || '').trim().slice(0, 4000);
+  if (texto.length < 8) throw new Error('conte em uma frase o que o vídeo deve mostrar');
+  const m = MOTORES[motor] ? motor : (MOTORES[padroes.motor] ? padroes.motor : '3dgs');
+  const f = FORMATOS[formato] ? formato : (FORMATOS[padroes.formato] ? padroes.formato : 'vertical');
+  let d = Number(duracao); if (!Number.isFinite(d) || d <= 0) d = Number(padroes.duracao) || DURACAO.padrao;
+  d = Math.round(Math.min(DURACAO.max, Math.max(DURACAO.min, d)));
+  return { pedido: texto, motor: m, formato: f, duracao: d, fps: FPS, largura: FORMATOS[f].largura, altura: FORMATOS[f].altura };
+}
+
+/** A pasta da cena de um projeto (onde o agente trabalha). */
+export const pastaDaCena = pastaDoProjeto => path.join(pastaDoProjeto, 'cena');
+
+/**
+ * Deixa a pasta da cena pronta para o agente. 3dgs e ascii: a cena de exemplo do motor (que já funciona) e o foto.mjs.
+ * pixel: o projeto de filme da pixelcore e a skill à vista do Claude Code. Não mexe numa cena que já existe.
+ */
+export function prepararPasta(p, pastaDoProjeto) {
+  const cena = pastaDaCena(pastaDoProjeto); fs.mkdirSync(cena, { recursive: true });
+  if (p.motor === 'pixel') {
+    const skill = pastaDe('pixelcore'), [l, a] = FORMATOS[p.formato].pixel;
+    if (!fs.existsSync(path.join(cena, 'index.html'))) {
+      const r = spawnSync(process.execPath, [path.join(skill, 'scripts', 'new-project.mjs'), cena, '--kind', 'film', '--size', `${l}x${a}`, '--force'], { encoding: 'utf8' });
+      if (r.status !== 0) throw new Error(`a pixelcore não criou o projeto: ${(r.stderr || r.stdout || '').slice(-300)}`);
+    }
+    // a skill fica à vista do Claude Code que roda nesta pasta (.claude/skills/pixelcore → a versão instalada)
+    const elo = path.join(cena, '.claude', 'skills', 'pixelcore'); fs.mkdirSync(path.dirname(elo), { recursive: true });
+    try { fs.rmSync(elo, { recursive: true, force: true }); fs.symlinkSync(skill, elo, 'dir'); } catch {}
+    return cena;
+  }
+  const arq = path.join(cena, 'cena.js');
+  if (!fs.existsSync(arq)) fs.copyFileSync(path.join(AQUI, 'exemplos', `${p.motor}.js`), arq);
+  // o caminho do repositório muda (o app baixa de novo): o foto.mjs é reescrito a cada vez
+  fs.writeFileSync(path.join(cena, 'foto.mjs'), `// Fotos da cena para olhar enquanto trabalha: node foto.mjs --folha 6 | node foto.mjs --t 2.5\nprocess.env.MBV_FOTO = '1';\nawait import(${JSON.stringify(pathToFileURL(path.join(AQUI, 'quadro.mjs')).href)});\n`);
+  return cena;
+}
+
+/** As ferramentas que o agente de cada motor pode usar (lista do --allowedTools). */
+export const ferramentasDe = motor => motor === 'pixel'
+  ? 'Read,Write,Edit,Glob,Grep,Skill,Bash(node:*),Bash(ls:*),Bash(mkdir:*),Bash(cp:*),Bash(ffprobe:*)'
+  : 'Read,Write,Edit,Glob,Grep,Bash(node foto.mjs:*),Bash(ls:*)';
+/** Pastas fora da cena que o agente pode ler. */
+export const pastasDeLeitura = motor => motor === 'pixel' ? [pastaDe('pixelcore')] : [pastaDe('three'), AQUI];
+
+const formatoEmTexto = p => `${p.largura} × ${p.altura} (${FORMATOS[p.formato].rotulo}), ${p.duracao} s a ${p.fps} quadros por segundo`;
+const RESPOSTA = `## A resposta: só um JSON, neste formato
+\`\`\`json
+{ "titulo": "até 8 palavras", "resumo": "o que o vídeo mostra, em uma ou duas frases",
+  "cenas": [ { "de": 0, "ate": 4, "o_que": "o que acontece neste trecho" } ],
+  "faltou": "o que do pedido não coube ou não ficou bom, ou vazio" }
+\`\`\``;
+const fatos = produto => produto ? `\n## Fatos do produto (só se o vídeo for sobre o meu-bot)\nNada sobre o produto é inventado: preço, número, função e frase vêm daqui. Se o pedido for de outro assunto, ignore esta seção.\n${produto}\n` : '';
+
+/** O prompt de quem escreve a cena (3dgs e ascii). `contrato` = texto do CONTRATO.md; `produto` = docs/produto.md. */
+export function promptCena(p, { contrato, produto = '' }) {
+  const m = MOTORES[p.motor];
+  return `Você cria um vídeo curto gerado por código, a partir do pedido de uma pessoa, no motor "${m.rotulo}" do Estúdio generativo do meu-bot-video. ${m.frase}
+Responda em português do Brasil. Texto que aparece no vídeo também é em português do Brasil, com acentos.
+
+## O pedido
+${p.pedido}
+
+## O vídeo
+${formatoEmTexto(p)}. Sem som nesta versão: a história tem de se entender só pela imagem e pelo texto na tela.
+
+## Como trabalhar
+- Você está na pasta da cena. O vídeo é o arquivo \`cena.js\` daqui. Já existe uma cena de exemplo que funciona: leia para ver o formato e **substitua por inteiro** pela cena do pedido (nada do exemplo fica).
+- Antes de escrever, decida em poucas linhas: o que se vê em cada trecho do vídeo (2 a 5 trechos), qual é a imagem forte, a paleta (3 a 5 cores) e o movimento da câmera. Um pedido vago ("um vídeo sobre café") vira uma ideia concreta e visual, não um slide com texto.
+- Escreva a cena e **olhe**: \`node foto.mjs --folha 6\` e leia \`fotos/folha.jpg\` com Read. Depois, nos instantes que importam, \`node foto.mjs --t <s>\` e leia a foto em tamanho real.
+- Corrija o que a foto mostrar (assunto cortado ou pequeno, buraco, borrão, texto que não cabe, quadro vazio, cena parada) e olhe de novo. No mínimo três olhadas; pare quando a folha inteira estiver boa, não quando o código estiver escrito.
+- Erro que o \`foto.mjs\` imprimir (linha "ERRO" ou "PROBLEMA") tem de sumir antes de terminar.
+- Só mexa nos arquivos desta pasta. Pode ler \`${pastaDe('three')}\` (o three.js: \`build/\` e \`examples/jsm/\`) para conferir um complemento.
+
+## O contrato da cena (siga à risca)
+${contrato}
+${fatos(produto)}
+${RESPOSTA}`;
+}
+
+/** O prompt do motor pixel: a skill pixelcore faz o filme; aqui vão o pedido, o tamanho, o tempo e a entrega. */
+export function promptPixel(p, { minutos, porta, produto = '' }) {
+  const S = pastaDe('pixelcore'), [l, a] = FORMATOS[p.formato].pixel;
+  return `Você cria um filme curto em pixel art, a partir do pedido de uma pessoa, com a skill pixelcore. Responda em português do Brasil. Texto que aparece no filme também é em português do Brasil.
+
+## O pedido
+${p.pedido}
+
+## O filme
+Deliverable: film. Quadro interno ${l} × ${a} px (sai em ${p.largura} × ${p.altura}, ampliado por inteiro), ${p.duracao} s a ${p.fps} quadros por segundo, sem som.
+
+## Como trabalhar
+- A skill está em \`${S}\` (é o \`$S\` dos comandos dela). Leia \`${S}/SKILL.md\` primeiro e siga o método dela para \`--kind film\`: relógio, decomposição, DECISIONS.md, plano, primeira versão, luz, movimento, rodadas de olhar.
+- O projeto já foi criado **nesta pasta** (\`new-project.mjs . --kind film --size ${l}x${a}\`): não crie outro, não mude o tamanho do quadro.
+- O orçamento é de ${minutos} minutos: comece com \`node ${S}/scripts/round.mjs --start --budget ${minutos} --kind film\`.
+- A variável PX_PORT já está no ambiente (${porta}): os scripts da skill usam essa porta sozinhos. Não use \`cd\` nem \`export\`; rode os scripts daqui, com o caminho inteiro (\`node ${S}/scripts/<script>.mjs …\`).
+- O filme inteiro tem de sair em modo de tempo, de 0 a ${p.duracao} s: é assim que o Estúdio grava no fim (\`record.mjs index.html --seconds ${p.duracao} --fps ${p.fps}\`). Prévias suas vão em \`clips/\`.
+- Termine pelo caminho da skill (\`round.mjs --handover\`). Você não entrega o MP4: o Estúdio grava.
+- Só mexa nos arquivos desta pasta.
+${fatos(produto)}
+${RESPOSTA}`;
+}
+
+/** O pedido de ajuste: a pessoa viu o vídeo e quer mudar algo. Vai na mesma conversa do agente (ou numa nova, com o resumo). */
+export function promptAjuste(p, pedido, { conversaNova = false, contrato = '', produto = '', minutos = 0, porta = 0 } = {}) {
+  const base = `A pessoa viu o vídeo e pediu um ajuste:\n\n${pedido}\n\nMude a cena para atender ao ajuste, sem refazer o que estava bom. ${p.motor === 'pixel' ? `Olhe o resultado com as rodadas da skill (orçamento: ${minutos} minutos) e termine com round.mjs --handover.` : 'Olhe o resultado com `node foto.mjs --folha 6` e as fotos em tamanho real, como antes.'}\n\n${RESPOSTA}`;
+  if (!conversaNova) return base;
+  const antes = `## O que já existe\nA cena deste vídeo já está nesta pasta (${p.motor === 'pixel' ? 'main.js, plan.json, DECISIONS.md' : 'cena.js'}): leia antes de mexer. Resumo do que ela mostra: ${p.resumo || p.titulo || '(sem resumo)'}\n\n`;
+  return `${p.motor === 'pixel' ? promptPixel(p, { minutos, porta, produto }) : promptCena(p, { contrato, produto })}\n\n${antes}${base}`;
+}
+
+/** O pedido de correção: a conferência do Estúdio achou problema na cena. */
+export const promptCorrecao = (problemas) => `A conferência do Estúdio reprovou a cena:\n${problemas.map(x => `- ${x}`).join('\n')}\n\nCorrija, confira com \`node foto.mjs --folha 6\` (não pode sobrar linha "ERRO" nem "PROBLEMA") e responda de novo no mesmo formato.\n\n${RESPOSTA}`;
+
+/** Confere a resposta do agente; devolve { titulo, resumo, cenas, faltou }. */
+export function validaResposta(r, p) {
+  if (!r || typeof r !== 'object') throw new Error('o agente não respondeu no formato combinado');
+  const txt = (v, n) => String(v ?? '').trim().slice(0, n);
+  const cenas = (Array.isArray(r.cenas) ? r.cenas : []).slice(0, 12).map(c => ({ de: Math.max(0, Number(c.de) || 0), ate: Math.min(p.duracao, Number(c.ate) || 0), o_que: txt(c.o_que, 300) })).filter(c => c.o_que && c.ate > c.de);
+  return { titulo: txt(r.titulo, 90) || p.pedido.slice(0, 60), resumo: txt(r.resumo, 600), cenas, faltou: txt(r.faltou, 600) };
+}
