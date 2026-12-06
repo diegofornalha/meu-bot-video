@@ -1,8 +1,9 @@
 # meu-bot-video
 
-Produto de módulos do [meu-bot](https://github.com/diegofornalha/meu-bot) com dois módulos de vídeo: **Vídeo cartoon**
-(vídeos cartoon 3D de divulgação) e **Vídeo de tela** (o passo a passo de cada novidade do meu-bot, gravado nas telas
-do próprio app; seção [Vídeo de tela](#vídeo-de-tela)).
+Produto de módulos do [meu-bot](https://github.com/diegofornalha/meu-bot) com três módulos de vídeo: **Vídeo cartoon**
+(vídeos cartoon 3D de divulgação), **Vídeo de tela** (o passo a passo de cada novidade do meu-bot, gravado nas telas
+do próprio app; seção [Vídeo de tela](#vídeo-de-tela)) e **Vídeo generativo** (um vídeo a partir de uma frase, gerado
+por código em Three.js + 3DGS, ASCII ou pixel art; seção [Vídeo generativo](#vídeo-generativo)).
 O app que o abre é o derivado **meu-bot-video-staging** (repositório `meu-bot-video-app`, só ficha e ícone).
 
 O jeito é o do meu-bot: **você escreve uma frase, o agente faz o trabalho**, e nada segue sem o seu OK. Cada avaliação
@@ -62,6 +63,28 @@ changelog próprios em `tela/CHANGELOG.md`, marca `tela-v<x>` no git).
   Testes: `node --test tela/*.test.mjs` (o `ferramentas/checar.sh` roda).
 - **App de máquina fixa** (o meu-bot-compartilhado-staging só tem a janela da máquina dele): o Estúdio lê as `janelas`
   da ferramenta `app` e trabalha na que existe, sem pedir a janela "local" (`abrirJanela`, em `tela/controle.mjs`).
+
+## Vídeo generativo
+O terceiro módulo (`video-generativo`, página "Estúdio generativo" em 127.0.0.1:8869, pasta `modulo-generativo/` +
+`generativo/`, versão e changelog próprios em `generativo/CHANGELOG.md`, marca `video-generativo-v<x>` no git).
+
+- **Uma frase vira um vídeo**, em um de três motores:
+  - `3dgs`: cena 3D feita de gaussian splats criados por código, com o [Spark](https://sparkjs.dev) 2.4 sobre o three.js 0.187;
+  - `ascii`: a cena 3D (malhas ou splats) redesenhada em caracteres, quadro a quadro (`generativo/base/ascii.js`);
+  - `pixel`: filme em pixel art pela skill [pixelcore](https://github.com/xikhar/pixelcore) 0.2.
+- **O agente olha o que faz:** ele escreve a `cena.js` na pasta do projeto e tira fotos dela (`node foto.mjs --folha 6`)
+  até a folha inteira ficar boa. O contrato da cena, com o que do Spark se usa, está em `generativo/CONTRATO.md`.
+- **Conferência e render:** o Estúdio fotografa 5 instantes (erro de página, quadro preto e cena parada reprovam, e o
+  agente corrige, até 3 tentativas), renderiza quadro a quadro num Chrome sem janela (`generativo/navegador.mjs`, sem
+  dependências) e o ffmpeg fecha o MP4. A mesma cena dá sempre o mesmo vídeo: o tempo é o do quadro. O motor `pixel`
+  é gravado pelo `record.mjs` da própria skill.
+- **Ajustes:** "Pedir ajuste" continua a conversa do agente daquele vídeo; cada render é uma versão (`v1.mp4`, `v2.mp4`…).
+- **Entrega:** `<entregas>/generativo/<projeto>.mp4`. Sem som nesta versão. Nada é publicado sem o seu "sim".
+- **Bibliotecas em versão fixa**, fora do repositório (`<dados>/generativo/fontes`): three e Spark vêm do npm, conferidos
+  por sha256; a pixelcore, do commit que foi lido. Todas MIT. Trocar de versão é mexer em `generativo/fontes.mjs`.
+  A página da cena só enxerga 127.0.0.1: nada de CDN, fonte ou imagem de fora.
+- Testar à parte: `MEU_BOT_VIDEO_DADOS=/tmp/x PORTA=8870 node generativo/server.mjs`.
+  Testes: `node --test generativo/*.test.mjs` (o `ferramentas/checar.sh` roda).
 
 ## Onde ficam os dados
 Tudo o que é seu ou é gerado mora **fora do repositório**, em `~/.local/share/meu-bot-video` (ou `MEU_BOT_VIDEO_DADOS`):

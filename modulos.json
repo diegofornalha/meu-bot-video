@@ -142,6 +142,82 @@
         "OpenScreen 2.4 (o instalador baixa a release oficial)",
         "Claude Code, Node, ffmpeg e gh logado neste Mac"
       ]
+    },
+    {
+      "id": "video-generativo",
+      "rotulo": "Vídeo generativo",
+      "descricao": "Um vídeo a partir de uma frase, gerado por código em três motores: Three.js + 3DGS (cena 3D de gaussian splats), ASCII (a cena redesenhada em caracteres) e pixel art (skill pixelcore). O agente escreve a cena olhando fotos dela, o Estúdio confere, renderiza e entrega o MP4.",
+      "versao": "0.1.0",
+      "pasta": "modulo-generativo",
+      "instalar": "instalar.sh",
+      "desinstalar": "desinstalar.sh",
+      "testar": "testar.sh",
+      "categoria": "Marketing",
+      "exemplos": [
+        "Crie um vídeo em 3DGS de uma cidade à noite que se forma de pontos de luz.",
+        "Faça um vídeo em ASCII de um foguete decolando, estilo terminal verde.",
+        "Crie um filme em pixel art de uma padaria abrindo de manhã."
+      ],
+      "opcoes": [
+        {
+          "chave": "MOTOR",
+          "rotulo": "Motor padrão",
+          "tipo": "texto",
+          "padrao": "3dgs",
+          "ajuda": "3dgs (Three.js + gaussian splats), ascii (cena em caracteres) ou pixel (pixel art). Dá para trocar em cada vídeo."
+        },
+        {
+          "chave": "FORMATO",
+          "rotulo": "Formato padrão",
+          "tipo": "texto",
+          "padrao": "vertical",
+          "ajuda": "vertical (9:16, 1080 × 1920), horizontal (16:9, 1920 × 1080) ou quadrado (1080 × 1080)."
+        },
+        {
+          "chave": "DURACAO",
+          "rotulo": "Duração padrão (s)",
+          "tipo": "numero",
+          "padrao": 12,
+          "ajuda": "De 4 a 60 segundos."
+        },
+        {
+          "chave": "MINUTOS_PIXEL",
+          "rotulo": "Tempo do agente no pixel art (min)",
+          "tipo": "numero",
+          "padrao": 30,
+          "ajuda": "O orçamento que a pixelcore dá ao agente para um filme, de 10 a 90 minutos. Mais tempo, mais acabamento e mais uso do Claude."
+        }
+      ],
+      "pagina": {
+        "rotulo": "Estúdio generativo",
+        "porta": 8869,
+        "caminho": "/"
+      },
+      "guia": {
+        "paraQue": "Fazer vídeos curtos que não se parecem com banco de imagens: cenas 3D de gaussian splats, arte em caracteres e pixel art, tudo criado por código a partir do que você escreve.",
+        "cuidados": [
+          "Cada vídeo usa o Claude deste computador por alguns minutos (pixel art: dezenas de minutos).",
+          "Os vídeos saem sem som nesta versão.",
+          "Nada sobre o meu-bot é inventado: preços, números e funções vêm de agentesgrok.com.",
+          "Nada é publicado: o vídeo fica na pasta de entregas para você ver e decidir."
+        ],
+        "texto": [
+          "Você escreve o que o vídeo deve mostrar e escolhe o motor. O agente escreve a cena, olha fotos dela e corrige; o Estúdio confere, renderiza quadro a quadro e entrega o MP4. Depois é só pedir ajustes em uma frase."
+        ]
+      },
+      "passos": [
+        {
+          "id": "abrir",
+          "titulo": "Abra o Estúdio generativo",
+          "texto": "Escreva o que o vídeo deve mostrar, escolha o motor e clique em Criar o vídeo.",
+          "conclui": "manual"
+        }
+      ],
+      "requisitos": [
+        "Google Chrome (o render usa o Chrome sem janela)",
+        "Claude Code, Node 22 ou mais novo e ffmpeg neste computador",
+        "Internet na primeira vez: o instalador baixa three 0.187, Spark 2.4 e pixelcore 0.2 (MIT, ~30 MB)"
+      ]
     }
   ]
 }
