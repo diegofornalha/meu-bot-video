@@ -3,6 +3,13 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-tela`) e na marca `tela-v<versão>` do git.
 
+## 0.2.8 — 2026-12-06
+
+### Novo
+- **Interromper.** Ao lado do "Remover", o cartão que está andando ganha "Interromper": para o agente, a gravação (no
+  passo seguinte) e o OpenScreen, e o passo a passo fica na tela, parado: com o roteiro que já tinha, pronto para
+  "Gravar" ou "Refazer roteiro"; sem roteiro ainda, como "interrompido", com "Escrever roteiro".
+
 ## 0.2.7 — 2026-12-06
 
 ### Novo
