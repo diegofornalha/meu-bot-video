@@ -147,7 +147,7 @@
       "id": "video-generativo",
       "rotulo": "Vídeo generativo",
       "descricao": "Um vídeo a partir de uma frase, gerado por código em quatro motores: Three.js + 3DGS (cena 3D de gaussian splats), ASCII (a cena redesenhada em caracteres), pixel art (skill pixelcore) e Combinado (a mesma cena passando por splats, ASCII e pixels). O agente escreve a cena olhando fotos dela, o Estúdio confere, renderiza e entrega o MP4.",
-      "versao": "0.2.0",
+      "versao": "0.3.0",
       "pasta": "modulo-generativo",
       "instalar": "instalar.sh",
       "desinstalar": "desinstalar.sh",

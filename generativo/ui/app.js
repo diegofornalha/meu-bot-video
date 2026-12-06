@@ -19,8 +19,16 @@ const rascunhos = new Map();   // id → texto do ajuste que a pessoa está escr
 
 // o aviso de erro fica 8 s na faixa de situação (ela é redesenhada a cada 2 s)
 let aviso = null;
-function alerta(x) { aviso = { texto: x.message || String(x), ate: Date.now() + 8000 }; mostraAviso(); }
-function mostraAviso() { const s = $('#situacao'); s.querySelector('.selo.alerta')?.remove(); if (aviso && Date.now() < aviso.ate) s.prepend(el('span', { class: 'selo erro alerta' }, aviso.texto)); }
+function alerta(x) { aviso = { texto: x.message || String(x), ate: Date.now() + 8000, cls: 'erro' }; mostraAviso(); }
+function avisa(t) { aviso = { texto: t, ate: Date.now() + 12000, cls: 'ok' }; mostraAviso(); }
+function mostraAviso() { const s = $('#situacao'); s.querySelector('.selo.alerta')?.remove(); if (aviso && Date.now() < aviso.ate) s.prepend(el('span', { class: `selo ${aviso.cls} alerta` }, aviso.texto)); }
+
+// Salvar numa pasta: o Estúdio abre a janela de escolher pasta do sistema e copia o arquivo para lá.
+async function salvarEm(p, oQue, botao) {
+  botao.disabled = true;
+  try { const r = await api('POST', `/api/projeto/${p.id}/salvar`, { oQue }); if (r.salvo) avisa(`Salvo em ${r.salvo}`); }
+  catch (x) { alerta(x); } finally { botao.disabled = false; }
+}
 
 function situacao(e) {
   const s = $('#situacao'); s.textContent = '';
@@ -72,6 +80,11 @@ function cartao(p, e) {
     c.append(el('div', { class: 'video' },
       el('video', { src: v, class: deitado ? 'deitado' : '', controls: true, preload: 'metadata', playsinline: true }),
       p.folha ? el('img', { src: `/projetos/${p.id}/folha.jpg?v=${encodeURIComponent(p.atualizado)}`, alt: 'Folha com 12 quadros do vídeo' }) : null),
+      el('div', { class: 'linha salvar' },
+        el('a', { class: 'botao', href: `/projetos/${p.id}/${p.video}?baixar=1`, download: '', title: 'Baixa o vídeo para a pasta de downloads' }, 'Baixar vídeo'),
+        el('button', { title: 'Escolha a pasta e o Estúdio copia o vídeo para lá', onclick: ev => salvarEm(p, 'video', ev.currentTarget) }, 'Salvar vídeo em uma pasta…'),
+        p.folha ? el('a', { class: 'botao', href: `/projetos/${p.id}/folha.jpg?baixar=1`, download: '', title: 'Baixa a imagem com os quadros do vídeo' }, 'Baixar imagem') : null,
+        p.folha ? el('button', { title: 'Escolha a pasta e o Estúdio copia a imagem dos quadros para lá', onclick: ev => salvarEm(p, 'folha', ev.currentTarget) }, 'Salvar imagem em uma pasta…') : null),
       p.conferencia ? el('p', { class: 'meta' }, `${p.conferencia.segundos} s · ${p.conferencia.largura}×${p.conferencia.altura} · ${p.conferencia.mb} MB · versão ${p.versao}`) : null,
       p.entregue ? el('p', { class: 'caminho' }, `Entregue em ${p.entregue}`) : null,
       p.versao > 1 ? el('p', { class: 'versoes' }, 'Versões anteriores:', Array.from({ length: p.versao - 1 }, (_, i) => el('a', { href: `/projetos/${p.id}/v${i + 1}.mp4`, target: '_blank' }, `v${i + 1}`))) : null);

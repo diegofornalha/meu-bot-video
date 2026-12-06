@@ -81,6 +81,8 @@ O terceiro módulo (`video-generativo`, página "Estúdio generativo" em 127.0.0
   dependências) e o ffmpeg fecha o MP4. A mesma cena dá sempre o mesmo vídeo: o tempo é o do quadro. O motor `pixel`
   é gravado pelo `record.mjs` da própria skill.
 - **Ajustes:** "Pedir ajuste" continua a conversa do agente daquele vídeo; cada render é uma versão (`v1.mp4`, `v2.mp4`…).
+- **Baixar e salvar:** cada vídeo pronto tem "Baixar vídeo" e "Salvar vídeo em uma pasta…" (a janela de escolher pasta
+  do sistema; o Estúdio copia com um nome legível e lembra a pasta). Idem para a imagem dos quadros.
 - **Entrega:** `<entregas>/generativo/<projeto>.mp4`. Sem som nesta versão. Nada é publicado sem o seu "sim".
 - **Bibliotecas em versão fixa**, fora do repositório (`<dados>/generativo/fontes`): three e Spark vêm do npm, conferidos
   por sha256; a pixelcore, do commit que foi lido. Todas MIT. Trocar de versão é mexer em `generativo/fontes.mjs`.

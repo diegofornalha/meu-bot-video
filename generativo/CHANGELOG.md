@@ -3,6 +3,14 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-generativo`) e na marca `video-generativo-v<versão>` do git.
 
+## 0.3.0 — 2026-12-06
+
+### Novo
+- Cada vídeo pronto ganhou **Baixar vídeo** e **Salvar vídeo em uma pasta…**: o segundo abre a janela de escolher
+  pasta do sistema e o Estúdio copia o vídeo para lá, com um nome legível (título e versão). A pasta escolhida fica
+  lembrada para a próxima vez. O mesmo vale para a imagem com os quadros do vídeo.
+- Salvar nunca grava por cima de um arquivo que já existe: o nome ganha um número no fim.
+
 ## 0.2.0 — 2026-12-06
 
 ### Novo

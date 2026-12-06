@@ -8,6 +8,7 @@ import { arquivoDaRota, acertaCfg, problemasDasFotos } from './render.mjs';
 import { lerArgs, espalhados } from './quadro.mjs';
 import { FONTES, DO_MOTOR, pastaDe, faltando } from './fontes.mjs';
 import { candidatos } from './navegador.mjs';
+import { nomeParaSalvar, caminhoLivre } from './salvar.mjs';
 
 test('ascii: o escuro vira o primeiro caractere da rampa e o claro o último', () => {
   const rgba = new Uint8ClampedArray([0, 0, 0, 255, 255, 255, 255, 255, 128, 128, 128, 255]);
@@ -139,6 +140,19 @@ test('fontes: versão fixa, sha256 nos pacotes do npm e pasta por versão dentro
   assert.equal(pastaDe('spark', env), `/tmp/dados-que-nao-existem/generativo/fontes/spark-${FONTES.spark.versao}`);
   assert.deepEqual(faltando('pixel', env), ['pixelcore']);
   for (const m of Object.keys(MOTORES)) assert.ok(DO_MOTOR[m]?.length, m);
+});
+test('salvar: nome legível com a versão, e nunca por cima de um arquivo que já existe', () => {
+  const p = { titulo: 'Coração: do ASCII à luz!', pedido: 'x', versao: 3 };
+  assert.equal(nomeParaSalvar(p, 'video'), 'coracao-do-ascii-a-luz-v3.mp4');
+  assert.equal(nomeParaSalvar(p, 'video', 1), 'coracao-do-ascii-a-luz-v1.mp4');
+  assert.equal(nomeParaSalvar(p, 'folha'), 'coracao-do-ascii-a-luz-quadros.jpg');
+  assert.equal(nomeParaSalvar({ pedido: '???' }, 'video'), 'video-v1.mp4');
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'mbv salvar '));
+  try {
+    assert.equal(caminhoLivre(d, 'a-v1.mp4'), path.join(d, 'a-v1.mp4'));
+    fs.writeFileSync(path.join(d, 'a-v1.mp4'), ''); fs.writeFileSync(path.join(d, 'a-v1-2.mp4'), '');
+    assert.equal(caminhoLivre(d, 'a-v1.mp4'), path.join(d, 'a-v1-3.mp4'));
+  } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 test('navegador: CHROME vence a busca; cada sistema tem os seus lugares', () => {
   assert.equal(candidatos({ CHROME: '/x/chrome' }, '/casa', 'darwin')[0], '/x/chrome');
