@@ -3,6 +3,17 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-generativo`) e na marca `video-generativo-v<versão>` do git.
 
+## 0.4.0 — 2026-12-06
+
+### Novo
+- Quinto motor, **Sprite stacking**: objetos em pixel art que giram em falso 3D, feitos de fatias empilhadas. O agente
+  desenha as quatro vistas do objeto (de cima, de lado, de frente, de trás), o fatiador as transforma numa tira de
+  fatias e a cena as empilha: casas, veículos, árvores e personagens giram em qualquer ângulo, em pixels nítidos.
+- Os objetos entram em cena crescendo do chão, fatia a fatia; plantas e bandeiras balançam com o pé preso; quem anda
+  aponta a frente para onde vai; cada objeto tem sombra e um contorno só.
+- A técnica e o fatiador vêm da skill sprite-stacking (Daniel White, MIT), em versão fixa. O motor precisa do
+  Python 3.9 ou mais novo: o primeiro vídeo cria um ambiente próprio com Pillow e NumPy.
+
 ## 0.3.0 — 2026-12-06
 
 ### Novo

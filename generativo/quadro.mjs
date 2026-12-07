@@ -29,7 +29,7 @@ async function main() {
   let r;
   try { r = await fotografar({ pasta, cfg, instantes: ts, destino, prefixo: folha ? 'folha' : 'quadro' }); }
   catch (e) { console.log(`ERRO: ${e.message}`); process.exit(3); }
-  for (const f of r.fotos) console.log(`${f.t.toFixed(2)} s  luz ${f.luz.toFixed(3)}  contraste ${f.contraste.toFixed(3)}  splats ${f.splats}  triângulos ${f.triangulos}${folha ? '' : `  → fotos/${path.basename(f.arquivo)}`}`);
+  for (const f of r.fotos) console.log(`${f.t.toFixed(2)} s  luz ${f.luz.toFixed(3)}  contraste ${f.contraste.toFixed(3)}  ${f.pilhas === undefined ? `splats ${f.splats}  triângulos ${f.triangulos}` : `pilhas ${f.pilhas}`}${folha ? '' : `  → fotos/${path.basename(f.arquivo)}`}`);
   if (folha) {
     // junta as fotos numa tira só (o agente lê uma imagem em vez de seis)
     const lista = path.join(destino, 'folha.txt'), saida = path.join(destino, 'folha.jpg');

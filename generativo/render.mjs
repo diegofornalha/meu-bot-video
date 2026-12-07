@@ -11,10 +11,10 @@ const BASE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'base');
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.glsl': 'text/plain', '.txt': 'text/plain' };
 
 /** De uma rota para o arquivo que a responde (ou null). A cena só enxerga a pasta dela, a base e as bibliotecas. */
-export function arquivoDaRota(rota, { pasta, three, spark, base = BASE }) {
+export function arquivoDaRota(rota, { pasta, three, spark, base = BASE, inicio = 'index.html' }) {
   const dentro = (raiz, resto) => { const f = path.resolve(raiz, '.' + path.posix.normalize('/' + resto)); return f === raiz || f.startsWith(raiz + path.sep) ? f : null; };
   let r; try { r = decodeURIComponent(rota); } catch { return null; }
-  if (r === '/' || r === '/index.html') return path.join(base, 'index.html');
+  if (r === '/' || r === '/index.html') return path.join(base, inicio);
   if (r.startsWith('/_base/')) return dentro(base, r.slice(7));
   if (r.startsWith('/_lib/three/')) return dentro(three, r.slice(12));
   if (r.startsWith('/_lib/spark/')) return dentro(spark, r.slice(12));
@@ -23,7 +23,8 @@ export function arquivoDaRota(rota, { pasta, three, spark, base = BASE }) {
 
 /** Sobe o servidor da cena numa porta livre de 127.0.0.1. Devolve { url, fecha }. */
 export function servir({ pasta, cfg }) {
-  const onde = { pasta: path.resolve(pasta), three: pastaDe('three'), spark: pastaDe('spark') };
+  // o motor de sprite stacking tem o palco dele (2D, sem three nem Spark)
+  const onde = { pasta: path.resolve(pasta), three: pastaDe('three'), spark: pastaDe('spark'), inicio: cfg.motor === 'pilha' ? 'pilha.html' : 'index.html' };
   const srv = http.createServer((req, res) => {
     const rota = new URL(req.url, 'http://x').pathname;
     if (rota === '/palco.json') { res.writeHead(200, { 'content-type': TIPOS['.json'], 'cache-control': 'no-store' }); return res.end(JSON.stringify(cfg)); }
@@ -45,7 +46,8 @@ export function acertaCfg({ largura, altura, fps = 30, duracao, motor }) {
 
 /** Abre a cena no palco. Devolve { quadro(t) → { png, ...medidas }, erros, fecha }. Lança o erro da cena em português. */
 export async function abrirPalco({ pasta, cfg, sinal = null }) {
-  const falta = faltando(cfg.motor); if (falta.length) throw new Error(`falta instalar ${falta.join(' e ')} (desligue e ligue o módulo, ou rode node generativo/fontes.mjs)`);
+  // o palco da pilha só precisa das tiras já fatiadas: a skill e o Python são do agente, não do render
+  const falta = cfg.motor === 'pilha' ? [] : faltando(cfg.motor); if (falta.length) throw new Error(`falta instalar ${falta.join(' e ')} (desligue e ligue o módulo, ou rode node generativo/fontes.mjs)`);
   if (!fs.existsSync(path.join(pasta, 'cena.js'))) throw new Error('a pasta do projeto não tem cena.js');
   const s = await servir({ pasta, cfg }); let nav;
   const fecha = () => { try { nav?.fecha(); } catch {} s.fecha(); };
@@ -67,7 +69,7 @@ export async function abrirPalco({ pasta, cfg, sinal = null }) {
 
 /**
  * Fotos de alguns instantes (para o agente olhar e para a conferência). Devolve
- * [{ t, arquivo, luz, contraste, splats, igualAoAnterior }] e os erros da página.
+ * [{ t, arquivo, luz, contraste, splats, triangulos, pilhas, igualAoAnterior }] e os erros da página.
  */
 export async function fotografar({ pasta, cfg, instantes, destino, prefixo = 'quadro', sinal = null }) {
   fs.mkdirSync(destino, { recursive: true });
@@ -78,7 +80,7 @@ export async function fotografar({ pasta, cfg, instantes, destino, prefixo = 'qu
       const q = await p.quadro(Math.min(Math.max(0, t), cfg.duracao), { medir: true });
       const arquivo = path.join(destino, `${prefixo}-${String(t.toFixed(2)).replace('.', '_')}s.png`); fs.writeFileSync(arquivo, q.png);
       const marca = crypto.createHash('sha1').update(q.png).digest('hex');
-      fotos.push({ t, arquivo, luz: q.luz, contraste: q.contraste, splats: q.splats, triangulos: q.triangulos, igualAoAnterior: marca === antes }); antes = marca;
+      fotos.push({ t, arquivo, luz: q.luz, contraste: q.contraste, splats: q.splats, triangulos: q.triangulos, pilhas: q.pilhas, igualAoAnterior: marca === antes }); antes = marca;
     }
     return { fotos, erros: [...p.erros] };
   } finally { p.fecha(); }
@@ -87,6 +89,7 @@ export async function fotografar({ pasta, cfg, instantes, destino, prefixo = 'qu
 /** O que a conferência das fotos acha errado, em português (lista vazia = nada). */
 export function problemasDasFotos(fotos, erros = []) {
   const p = erros.map(e => `erro na página: ${e}`);
+  if (fotos.length && fotos.every(f => f.pilhas === 0)) p.push('nenhuma pilha foi desenhada nos quadros conferidos: o motor de sprite stacking pede pelo menos um objeto em q.pilha(…)');
   const pretas = fotos.filter(f => f.luz < 0.012 && f.contraste < 0.01);
   if (pretas.length === fotos.length && fotos.length) p.push('todos os quadros conferidos saíram pretos: a câmera não está vendo nada, ou a cena não tem luz nem cor');
   else if (pretas.length) p.push(`quadro preto em ${pretas.map(f => `${f.t.toFixed(1)} s`).join(', ')}`);
