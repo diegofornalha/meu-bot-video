@@ -1,13 +1,13 @@
 // Estúdio generativo do meu-bot-video: a "pagina" do módulo video-generativo (contrato do modulos.json do meu-bot).
-// Um vídeo a partir de uma frase, gerado por código, em quatro motores: Three.js + 3DGS (gaussian splats, Spark),
-// ASCII, pixel art (skill pixelcore) e Combinado (splats, ASCII e pixels na mesma cena). O agente escreve a cena olhando fotos dela, o Estúdio confere, renderiza quadro
-// a quadro num Chrome sem janela e entrega o MP4. Contrato da cena em generativo/CONTRATO.md.
+// Um vídeo a partir de uma frase, gerado por código, em cinco motores: Three.js + 3DGS (gaussian splats, Spark),
+// ASCII, pixel art (skill pixelcore) Combinado (splats, ASCII e pixels na mesma cena) e Sprite stacking (skill sprite-stacking). O agente escreve a cena olhando fotos dela, o Estúdio confere, renderiza quadro
+// a quadro num Chrome sem janela e entrega o MP4. Contrato da cena em generativo/CONTRATO.md (o do sprite stacking, em CONTRATO-PILHA.md).
 // Só em 127.0.0.1. Com MODULO_PAGINA_TOKEN (arquivo com o token), recusa pedido sem ?token= ou o cookie.
 //   node generativo/server.mjs  →  http://127.0.0.1:8869
 import http from 'node:http'; import net from 'node:net'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import crypto from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { MOTORES, FORMATOS, DURACAO, validaPedido, validaResposta, prepararPasta, pastaDaCena, ferramentasDe, pastasDeLeitura, promptCena, promptPixel, promptAjuste, promptCorrecao } from './motores.mjs';
+import { MOTORES, FORMATOS, DURACAO, validaPedido, validaResposta, prepararPasta, pastaDaCena, ferramentasDe, pastasDeLeitura, contratoDe, promptDe, promptPixel, promptAjuste, promptCorrecao } from './motores.mjs';
 import { fotografar, problemasDasFotos, renderizar, acertaCfg, folha, medir } from './render.mjs';
 import { espalhados } from './quadro.mjs';
 import { estado as estadoDasFontes, faltando, baixar, pastaDe, pastaDeDados } from './fontes.mjs';
@@ -98,7 +98,7 @@ function agente(prompt, { id, cwd, ferramentas, leitura = [], sessao = null, ret
 }
 const extrairJSON = txt => { const m = txt.match(/```(?:json)?\s*([\s\S]*?)```/); return JSON.parse(m ? m[1] : txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1)); };
 const texto = f => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
-const contrato = () => texto(path.join(AQUI, 'CONTRATO.md'));
+const contrato = motor => texto(contratoDe(motor));
 const produto = () => texto(path.join(RAIZ, 'docs', 'produto.md'));
 const portaLivre = () => new Promise((ok, falha) => { const s = net.createServer(); s.on('error', falha); s.listen(0, '127.0.0.1', () => { const n = s.address().port; s.close(() => ok(n)); }); });
 const roda = (cmd, args, { cwd, env = {}, sinal = null, prazo = 20 * 60000 } = {}) => new Promise(ok => {
@@ -147,14 +147,14 @@ async function produzir(id, { ajuste = null, soRender = false } = {}) {
     const cena = prepararPasta(p, pasta), pixel = p.motor === 'pixel', cfg = acertaCfg(p);
     const extra = { cwd: cena, ferramentas: ferramentasDe(p.motor), leitura: pastasDeLeitura(p.motor), minutos: pixel ? minutosPixel() + 25 : MOTORES[p.motor].minutos };
     if (pixel) { portaPx = await portaLivre(); extra.env = { PX_PORT: String(portaPx) }; }
-    const ctx = { contrato: contrato(), produto: produto(), minutos: minutosPixel(), porta: portaPx };
+    const ctx = { contrato: contrato(p.motor), produto: produto(), minutos: minutosPixel(), porta: portaPx };
 
     if (!soRender) {
       muda(id, x => { x.etapa = 'criando'; x.erro = null; if (ajuste) x.ajustes = [...(x.ajustes || []), { pedido: ajuste, em: new Date().toISOString() }]; });
-      registro(ajuste ? `o agente está ajustando a cena: ${ajuste.slice(0, 80)}` : `o agente está criando a cena (${MOTORES[p.motor].rotulo}); costuma levar de ${pixel ? '20 a 50' : '5 a 15'} minutos`);
+      registro(ajuste ? `o agente está ajustando a cena: ${ajuste.slice(0, 80)}` : `o agente está criando a cena (${MOTORES[p.motor].rotulo}); costuma levar de ${pixel ? '20 a 50' : p.motor === 'pilha' ? '10 a 25' : '5 a 15'} minutos`);
       let r = ajuste
         ? await conversa(id, promptAjuste(p, ajuste, ctx), promptAjuste(p, ajuste, { ...ctx, conversaNova: true }), extra)
-        : await agente(pixel ? promptPixel(p, ctx) : promptCena(p, ctx), { id, ...extra, sessao: crypto.randomUUID() });
+        : await agente(promptDe(p, ctx), { id, ...extra, sessao: crypto.randomUUID() });
       for (let tentativa = 1; ; tentativa++) {
         vivo(id);
         let resposta; try { resposta = validaResposta(extrairJSON(r.texto), p); } catch { resposta = validaResposta({}, p); }
@@ -171,7 +171,7 @@ async function produzir(id, { ajuste = null, soRender = false } = {}) {
         if (tentativa >= TENTATIVAS) throw new Error(`a cena não passou na conferência em ${TENTATIVAS} tentativas: ${problemas.slice(0, 3).join(' · ')}`);
         muda(id, x => { x.etapa = 'criando'; });
         registro('o agente está corrigindo a cena');
-        r = await conversa(id, promptCorrecao(problemas), `${promptCena(p, ctx)}\n\n## A cena que está na pasta foi reprovada\n${promptCorrecao(problemas)}`, extra);
+        r = await conversa(id, promptCorrecao(problemas), `${promptDe(p, ctx)}\n\n## A cena que está na pasta foi reprovada\n${promptCorrecao(problemas)}`, extra);
       }
     }
 

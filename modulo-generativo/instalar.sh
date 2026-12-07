@@ -1,6 +1,7 @@
 #!/bin/sh
 # Sobe a página do Estúdio generativo só em 127.0.0.1:8869 (contrato da "pagina" no modulos.json do meu-bot) e baixa as
-# bibliotecas dos motores em versão fixa (three, Spark e a skill pixelcore), se faltarem. MODULO_PAGINA_TOKEN = arquivo
+# bibliotecas dos motores em versão fixa (three, Spark e as skills pixelcore e sprite-stacking), se faltarem. O Python do
+# motor de sprite stacking (Pillow e NumPy) só é criado no primeiro vídeo desse motor. MODULO_PAGINA_TOKEN = arquivo
 # com o token da página. Os dados ficam em MEU_BOT_VIDEO_DADOS/generativo (padrão ~/.local/share/meu-bot-video/generativo).
 set -e
 DIR=$(cd "$(dirname "$0")/.." && pwd)

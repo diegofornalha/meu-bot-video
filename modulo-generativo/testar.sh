@@ -4,6 +4,7 @@ export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 printf 'ferramenta\testudio-generativo\tPágina do Estúdio generativo em 127.0.0.1:8869\n'
 printf 'ferramenta\tspark\tGaussian splats (3DGS) sobre o three.js (Spark, MIT)\n'
 printf 'ferramenta\tpixelcore\tPixel art com luz calculada (skill pixelcore, MIT)\n'
+printf 'ferramenta\tsprite-stacking\tPixel art em falso 3D, de fatias empilhadas (skill sprite-stacking, MIT)\n'
 RAIZ=$(cd "$(dirname "$0")/.." && pwd)
 command -v node >/dev/null 2>&1 || { echo "teste=erro falta o Node (22 ou mais novo)"; exit 0; }
 [ "$(node -p 'Number(process.versions.node.split(".")[0]) >= 22')" = "true" ] || { echo "teste=erro o Node deste computador é antigo: o render precisa do 22 ou mais novo"; exit 0; }

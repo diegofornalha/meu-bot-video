@@ -159,3 +159,100 @@ test('navegador: CHROME vence a busca; cada sistema tem os seus lugares', () => 
   assert.ok(candidatos({}, '/casa', 'darwin').some(f => f.includes('Google Chrome.app')));
   assert.ok(candidatos({}, '/casa', 'linux').includes('/usr/bin/chromium'));
 });
+
+// ——— motor de sprite stacking ———
+import { deImagem, deVoxels, desenharPilha, caixaDoDesenho, sombraDaPilha, tracarContorno, escalaDaArte, corParaPixel } from './base/pilha.js';
+import { promptPilha, promptDe, contratoDe, pastasDeLeitura } from './motores.mjs';
+import { scriptDaPasta, comandoDoFatiador } from './pilha-py.mjs';
+import { pythonDaPilha } from './fontes.mjs';
+
+test('pilha: as medidas da lista de conferência da skill (reto de cima, 90°, inclinação, espaçamento)', () => {
+  const p = deVoxels(10, 20, 8, () => '#ff0000'), caixa = o => caixaDoDesenho(desenharPilha(p, { contorno: null, ...o }));
+  // olhando reto para baixo, sem giro: a largura de uma fatia e a altura da fatia + fatias − 1
+  assert.deepEqual([caixa({ squash: 1 }).largura, caixa({ squash: 1 }).altura], [10, 27]);
+  // a 90° a largura vira a altura da fatia
+  assert.equal(caixa({ squash: 1, giro: Math.PI / 2 }).largura, 20);
+  // 0,75 é visivelmente mais baixo que 1
+  assert.ok(caixa({ squash: 0.75 }).altura < caixa({ squash: 1 }).altura);
+  // espaçamento 0 desenha chapado (só a fatia); 2,5 separa as camadas
+  assert.equal(caixa({ squash: 1, espacamento: 0 }).altura, 20);
+  assert.ok(caixa({ squash: 1, espacamento: 2.5 }).altura > 27);
+});
+test('pilha: a fatia de cima cobre a de baixo, o centro de giro é simétrico e o contorno vem uma vez, por fora', () => {
+  const p = deVoxels(6, 6, 2, (x, y, z) => (z === 0 ? '#0000ff' : '#00ff00'));
+  const d = desenharPilha(p, { squash: 1, contorno: null }), verde = corParaPixel('#00ff00'), azul = corParaPixel('#0000ff');
+  assert.equal(d.px[d.ay * d.w + d.ax], verde, 'no apoio, a fatia de cima');
+  assert.ok([...d.px].includes(azul), 'a de baixo aparece na borda de baixo');
+  // meia volta de um objeto simétrico de lados ímpares dá o mesmo desenho (sem o tremor do centro assimétrico; com lado
+  // par o centro cai entre dois pixels e a meia volta desloca 1 px, o que é da técnica)
+  const q = deVoxels(9, 13, 5, () => '#ffffff'), a = caixaDoDesenho(desenharPilha(q, { contorno: null })), b = caixaDoDesenho(desenharPilha(q, { contorno: null, giro: Math.PI }));
+  assert.deepEqual(a, b);
+  const c = desenharPilha(q, { contorno: '#000000' }), preto = corParaPixel('#000000');
+  const pretos = [...c.px].filter(v => v === preto).length;
+  assert.ok(pretos > 0); assert.equal(caixaDoDesenho(c).largura, a.largura + 2);
+  assert.equal(tracarContorno(new Uint32Array(9).fill(0).map((_, i) => (i === 4 ? 1 : 0)), 3, 3, 7), 4);
+});
+test('pilha: fatia que ainda não chegou não é desenhada; o desvio de cada fatia desloca; a sombra é a base chapada', () => {
+  const p = deVoxels(6, 6, 10, () => '#ff8800');
+  const inteira = caixaDoDesenho(desenharPilha(p, { squash: 1, contorno: null })), meio = caixaDoDesenho(desenharPilha(p, { squash: 1, contorno: null, alturas: z => (z > 4 ? null : z) }));
+  assert.equal(inteira.altura - meio.altura, 5);
+  const torta = caixaDoDesenho(desenharPilha(p, { squash: 1, contorno: null, desvioX: z => z }));
+  assert.equal(torta.largura, inteira.largura + 9);
+  const s = sombraDaPilha(p, { squash: 1 });
+  assert.deepEqual([caixaDoDesenho(s).largura, caixaDoDesenho(s).altura], [6, 6]);
+});
+test('pilha: a tira tem de dividir pelo número de fatias; a cor aceita #rgb, #rrggbb e [r, g, b]', () => {
+  const rgba = new Uint8ClampedArray(6 * 2 * 4).fill(255);
+  const p = deImagem(rgba, 6, 2, 3); assert.deepEqual([p.w, p.h, p.n], [2, 2, 3]);
+  assert.throws(() => deImagem(rgba, 6, 2, 4), /não divide por 4 fatias/);
+  rgba[3] = 0; assert.equal(deImagem(rgba, 6, 2, 3).px[0], 0, 'pixel transparente é vazio');
+  assert.equal(corParaPixel('#f00'), corParaPixel([255, 0, 0])); assert.equal(corParaPixel('#102030'), 0xff302010);
+  assert.throws(() => corParaPixel('vermelho'), /cor inválida/);
+});
+test('pilha: o pixel de arte é um inteiro que divide os dois lados do vídeo', () => {
+  assert.equal(escalaDaArte(5, 1080, 1920), 5); assert.equal(escalaDaArte(7, 1080, 1920), 4); assert.equal(escalaDaArte(undefined, 1920, 1080), 4);
+  assert.equal(escalaDaArte(6, 1080, 1080), 6);
+});
+test('motor pilha: a pasta nasce com a cena de exemplo e os três comandos; o agente só roda esses', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mbv-pilha-'));
+  const p = validaPedido({ pedido: 'um farol girando à noite', motor: 'pilha', formato: 'quadrado', duracao: 8 });
+  assert.equal(p.motor, 'pilha');
+  const cena = prepararPasta(p, tmp);
+  for (const f of ['cena.js', 'foto.mjs', 'py.mjs', 'fatiar.mjs']) assert.ok(fs.existsSync(path.join(cena, f)), f);
+  assert.ok(fs.statSync(path.join(cena, 'pilhas')).isDirectory());
+  assert.match(fs.readFileSync(path.join(cena, 'cena.js'), 'utf8'), /q\.pilha\(/);
+  fs.writeFileSync(path.join(cena, 'cena.js'), '// minha'); prepararPasta(p, tmp);
+  assert.equal(fs.readFileSync(path.join(cena, 'cena.js'), 'utf8'), '// minha', 'não mexe na cena que já existe');
+  const f = ferramentasDe('pilha');
+  assert.match(f, /Bash\(node fatiar\.mjs:\*\)/); assert.match(f, /Bash\(node py\.mjs:\*\)/); assert.doesNotMatch(f, /Bash\(node:\*\)|Bash\(python/);
+  assert.ok(pastasDeLeitura('pilha').includes(pastaDe('sprite-stacking')));
+  assert.deepEqual(DO_MOTOR.pilha, ['sprite-stacking', 'python-pilha']);
+  assert.ok(FONTES['python-pilha'].sobDemanda, 'o ambiente Python só é criado no primeiro vídeo do motor');
+});
+test('motor pilha: o prompt manda ler a skill, desenhar as quatro vistas, fatiar e olhar; o contrato é o da pilha', () => {
+  const p = validaPedido({ pedido: 'um farol girando à noite', motor: 'pilha', formato: 'vertical', duracao: 10 });
+  const contrato = fs.readFileSync(contratoDe('pilha'), 'utf8'), t = promptPilha(p, { contrato });
+  assert.match(contratoDe('pilha'), /CONTRATO-PILHA\.md$/); assert.match(contratoDe('ascii'), /CONTRATO\.md$/);
+  assert.match(t, /um farol girando à noite/); assert.match(t, /SKILL\.md/); assert.match(t, /node fatiar\.mjs/); assert.match(t, /node py\.mjs/); assert.match(t, /node foto\.mjs --folha 6/);
+  assert.match(t, /1080 × 1920/); assert.match(t, /q\.pilha\(/);
+  assert.equal(promptDe(p, { contrato }), t);
+  assert.match(promptAjuste(p, 'deixa o farol maior', { conversaNova: true, contrato }), /as tiras em pilhas\//);
+});
+test('motor pilha: o py.mjs só roda script .py de dentro da pasta da cena; o fatiador é o da skill, no Python do motor', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mbv-py-'));
+  fs.writeFileSync(path.join(tmp, 'desenhar.py'), 'print(1)');
+  assert.equal(scriptDaPasta(tmp, 'desenhar.py'), path.join(fs.realpathSync(tmp), 'desenhar.py').replace(fs.realpathSync(tmp), path.resolve(tmp)));
+  assert.throws(() => scriptDaPasta(tmp, '../fora.py'), /pasta da cena/);
+  assert.throws(() => scriptDaPasta(tmp, 'nada.py'), /não achei/);
+  assert.throws(() => scriptDaPasta(tmp, 'desenhar.sh'), /\.py/);
+  assert.throws(() => scriptDaPasta(tmp, '-c'), /uso:/);
+  const [py, args] = comandoDoFatiador(['v.png', 'pilhas/x.png', '--slices', '36']);
+  assert.equal(py, pythonDaPilha()); assert.match(args[0], /sprite-stacking-[\d.]+\/scripts\/views_to_slices\.py$/); assert.deepEqual(args.slice(1), ['v.png', 'pilhas/x.png', '--slices', '36']);
+});
+test('motor pilha: o palco é o pilha.html; a conferência reprova o vídeo sem nenhuma pilha', () => {
+  assert.match(arquivoDaRota('/', { pasta: '/p', three: '/t', spark: '/s', inicio: 'pilha.html' }), /base\/pilha\.html$/);
+  assert.match(arquivoDaRota('/', { pasta: '/p', three: '/t', spark: '/s' }), /base\/index\.html$/);
+  const foto = (pilhas, igual) => ({ t: 1, luz: 0.3, contraste: 0.1, pilhas, igualAoAnterior: igual });
+  assert.match(problemasDasFotos([foto(0, false), foto(0, false)]).join(' '), /nenhuma pilha/);
+  assert.deepEqual(problemasDasFotos([foto(3, false), foto(3, false)]), []);
+});

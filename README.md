@@ -68,12 +68,16 @@ changelog próprios em `tela/CHANGELOG.md`, marca `tela-v<x>` no git).
 O terceiro módulo (`video-generativo`, página "Estúdio generativo" em 127.0.0.1:8869, pasta `modulo-generativo/` +
 `generativo/`, versão e changelog próprios em `generativo/CHANGELOG.md`, marca `video-generativo-v<x>` no git).
 
-- **Uma frase vira um vídeo**, em um de quatro motores:
+- **Uma frase vira um vídeo**, em um de cinco motores:
   - `3dgs`: cena 3D feita de gaussian splats criados por código, com o [Spark](https://sparkjs.dev) 2.4 sobre o three.js 0.187;
   - `ascii`: a cena 3D (malhas ou splats) redesenhada em caracteres, quadro a quadro (`generativo/base/ascii.js`);
   - `pixel`: filme em pixel art pela skill [pixelcore](https://github.com/xikhar/pixelcore) 0.2;
   - `misto` (Combinado): a mesma cena 3D passando por splats, ASCII e pixels, com cortina, tela dividida e fusão
-    (`visual(t)` no contrato; o filtro de pixels é `generativo/base/pixel.js`, não a pixelcore).
+    (`visual(t)` no contrato; o filtro de pixels é `generativo/base/pixel.js`, não a pixelcore);
+  - `pilha` (Sprite stacking): objetos em pixel art que giram em falso 3D, feitos de fatias empilhadas. O agente
+    desenha as quatro vistas em Python (`node py.mjs`), fatia com o `views_to_slices.py` da skill
+    [sprite-stacking](https://github.com/danielwh2/sprite-stacking) (`node fatiar.mjs`) e a cena empilha as fatias
+    (`generativo/base/pilha.js`, sem three; palco próprio em `palco-pilha.js`; contrato em `generativo/CONTRATO-PILHA.md`).
 - **O agente olha o que faz:** ele escreve a `cena.js` na pasta do projeto e tira fotos dela (`node foto.mjs --folha 6`)
   até a folha inteira ficar boa. O contrato da cena, com o que do Spark se usa, está em `generativo/CONTRATO.md`.
 - **Conferência e render:** o Estúdio fotografa 5 instantes (erro de página, quadro preto e cena parada reprovam, e o
@@ -85,7 +89,8 @@ O terceiro módulo (`video-generativo`, página "Estúdio generativo" em 127.0.0
   do sistema; o Estúdio copia com um nome legível e lembra a pasta). Idem para a imagem dos quadros.
 - **Entrega:** `<entregas>/generativo/<projeto>.mp4`. Sem som nesta versão. Nada é publicado sem o seu "sim".
 - **Bibliotecas em versão fixa**, fora do repositório (`<dados>/generativo/fontes`): three e Spark vêm do npm, conferidos
-  por sha256; a pixelcore, do commit que foi lido. Todas MIT. Trocar de versão é mexer em `generativo/fontes.mjs`.
+  por sha256; a pixelcore e a sprite-stacking, do commit que foi lido. Todas MIT. O motor `pilha` cria, no primeiro
+  vídeo, um ambiente Python só dele (`python-pilha`: Pillow e NumPy; precisa do Python 3.9 ou mais novo). Trocar de versão é mexer em `generativo/fontes.mjs`.
   A página da cena só enxerga 127.0.0.1: nada de CDN, fonte ou imagem de fora.
 - Testar à parte: `MEU_BOT_VIDEO_DADOS=/tmp/x PORTA=8870 node generativo/server.mjs`.
   Testes: `node --test generativo/*.test.mjs` (o `ferramentas/checar.sh` roda).

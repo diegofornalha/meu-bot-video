@@ -1,4 +1,4 @@
-// Os três motores do Estúdio generativo: o que cada um é, em que tamanho trabalha, como a pasta do projeto nasce e o
+// Os motores do Estúdio generativo: o que cada um é, em que tamanho trabalha, como a pasta do projeto nasce e o
 // que o agente recebe para escrever a cena.
 import fs from 'node:fs'; import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -12,6 +12,7 @@ export const MOTORES = {
   ascii: { rotulo: 'ASCII', frase: 'Cena 3D redesenhada em caracteres, quadro a quadro.', minutos: 20 },
   misto: { rotulo: 'Combinado', frase: 'Uma cena só que passa por gaussian splats, ASCII e pixels, com transições e tela dividida.', minutos: 25 },
   pixel: { rotulo: 'Pixel art', frase: 'Filme em pixel art com luz calculada, pela skill pixelcore.', minutos: 60 },
+  pilha: { rotulo: 'Sprite stacking', frase: 'Objetos em pixel art que giram em falso 3D, feitos de fatias empilhadas (skill sprite-stacking).', minutos: 30 },
 };
 export const FORMATOS = {
   vertical: { rotulo: 'Vertical 9:16 (Reels, Shorts, TikTok)', largura: 1080, altura: 1920, pixel: [270, 480] },
@@ -54,6 +55,13 @@ export function prepararPasta(p, pastaDoProjeto) {
   }
   const arq = path.join(cena, 'cena.js');
   if (!fs.existsSync(arq)) fs.copyFileSync(path.join(AQUI, 'exemplos', `${p.motor}.js`), arq);
+  if (p.motor === 'pilha') {
+    // as tiras de fatias ficam em pilhas/; py.mjs e fatiar.mjs levam ao Python do motor (reescritos a cada vez, como o foto.mjs)
+    fs.mkdirSync(path.join(cena, 'pilhas'), { recursive: true });
+    const elo = pathToFileURL(path.join(AQUI, 'pilha-py.mjs')).href;
+    fs.writeFileSync(path.join(cena, 'py.mjs'), `// Roda um script Python desta pasta com Pillow e NumPy: node py.mjs desenhar.py\nprocess.env.MBV_PILHA = 'py';\nawait import(${JSON.stringify(elo)});\n`);
+    fs.writeFileSync(path.join(cena, 'fatiar.mjs'), `// O fatiador da skill sprite-stacking: node fatiar.mjs vistas.png pilhas/nome.png --slices 36 --preview conferir.png\nprocess.env.MBV_PILHA = 'fatiar';\nawait import(${JSON.stringify(elo)});\n`);
+  }
   // o caminho do repositório muda (o app baixa de novo): o foto.mjs é reescrito a cada vez
   fs.writeFileSync(path.join(cena, 'foto.mjs'), `// Fotos da cena para olhar enquanto trabalha: node foto.mjs --folha 6 | node foto.mjs --t 2.5\nprocess.env.MBV_FOTO = '1';\nawait import(${JSON.stringify(pathToFileURL(path.join(AQUI, 'quadro.mjs')).href)});\n`);
   return cena;
@@ -62,9 +70,13 @@ export function prepararPasta(p, pastaDoProjeto) {
 /** As ferramentas que o agente de cada motor pode usar (lista do --allowedTools). */
 export const ferramentasDe = motor => motor === 'pixel'
   ? 'Read,Write,Edit,Glob,Grep,Skill,Bash(node:*),Bash(ls:*),Bash(mkdir:*),Bash(cp:*),Bash(ffprobe:*)'
-  : 'Read,Write,Edit,Glob,Grep,Bash(node foto.mjs:*),Bash(ls:*)';
+  : motor === 'pilha'
+    ? 'Read,Write,Edit,Glob,Grep,Bash(node foto.mjs:*),Bash(node py.mjs:*),Bash(node fatiar.mjs:*),Bash(ls:*),Bash(mkdir:*)'
+    : 'Read,Write,Edit,Glob,Grep,Bash(node foto.mjs:*),Bash(ls:*)';
 /** Pastas fora da cena que o agente pode ler. */
-export const pastasDeLeitura = motor => motor === 'pixel' ? [pastaDe('pixelcore')] : [pastaDe('three'), AQUI];
+export const pastasDeLeitura = motor => motor === 'pixel' ? [pastaDe('pixelcore')] : motor === 'pilha' ? [pastaDe('sprite-stacking'), AQUI] : [pastaDe('three'), AQUI];
+/** O arquivo do contrato da cena de cada motor (o pixel segue a skill dele). */
+export const contratoDe = motor => path.join(AQUI, motor === 'pilha' ? 'CONTRATO-PILHA.md' : 'CONTRATO.md');
 
 const formatoEmTexto = p => `${p.largura} × ${p.altura} (${FORMATOS[p.formato].rotulo}), ${p.duracao} s a ${p.fps} quadros por segundo`;
 const RESPOSTA = `## A resposta: só um JSON, neste formato
@@ -101,6 +113,38 @@ ${fatos(produto)}
 ${RESPOSTA}`;
 }
 
+/** O prompt do motor de sprite stacking. `contrato` = texto do CONTRATO-PILHA.md; `produto` = docs/produto.md. */
+export function promptPilha(p, { contrato, produto = '' }) {
+  const S = pastaDe('sprite-stacking');
+  return `Você cria um vídeo curto em pixel art de sprite stacking, a partir do pedido de uma pessoa, no Estúdio generativo do meu-bot-video. ${MOTORES.pilha.frase}
+Responda em português do Brasil. Texto que aparece no vídeo também é em português do Brasil, com acentos.
+
+## O pedido
+${p.pedido}
+
+## O vídeo
+${formatoEmTexto(p)}. Sem som nesta versão: a história tem de se entender só pela imagem e pelo texto na tela.
+
+## Como trabalhar
+- A técnica vem da skill sprite-stacking, em \`${S}\`. Leia \`${S}/SKILL.md\` primeiro: os passos 1 (as quatro vistas), 2 (fatiar e conferir) e a tabela de lições no fim são o método. O passo 3 dela (desenhar na tela) já está pronto aqui: é o palco do Estúdio, pelo contrato abaixo. Não escreva outro renderizador, nem HTML, nem canvas próprio.
+- Você está na pasta da cena. O vídeo é o arquivo \`cena.js\` daqui. Já existe uma cena de exemplo que funciona: leia para ver o formato e **substitua por inteiro** pela cena do pedido (nada do exemplo fica).
+- Antes de desenhar, decida em poucas linhas: quais são os objetos (1 a 3 de destaque, feitos com capricho, e os de apoio), o que se vê em cada trecho do vídeo (2 a 5 trechos), a paleta (uma rampa de 3 a 4 tons por material) e o que **gira ou anda**: sprite stacking só se mostra em movimento.
+- **Cada objeto de destaque nasce de quatro vistas** (de cima, de lado, de frente e de trás): desenhe-as em pixel art num script Python com Pillow (\`node py.mjs desenhar.py\`), como diz o caminho "c" do passo 1 da skill, e fatie com \`node fatiar.mjs vistas.png pilhas/<nome>.png --slices <n> --preview conferir-<nome>.png\` (as opções são as do passo 2 da skill; para o que não é veículo, passe \`--top-nose down\`).
+- **Olhe a folha de conferência** (\`conferir-<nome>.png\`, com Read) logo depois de fatiar, antes de escrever a cena: as quatro vistas extraídas, a volta em 8 ângulos e a vista explodida. Objeto que saiu quadrado, com saliência virando parede ou com pedaço sumindo é corrigido nas vistas e fatiado de novo.
+- Objeto simples de apoio (pedra, moita, poste) pode vir de \`pilhas.deVoxels\`, por conta, sem vistas.
+- Escreva a cena e **olhe**: \`node foto.mjs --folha 6\` e leia \`fotos/folha.jpg\` com Read. Depois, nos instantes que importam, \`node foto.mjs --t <s>\` e leia a foto em tamanho real.
+- Corrija o que a foto mostrar (objeto cortado ou miúdo, listras ou pontilhado dentro do corpo em 45°, frente apontando para o lado errado ao andar, texto que não cabe, quadro vazio, cena parada) e olhe de novo. No mínimo três olhadas; pare quando a folha inteira estiver boa, não quando o código estiver escrito.
+- Erro que o \`foto.mjs\` imprimir (linha "ERRO" ou "PROBLEMA") tem de sumir antes de terminar.
+- Só mexa nos arquivos desta pasta. Não use \`cd\`; os três comandos (\`node foto.mjs\`, \`node py.mjs\`, \`node fatiar.mjs\`) rodam daqui.
+
+## O contrato da cena (siga à risca)
+${contrato}
+${fatos(produto)}
+${RESPOSTA}`;
+}
+/** O prompt de quem cria a cena, pelo motor do projeto. */
+export const promptDe = (p, ctx) => (p.motor === 'pixel' ? promptPixel(p, ctx) : p.motor === 'pilha' ? promptPilha(p, ctx) : promptCena(p, ctx));
+
 /** O prompt do motor pixel: a skill pixelcore faz o filme; aqui vão o pedido, o tamanho, o tempo e a entrega. */
 export function promptPixel(p, { minutos, porta, produto = '' }) {
   const S = pastaDe('pixelcore'), [l, a] = FORMATOS[p.formato].pixel;
@@ -128,8 +172,8 @@ ${RESPOSTA}`;
 export function promptAjuste(p, pedido, { conversaNova = false, contrato = '', produto = '', minutos = 0, porta = 0 } = {}) {
   const base = `A pessoa viu o vídeo e pediu um ajuste:\n\n${pedido}\n\nMude a cena para atender ao ajuste, sem refazer o que estava bom. ${p.motor === 'pixel' ? `Olhe o resultado com as rodadas da skill (orçamento: ${minutos} minutos) e termine com round.mjs --handover.` : 'Olhe o resultado com `node foto.mjs --folha 6` e as fotos em tamanho real, como antes.'}\n\n${RESPOSTA}`;
   if (!conversaNova) return base;
-  const antes = `## O que já existe\nA cena deste vídeo já está nesta pasta (${p.motor === 'pixel' ? 'main.js, plan.json, DECISIONS.md' : 'cena.js'}): leia antes de mexer. Resumo do que ela mostra: ${p.resumo || p.titulo || '(sem resumo)'}\n\n`;
-  return `${p.motor === 'pixel' ? promptPixel(p, { minutos, porta, produto }) : promptCena(p, { contrato, produto })}\n\n${antes}${base}`;
+  const antes = `## O que já existe\nA cena deste vídeo já está nesta pasta (${p.motor === 'pixel' ? 'main.js, plan.json, DECISIONS.md' : p.motor === 'pilha' ? 'cena.js, os scripts das vistas e as tiras em pilhas/' : 'cena.js'}): leia antes de mexer. Resumo do que ela mostra: ${p.resumo || p.titulo || '(sem resumo)'}\n\n`;
+  return `${promptDe(p, { contrato, produto, minutos, porta })}\n\n${antes}${base}`;
 }
 
 /** O pedido de correção: a conferência do Estúdio achou problema na cena. */
