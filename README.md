@@ -1,9 +1,11 @@
 # meu-bot-video
 
-Produto de módulos do [meu-bot](https://github.com/diegofornalha/meu-bot) com três módulos de vídeo: **Vídeo cartoon**
+Produto de módulos do [meu-bot](https://github.com/diegofornalha/meu-bot) com quatro módulos: **Vídeo cartoon**
 (vídeos cartoon 3D de divulgação), **Vídeo de tela** (o passo a passo de cada novidade do meu-bot, gravado nas telas
-do próprio app; seção [Vídeo de tela](#vídeo-de-tela)) e **Vídeo generativo** (um vídeo a partir de uma frase, gerado
-por código em Three.js + 3DGS, ASCII, pixel art ou os três combinados; seção [Vídeo generativo](#vídeo-generativo)).
+do próprio app; seção [Vídeo de tela](#vídeo-de-tela)), **Vídeo generativo** (um vídeo a partir de uma frase, gerado
+por código em Three.js + 3DGS, ASCII, pixel art ou os três combinados; seção [Vídeo generativo](#vídeo-generativo)) e
+**Folha de quadros** (a história em poucos quadros lado a lado, numa imagem só, sem renderizar vídeo; seção
+[Folha de quadros](#folha-de-quadros)).
 O app que o abre é o derivado **meu-bot-video-staging** (repositório `meu-bot-video-app`, só ficha e ícone).
 
 O jeito é o do meu-bot: **você escreve uma frase, o agente faz o trabalho**, e nada segue sem o seu OK. Cada avaliação
@@ -14,8 +16,11 @@ Duplo clique em `abrir-estudio.command` (sobe a página em 127.0.0.1:8865 e abre
 
 ## O que tem aqui
 ```
-modulos.json          ficha do módulo video-cartoon (contrato do meu-bot: pagina em 127.0.0.1:8865)
-modulo/               instalar.sh / desinstalar.sh / testar.sh
+modulos.json          ficha dos quatro módulos (contrato do meu-bot: cada um com a sua pagina em 127.0.0.1)
+modulo/               instalar.sh / desinstalar.sh / testar.sh do Vídeo cartoon (página em 8865)
+modulo-tela/ + tela/               Vídeo de tela (8867)
+modulo-generativo/ + generativo/   Vídeo generativo (8869)
+modulo-folhas/ + folhas/           Folha de quadros (8871); usa a cena e as fotos de generativo/
 pagina/server.mjs     o Estúdio (Node sem dependências); chama o Claude Code deste Mac em modo não interativo
 pagina/ui/            a interface (tokens de cor do app meu-bot, claro e escuro)
 gostos/GOSTOS.md      o que você considera bom (editável no app); avaliacoes.jsonl = cada 👍/👎 com comentário
@@ -94,6 +99,28 @@ O terceiro módulo (`video-generativo`, página "Estúdio generativo" em 127.0.0
   A página da cena só enxerga 127.0.0.1: nada de CDN, fonte ou imagem de fora.
 - Testar à parte: `MEU_BOT_VIDEO_DADOS=/tmp/x PORTA=8870 node generativo/server.mjs`.
   Testes: `node --test generativo/*.test.mjs` (o `ferramentas/checar.sh` roda).
+
+## Folha de quadros
+O quarto módulo (`folha-de-quadros`, página "Estúdio de folhas" em 127.0.0.1:8871, pasta `modulo-folhas/` +
+`folhas/`, versão e changelog próprios em `folhas/CHANGELOG.md`, marca `folha-de-quadros-v<x>` no git).
+
+- **Uma frase vira uma folha:** de 2 a 12 quadros lado a lado numa imagem só, como um storyboard. Não há render de
+  vídeo: a folha sai em minutos.
+- **É a cena do Vídeo generativo, fotografada:** o módulo importa de `generativo/` o palco, o Chrome sem janela, as
+  bibliotecas e a conferência por fotos (é o único módulo que importa de outro). Motores `3dgs`, `ascii`, `misto` e
+  `pilha`; o `pixel` fica de fora, porque a pixelcore grava o filme inteiro e não tem fotos da cena. O que é só da
+  folha (pedido, grade, o que o agente recebe e responde) está em `folhas/folhas.mjs`.
+- **Um quadro é um instante:** a cena dura 2 s por quadro e cada quadro é a foto do meio da janela dele. O agente vê
+  os mesmos quadros da entrega com `node foto.mjs --folha <n>`.
+- **Conferência e montagem:** o Estúdio fotografa os quadros em tamanho cheio (erro de página, quadro preto e quadro
+  repetido reprovam, e o agente corrige, até 3 tentativas) e o ffmpeg monta a imagem (`montarFolha`, em
+  `generativo/quadro.mjs`): quadros em pé a 540 px, até 6 por linha; deitados e quadrados a 960 px, até 3.
+- **Ajustes:** "Pedir ajuste" continua a conversa do agente daquela folha; cada montagem é uma versão
+  (`folha-v1.jpg`, `folha-v2.jpg`…), com os quadros soltos em `quadros-v<n>/`.
+- **Entrega:** `<entregas>/folhas/<projeto>.jpg`. Os projetos ficam em `<dados>/folhas/projetos`; as bibliotecas são
+  as de `<dados>/generativo/fontes`. Nada é publicado sem o seu "sim".
+- Testar à parte: `MEU_BOT_VIDEO_DADOS=/tmp/x PORTA=8872 node folhas/server.mjs`.
+  Testes: `node --test folhas/*.test.mjs` (o `ferramentas/checar.sh` roda).
 
 ## Onde ficam os dados
 Tudo o que é seu ou é gerado mora **fora do repositório**, em `~/.local/share/meu-bot-video` (ou `MEU_BOT_VIDEO_DADOS`):
