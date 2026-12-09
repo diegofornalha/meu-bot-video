@@ -3,6 +3,18 @@
 Uma seção por versão, a mais nova em cima, em linguagem de quem usa. A versão é a do `modulos.json` (campo `versao`,
 formato `x.y.z`, como no meu-bot): é por ela que o app mostra o botão **Atualizar** no módulo. Regra em `README.md` › Versões.
 
+## 0.8.0 · 9 dez 2026
+### Novo
+- O Estúdio monta **dois motores de estilo ao mesmo tempo**. Antes era um por vez: quem criava dois vídeos de estilos novos via o segundo parado "na fila" por cerca de meia hora. O número muda nas opções do módulo ("Motores montados ao mesmo tempo", de 1 a 3); com 1, fica como era.
+- Quem espera na fila vê quantas montagens estão na frente.
+### Mudou
+- O cenário de um vídeo (etapa Cenário) entra no mesmo limite: dá para pedir o cenário de um vídeo enquanto outro está sendo criado, e ele começa quando abrir vaga. Antes o segundo pedido era recusado.
+- Render pesado continua um por vez, agora de verdade: o render de um vídeo e o render de teste da conferência de um motor esperam a vez um do outro. Antes os dois podiam rodar juntos e um atrasava o outro.
+### Corrigido
+- A fila de montagem sobrevive ao reinício do Estúdio (por exemplo, quando o app atualiza o módulo). Antes, o motor que estava esperando a vez era esquecido e só voltava se alguém pedisse o roteiro de novo.
+### Saiba antes de usar
+- Duas montagens gastam o dobro do seu uso do Claude ao mesmo tempo (com "vários agentes ao mesmo tempo" ligado, são seis agentes). Se a conta chegar ao limite, as duas param juntas.
+
 ## 0.7.0 · 8 dez 2026
 ### Novo
 - Etapa nova, **Cenário**, entre a história e o roteiro, para quando a história se passa fora do cenário que o estilo já tem (um consultório, uma loja, uma oficina). No cartão da história, o aviso "precisa de um cenário novo" virou o botão **Criar o cenário desta história**.
