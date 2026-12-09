@@ -182,6 +182,12 @@ visuais e um do som, cada um só nos arquivos dele) → **integrador** (junta, c
 conferência completa antes de terminar (`ferramentas/conferir-motor.sh <slug> --video`), e o `montagem.log` e a linha "MOTOR pronto"
 do `server.log` mostram os minutos de cada etapa, para comparar um modo com o outro. Formato da planta: `estilos/CONTRATO.md`.
 
+**Quantas montagens ao mesmo tempo:** até `MONTAGENS_SIMULTANEAS` (opção do módulo, padrão 2, de 1 a 3; a variável de ambiente de
+mesmo nome vence). O cenário de um vídeo conta como uma montagem. Quem não cabe espera na fila, em ordem de chegada; a fila fica em
+`<dados>/motores/fila.json` e volta sozinha depois de um reinício da página. O render pesado é sempre um por vez, venha do vídeo ou
+do render de teste da conferência (`naVezDoRender` em `pagina/server.mjs`). A parte pura da fila está em `pagina/vagas.mjs`
+(testes: `node --test pagina/*.test.mjs`).
+
 ## Blender
 Quem usa o Blender é o **Estúdio de cinema**, sempre sem janela (`blender -b`, seção [Vídeo de cinema](#vídeo-de-cinema)).
 O Estúdio de vídeo (cartoon) não usa o Blender.

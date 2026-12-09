@@ -1,7 +1,7 @@
 #!/bin/sh
 # Checagem rápida e só de leitura: sintaxe do JS, JSONs, motores e o Estúdio no ar. Não muda nada.
 RAIZ=$(cd "$(dirname "$0")/.." && pwd); cd "$RAIZ"; export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"; ERROS=0
-for f in pagina/server.mjs pagina/minutagem.mjs pagina/voz.mjs ferramentas/*.mjs pagina/ui/app.js tela/*.mjs tela/ui/app.js generativo/*.mjs generativo/ui/app.js generativo/base/*.js generativo/exemplos/*.js cinema/*.mjs cinema/ui/app.js folhas/*.mjs folhas/ui/app.js estilos/catalogo.mjs estilos/motores/*/main.js estilos/motores/*/scene.js; do
+for f in pagina/server.mjs pagina/minutagem.mjs pagina/voz.mjs pagina/vagas.mjs pagina/vagas.test.mjs ferramentas/*.mjs pagina/ui/app.js tela/*.mjs tela/ui/app.js generativo/*.mjs generativo/ui/app.js generativo/base/*.js generativo/exemplos/*.js cinema/*.mjs cinema/ui/app.js folhas/*.mjs folhas/ui/app.js estilos/catalogo.mjs estilos/motores/*/main.js estilos/motores/*/scene.js; do
   [ -f "$f" ] || continue; node --check "$f" 2>/dev/null && echo "ok   js    $f" || { echo "ERRO js    $f"; ERROS=$((ERROS+1)); }; done
 for f in config.json modulos.json estruturas/estruturas.json estilos/catalogo.json estilos/motores/*/estilo.json projetos/*/projeto.json projetos/*/roteiro.json; do
   [ -f "$f" ] || continue; node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))" 2>/dev/null && echo "ok   json  $f" || { echo "ERRO json  $f"; ERROS=$((ERROS+1)); }; done
@@ -27,6 +27,8 @@ OK=""; for i in 1 2 3 4 5 6 7 8 9 10; do curl -fsS -m 1 http://127.0.0.1:8879/ap
 kill $(lsof -tiTCP:8879 -sTCP:LISTEN) 2>/dev/null
 [ -n "$OK" ] && echo "ok   Estúdio de tela sobe (cópia em pasta com espaço)" || { echo "ERRO Estúdio de tela não subiu: $(tail -3 "$T/log" | tr '\n' ' ')"; ERROS=$((ERROS+1)); }
 rm -rf "$(dirname "$T")"
+# Estúdio de vídeo: a fila de montagens (parte pura, sem agente nem render)
+T=$(node --test pagina/*.test.mjs 2>&1); if [ $? -eq 0 ]; then echo "ok   testes do Estúdio de vídeo ($(printf '%s\n' "$T" | sed -n 's/^. pass //p') passaram)"; else printf '%s\n' "$T" | tail -30; echo "ERRO testes do Estúdio de vídeo"; ERROS=$((ERROS+1)); fi
 # Estúdio generativo: testes sem Chrome, rede nem bibliotecas baixadas, e a página sobe numa cópia em pasta com espaço
 T=$(node --test generativo/*.test.mjs 2>&1); if [ $? -eq 0 ]; then echo "ok   testes do Estúdio generativo ($(printf '%s\n' "$T" | sed -n 's/^. pass //p') passaram)"; else printf '%s\n' "$T" | tail -30; echo "ERRO testes do Estúdio generativo"; ERROS=$((ERROS+1)); fi
 T=$(mktemp -d)/"com espaco"; mkdir -p "$T" && cp -R generativo config.json "$T/"

@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto';
 const require_exec = (c, a) => execFileSync(c, a, { encoding: 'utf8' });
 import { fileURLToPath } from 'node:url';
 import { lerMinutagem, minutagemDe, normalizaTempos, cenasLigadas, ajustarAoAlvo } from './minutagem.mjs';
+import { limite, quemEntra, naFrente, faseDaFila, lerFila } from './vagas.mjs';
 import { falar, temposComVoz, validaVoz, validaFalas, vozPronta, vozesDe, FOLGA, LIMITE_FALA } from './voz.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -301,6 +302,11 @@ function comMinutagem(slug, bruto, o) {
 
 // ——— montagem de um motor de estilo (uma vez por estilo, em segundo plano) ———
 const MONTAGENS = {};
+// Um render pesado por vez neste Mac, venha de onde vier: o render de um vídeo e o render de teste da conferência de um
+// motor usam a máquina inteira (4 trabalhadores) e o de teste mede movimento e tempo. Só o passo do render entra aqui, nunca
+// a espera por um motor: um vídeo que espera o motor dele não pode segurar a vez que a conferência desse motor precisa.
+let vezDoRender = Promise.resolve();
+function naVezDoRender(f) { const r = vezDoRender.then(f); vezDoRender = r.catch(() => {}); return r; }
 // O que a página vê de uma montagem: a fase, as últimas linhas, uma linha por agente (montagem em paralelo) e os minutos por etapa.
 const vistaMontagem = (v, n) => ({ fase: v.fase, erro: v.erro || null, fim: !!v.fim, log: v.log.slice(-n), minutos: Math.round((Date.now() - (v.inicio || Date.now())) / 60000),
   agentes: Object.entries(v.agentes || {}).map(([nome, a]) => ({ nome, fase: a.fase, ultimo: a.log.at(-1) || '' })), etapas: (v.etapas || []).map(e => ({ nome: e.nome, min: +(e.s / 60).toFixed(1) })) });
@@ -459,17 +465,29 @@ async function conferirMotor(slug, job) {
     rodar(PY, [path.join(dir, 'mix.py')], { cwd: dir }, job).catch(e => { throw new Error('mix.py: ' + e.message); }),
   ]));
   if (!fs.existsSync(path.join(dir, 'out', 'mix.wav'))) throw new Error('mix.py: não gravou out/mix.wav');
-  job.fase = 'conferindo movimento (render de teste)';
+  job.fase = 'esperando a vez do render de teste';
   const teste = path.join(dir, 'out', 'teste.mp4');
-  await cronometrar(job, dir, 'conferência: render de teste', () => rodar('node', ['core/render/video.mjs', dir, '--fps', '30', '--workers', '4', '--size', '1080x1920', '--out', teste], { cwd: LEMO, env: { RENDER_SLOTS: '1' } }, job));
+  await naVezDoRender(() => { job.fase = 'conferindo movimento (render de teste)'; return cronometrar(job, dir, 'conferência: render de teste', () => rodar('node', ['core/render/video.mjs', dir, '--fps', '30', '--workers', '4', '--size', '1080x1920', '--out', teste], { cwd: LEMO, env: { RENDER_SLOTS: '1' } }, job)); });
   const q = { log: [] }; await rodar(PY, ['-I', path.join(RAIZ, 'pagina', 'qa.py'), teste, '--kit', KIT, '--estilo', path.join(dir, 'estilo.json')], {}, q).catch(() => {});
   job.qa = q.log.filter(l => /PASS|FAIL|LOW|ok /.test(l));
   if (!q.log.some(l => /RESULT: PASS/.test(l))) throw new Error('o render de teste não passou no qa_motion: ' + job.qa.filter(l => /FAIL/.test(l)).join(' | '));
   if (!fs.existsSync(path.join(dir, 'poster.jpg'))) await rodar('ffmpeg', ['-loglevel', 'error', '-y', '-ss', '12', '-i', teste, '-frames:v', '1', '-vf', 'scale=540:960', path.join(dir, 'poster.jpg')], {}, job);
 }
+// Até MONTAGENS_SIMULTANEAS montagens ao mesmo tempo (opção do módulo, padrão 2; a variável de ambiente vence, para testes).
+// Conta junto o cenário de um vídeo (criarCenario): pesa o mesmo que um motor. Quem não cabe espera em MONTAGENS[slug].fila,
+// e a fila fica também em motores/fila.json, para sobreviver a um reinício da página.
+const limiteDeMontagens = () => limite(process.env.MONTAGENS_SIMULTANEAS ?? opcao('MONTAGENS_SIMULTANEAS', 2));
+const emProducao = () => Object.values(MONTAGENS).filter(m => !m.fim && !m.fila).length + Object.values(CENARIOS).filter(c => !c.fim && !c.espera).length;
+const filaDeMontagens = () => Object.entries(MONTAGENS).filter(([, m]) => m.fila).map(([slug, m]) => ({ slug, pedidoEm: m.pedidoEm }));
+const ARQ_FILA = path.join(MOTORES, 'fila.json');
+function anotaFila() {
+  const fila = filaDeMontagens(), ativos = emProducao();
+  for (const { slug } of fila) MONTAGENS[slug].fase = faseDaFila(naFrente(fila, slug, ativos));
+  try { fs.mkdirSync(MOTORES, { recursive: true }); fs.writeFileSync(ARQ_FILA, JSON.stringify(fila)); } catch {}
+}
 async function montarMotor(slug) {
   if (motorPronto(slug) || (MONTAGENS[slug] && !MONTAGENS[slug].fim)) return;
-  if (Object.values(MONTAGENS).some(m => !m.fim)) { MONTAGENS[slug] = { fase: 'na fila', log: [], fila: true }; return; }
+  if (emProducao() >= limiteDeMontagens()) { MONTAGENS[slug] = { fase: 'na fila', log: [], fila: true, pedidoEm: Date.now() }; anotaFila(); log('MOTOR na fila', slug, `(${emProducao()} em produção, limite ${limiteDeMontagens()})`); return; }
   const job = MONTAGENS[slug] = { fase: 'o agente está montando o motor', log: [], inicio: Date.now(), tentativa: 1 }; log('MOTOR montagem começou', slug);
   const dir = path.join(MOTORES, slug); fs.mkdirSync(dir, { recursive: true });
   try {
@@ -495,7 +513,17 @@ async function concluirMontagem(slug, job, dir) {
     Object.assign(job, { fase: 'pronto', fim: true, pronto: true, minutos: Math.round((Date.now() - job.inicio) / 60000) }); log('MOTOR pronto', slug, `${job.minutos} min`, resumoEtapas(job) ? `(${resumoEtapas(job)})` : '');
     noArquivo(dir, `⏱ pronto em ${job.minutos} min: ${resumoEtapas(job)}`);
 }
-function proximaDaFila() { const prox = Object.entries(MONTAGENS).find(([, m]) => m.fila); if (prox) { delete MONTAGENS[prox[0]]; montarMotor(prox[0]); } }
+// Abriu vaga (uma montagem ou um cenário terminou): entram os mais antigos da fila, até encher o limite.
+function proximaDaFila() {
+  for (const slug of quemEntra(filaDeMontagens(), emProducao(), limiteDeMontagens())) { delete MONTAGENS[slug]; montarMotor(slug); }
+  anotaFila();
+}
+// Ao subir: quem estava na fila quando a página saiu volta para ela, na mesma ordem (depois de adotarMontagens, que conta como em produção).
+function retomarFila() {
+  let fila = []; try { fila = lerFila(fs.readFileSync(ARQ_FILA, 'utf8')); } catch {}
+  for (const { slug } of fila) { if (!estiloDe(slug) || motorPronto(slug) || MONTAGENS[slug]) continue; log('MOTOR volta para a fila depois do reinício', slug); montarMotor(slug); }
+  anotaFila();
+}
 // Ao subir: adota montagens que continuaram rodando depois de um reinício do servidor (o agente não morre com o servidor)
 function adotarMontagens() {
   let pids = [];
@@ -602,11 +630,18 @@ async function criarCenario(id) {
   const job = CENARIOS[id] = { fase: 'preparando', log: [], inicio: Date.now(), tentativa: 1 }; log('CENÁRIO começou', id, '·', p.cenario.proposta.lugar);
   const marca = c => { const q = lerProjeto(id, 'projeto.json'); if (!q) return; q.cenario = { ...(q.cenario || {}), ...c }; if (c.estado === 'pronto') { q.etapa = 'roteiro'; fs.rmSync(path.join(DADOS, 'projetos', id, 'roteiro.json'), { force: true }); } gravaProjeto(q); };
   try {
+    job.espera = true;               // enquanto espera, não ocupa vaga de montagem
     while (!motorPronto(estilo)) {   // o cenário nasce de uma cópia do motor do estilo: espera a montagem dele
       const m = MONTAGENS[estilo]; if (!m) montarMotor(estilo); else if (m.erro) throw new Error('a montagem do motor do estilo falhou: ' + m.erro);
       job.fase = 'esperando o motor do estilo ficar pronto'; await new Promise(r => setTimeout(r, 5000));
       if (!lerProjeto(id, 'projeto.json')) throw new Error('o projeto foi excluído');
     }
+    // o mesmo limite das montagens de motor; quem já está na fila de motores tem a vez antes (proximaDaFila roda na hora em que a vaga abre)
+    while (emProducao() >= limiteDeMontagens() || filaDeMontagens().length) {
+      job.fase = faseDaFila(emProducao() + filaDeMontagens().length); await new Promise(r => setTimeout(r, 5000));
+      if (!lerProjeto(id, 'projeto.json')) throw new Error('o projeto foi excluído');
+    }
+    job.espera = false;
     fs.rmSync(dir, { recursive: true, force: true });
     fs.cpSync(path.join(MOTORES, estilo), dir, { recursive: true, filter: f => !/\/(out|conferencia[^/]*|montagem\.log)(\/|$)/.test(f.slice(MOTORES.length)) });
     const info = motorInfo(motor) || {}; delete info.montadoEm;
@@ -617,6 +652,7 @@ async function criarCenario(id) {
     await concluirMontagem(motor, job, dir);      // a mesma conferência de um motor novo (quadros, som, render de teste, movimento)
     marca({ estado: 'pronto', motor, erro: null }); log('CENÁRIO pronto', id);
   } catch (e) { Object.assign(job, { fase: 'erro', fim: true, erro: e.message }); marca({ estado: 'erro', erro: e.message }); log('CENÁRIO ERRO', id, e.message); }
+  proximaDaFila();
 }
 // O que a página vê da etapa. Criação que ficou para trás num reinício do servidor: o agente segue vivo e a montagem é
 // adotada (adotarMontagens) pelo nome da pasta; aqui o projeto acompanha essa adoção e fecha a etapa quando ela termina.
@@ -746,7 +782,8 @@ async function gerarVideo(id, { previa = false } = {}) {
   const job = JOBS[id] = { fase: 'preparando', log: [], pronto: false, erro: null, inicio: Date.now(), previa }; log(previa ? 'PRÉVIA começou' : 'VÍDEO começou', id);
   try {
     const { dir, build, out } = await prepararSom(id, job);
-    job.fase = 'render'; await rodar('node', ['core/render/video.mjs', build, '--fps', previa ? '12' : '30', '--workers', '4', '--size', '1080x1920', '--out', path.join(build, 'out', 'video.mp4')], { cwd: LEMO, env: { RENDER_SLOTS: '1' } }, job);   // o motor sempre desenha em 1080×1920: a prévia reduz depois
+    job.fase = 'esperando a vez do render';
+    await naVezDoRender(() => { job.fase = 'render'; return rodar('node', ['core/render/video.mjs', build, '--fps', previa ? '12' : '30', '--workers', '4', '--size', '1080x1920', '--out', path.join(build, 'out', 'video.mp4')], { cwd: LEMO, env: { RENDER_SLOTS: '1' } }, job); });   // o motor sempre desenha em 1080×1920: a prévia reduz depois
     if (previa) {
       const pv = path.join(out, 'previa.mp4'), peq = path.join(build, 'out', 'previa-peq.mp4'); job.fase = 'junção com o som';
       await rodar('ffmpeg', ['-loglevel', 'error', '-y', '-i', path.join(build, 'out', 'video.mp4'), '-vf', 'scale=432:768', '-c:v', 'libx264', '-crf', '24', peq], {}, job);
@@ -962,7 +999,6 @@ Responda SÓ com um bloco \`\`\`json: {"sugestoes":[{"slug":"…","porque":"uma 
       }
       const proposta = limpaProposta(b.proposta || p.cenario?.proposta);
       if (!proposta.lugar || !proposta.descricao) return json(res, 400, { erro: 'diga o lugar e o que se vê nele' });
-      if (Object.keys(CENARIOS).some(cenarioAtivo)) return json(res, 409, { erro: 'outro cenário está sendo criado agora; este entra assim que ele terminar. Tente de novo em alguns minutos.' });
       p.cenario = { estado: 'criando', proposta, pedidoEm: new Date().toISOString() }; p.etapa = 'cenario'; delete p.video; delete p.qa; gravaProjeto(p);
       fs.appendFileSync(path.join(DADOS, 'gostos/avaliacoes.jsonl'), JSON.stringify({ em: new Date().toISOString(), alvo: 'cenario-aprovado', nota: 1, comentario: `pediu o cenário "${proposta.lugar}" para a história "${p.ideia.titulo}"`, ref: id }) + '\n');
       criarCenario(id); return json(res, 200, { cenario: vistaCenario(p) });
@@ -1008,4 +1044,4 @@ Responda SÓ com um bloco \`\`\`json: {"sugestoes":[{"slug":"…","porque":"uma 
     if (f.startsWith(UI) && fs.existsSync(f) && fs.statSync(f).isFile()) { res.writeHead(200, { 'content-type': TIPOS[path.extname(f)] || 'application/octet-stream' }); return fs.createReadStream(f).pipe(res); }
     res.writeHead(404); res.end('não achei');
   } catch (e) { log('ERRO', req.method, u.pathname, e.message); json(res, 500, { erro: e.message }); }
-}).listen(PORTA, '127.0.0.1', () => { log(`Estúdio do meu-bot-video em http://127.0.0.1:${PORTA}`); adotarMontagens(); });
+}).listen(PORTA, '127.0.0.1', () => { log(`Estúdio do meu-bot-video em http://127.0.0.1:${PORTA}`); adotarMontagens(); retomarFila(); });
