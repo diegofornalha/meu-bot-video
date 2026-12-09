@@ -1,9 +1,9 @@
 // Estúdio do meu-bot-video. Mesmo jeito do meu-bot: você escreve uma frase, o agente faz o trabalho, e nada segue sem o seu OK.
 const $ = s => document.querySelector(s);
 const ETAPAS = [
-  ['Estilo', ''], ['Estrutura', ''], ['Ideia e história', ''], ['Roteiro', ''], ['Áudio', ''], ['Render', ''], ['Verificação', ''], ['Entrega', ''],
+  ['Estilo', ''], ['Estrutura', ''], ['Ideia e história', ''], ['Cenário', 'se a história pedir'], ['Roteiro', ''], ['Áudio', ''], ['Render', ''], ['Verificação', ''], ['Entrega', ''],
 ];
-const NA = { roteiro: 3, audio: 4, render: 5, fim: 8 };   // posição de cada etapa na barra
+const NA = { cenario: 3, roteiro: 4, audio: 5, render: 6, fim: 9 };   // posição de cada etapa na barra
 const api = async (url, opt = {}) => {
   const r = await fetch(url, { ...opt, headers: { 'content-type': 'application/json' }, body: opt.body && JSON.stringify(opt.body) });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || `erro ${r.status}`); return j;
@@ -26,7 +26,15 @@ async function estado() {
 const fala = (quem, ...conteudo) => { const b = el('div', { class: `balao ${quem}` }, ...conteudo); $('#conversa').append(b); b.scrollIntoView({ behavior: 'smooth', block: 'end' }); return b; };
 
 function cartaoIdeia(frase, ideia, i, todos) {
-  const escolher = el('button', { class: 'primario' }, 'Escolher esta');
+  const novo = !!ideia.precisaDeCenarioNovo;      // a história se passa num lugar que o motor do estilo não mostra
+  const escolher = el('button', { class: novo ? '' : 'primario' }, novo ? 'Escolher com o cenário do estilo' : 'Escolher esta');
+  const comCenario = el('button', { class: novo ? 'primario' : 'link', title: 'O agente propõe o cenário a partir da história, você ajusta e confirma, e ele o constrói antes do roteiro' }, novo ? 'Criar o cenário desta história' : 'Criar um cenário próprio para esta história');
+  const vai = async (b, cenario) => {
+    escolher.disabled = comCenario.disabled = true;
+    try { const p = await api('/api/escolher', { method: 'POST', body: { frase, ideia, projeto: projAtual, cenario } });
+      todos.forEach(x => x.classList.remove('escolhida')); c.classList.add('escolhida'); estado(); abrirProjeto(p.id, true);
+    } catch (e) { fala('erro', e.message); escolher.disabled = comCenario.disabled = false; }
+  };
   const c = el('article', { class: 'cartao' },
     el('div', { class: 'nicho' }, ideia.nicho || ''), el('h3', {}, ideia.titulo),
     el('h5', {}, 'Gancho'), el('p', {}, ideia.gancho),
@@ -34,14 +42,10 @@ function cartaoIdeia(frase, ideia, i, todos) {
     el('h5', {}, 'A virada'), el('p', {}, ideia.virada),
     el('h5', {}, 'Final'), el('p', {}, ideia.final),
     el('div', { class: 'porque' }, el('b', {}, 'Por que acho que você vai gostar: '), ideia.porque),
-    ideia.precisaDeCenarioNovo ? el('div', { class: 'aviso' }, 'Precisa de um cenário novo no motor (hoje ele só tem o escritório).') : null,
-    el('div', { class: 'acoes' }, escolher));
-  escolher.onclick = async () => {
-    escolher.disabled = true;
-    try { const p = await api('/api/escolher', { method: 'POST', body: { frase, ideia, projeto: projAtual } });
-      todos.forEach(x => x.classList.remove('escolhida')); c.classList.add('escolhida'); estado(); abrirProjeto(p.id, true);
-    } catch (e) { fala('erro', e.message); escolher.disabled = false; }
-  };
+    ideia.cenario ? el('p', { class: 'onde' }, el('b', {}, 'Onde se passa: '), ideia.cenario) : null,
+    novo ? el('div', { class: 'aviso' }, 'Este lugar ainda não existe no motor deste estilo. Dá para criá-lo antes do roteiro (uma etapa a mais, de 15 a 30 minutos) ou seguir com o cenário que o estilo já tem.') : null,
+    el('div', { class: 'acoes' }, novo ? [comCenario, escolher] : [escolher, comCenario]));
+  escolher.onclick = () => vai(escolher, false); comCenario.onclick = () => vai(comCenario, true);
   return c;
 }
 
@@ -85,11 +89,50 @@ async function abrirProjeto(id, novo = false) {
   if (s.projeto.etapa === 'editar') { $('#p-titulo').textContent = s.projeto.titulo; $('#p-sub').textContent = `Cópia · ${s.estilo?.nome || ''}${s.estrutura ? ' · ' + s.estrutura.nome : ''}`; desenhaEtapas(2, 2); return editarHistoria(id, s.projeto); }
   if (!s.projeto.ideia) return abrirIdeia(s);
   $('#p-titulo').textContent = s.projeto.titulo; $('#p-sub').textContent = `${s.estilo?.nome || ''} · ${s.projeto.ideia.nicho || ''} · pedido: “${s.projeto.frase}”`;
+  if (s.projeto.etapa === 'cenario') { desenhaEtapas(NA.cenario, NA.cenario); return mostraCenario(id, s); }
   if (s.job && !s.job.previa && !s.job.som && !s.job.pronto && !s.job.erro) { desenhaEtapas(NA.render, NA.render); return acompanhar(id); }   // prévia em andamento não é o vídeo final
   if (s.projeto.video) { desenhaEtapas(NA.fim, NA.fim); return mostraVideo(id, s.projeto, s.job); }
   if (s.roteiro && s.projeto.etapa === 'audio') { desenhaEtapas(NA.audio, NA.audio); return mostraAudio(id); }
   if (s.roteiro) { desenhaEtapas(NA.roteiro, NA.roteiro); return mostraRoteiro(id, s.roteiro, s.cenas); }
   desenhaEtapas(NA.roteiro, NA.roteiro); montarRoteiro(id);
+}
+// ——— etapa Cenário (opcional): o agente propõe o cenário pelo contexto da história, a pessoa confirma, ele constrói ———
+async function mostraCenario(id, s) {
+  const c = s.cenario || {}, pular = async () => { try { await api(`/api/projeto/${id}/cenario/pular`, { method: 'POST' }); estado(); abrirProjeto(id); } catch (e) { corpoP(balao('erro', e.message)); } };
+  const semCenario = () => el('button', { class: 'link', onclick: pular }, 'Seguir com o cenário do estilo');
+  if (c.estado === 'criando') return acompanharCenario(id, c);
+  if (c.estado === 'erro') corpoP(balao('erro', 'Não consegui criar o cenário: ' + (c.erro || 'erro desconhecido') + '. Você pode tentar de novo, mudar a proposta ou seguir sem ele.'));
+  if (!c.proposta) return proporCenario(id, '', semCenario);
+  const p = c.proposta, lugar = el('input', { class: 'coment', value: p.lugar, maxlength: 60 }), desc = el('textarea', { rows: 4, maxlength: 900 }), elems = el('textarea', { rows: Math.max(5, p.elementos.length + 1) }), dica = el('input', { class: 'coment', maxlength: 300, placeholder: 'Ex.: mais simples, à noite, com balcão de atendimento' });
+  desc.value = p.descricao; elems.value = p.elementos.join('\n');
+  const criar = el('button', { class: 'primario' }, c.estado === 'erro' ? 'Tentar criar de novo' : 'Criar este cenário'), outra = el('button', {}, 'Propor outro');
+  const card = el('article', { class: 'cartao aguardando cenario' }, el('span', { class: 'selo' }, 'Aguardando você'), el('h3', {}, 'O cenário desta história'),
+    el('p', { class: 'sub' }, 'Proposto a partir do seu pedido e da história escolhida. Ajuste o que quiser: o agente constrói exatamente isto, numa cópia do motor que só este vídeo usa. O motor do estilo não muda.'),
+    el('label', { class: 'campo' }, 'Lugar', lugar), el('label', { class: 'campo' }, 'O que se vê', desc), el('label', { class: 'campo' }, 'Objetos e cantos do cenário (um por linha, com a ação que acontece ali)', elems),
+    p.mantem?.length ? el('p', {}, el('b', {}, 'Continua igual: '), p.mantem.join(' · ')) : null, p.porque ? el('div', { class: 'porque' }, el('b', {}, 'Por que este cenário: '), p.porque) : null,
+    el('div', { class: 'aviso' }, 'Criar o cenário leva de 15 a 30 minutos e usa o Claude deste computador nesse tempo. O roteiro vem depois, já escrito para este lugar.'),
+    el('div', { class: 'acoes' }, criar, semCenario()),
+    el('label', { class: 'campo' }, 'Quer outra proposta? Diga o que mudar (opcional)', dica), el('div', { class: 'acoes' }, outra));
+  corpoP(card);
+  outra.onclick = () => { card.remove(); proporCenario(id, dica.value.trim(), semCenario); };
+  criar.onclick = async () => { criar.disabled = outra.disabled = true;
+    try { await api(`/api/projeto/${id}/cenario/criar`, { method: 'POST', body: { proposta: { ...p, lugar: lugar.value, descricao: desc.value, elementos: elems.value.split('\n') } } }); estado(); abrirProjeto(id); }
+    catch (e) { corpoP(balao('erro', e.message)); criar.disabled = outra.disabled = false; } };
+}
+// Do roteiro (ou da espera pelo motor) para a etapa Cenário: a história já está escolhida.
+const linkCenario = (id, rotulo = 'Criar um cenário próprio para esta história') => el('button', { class: 'link', title: 'O agente propõe o cenário a partir da história, você confirma e ele o constrói antes do roteiro',
+  onclick: async ev => { ev.target.disabled = true; clearInterval(poll); $('#p-corpo').replaceChildren(); desenhaEtapas(NA.cenario, NA.cenario); proporCenario(id, '', () => el('button', { class: 'link', onclick: async () => { await api(`/api/projeto/${id}/cenario/pular`, { method: 'POST' }).catch(() => {}); abrirProjeto(id); } }, 'Seguir com o cenário do estilo')); } }, rotulo);
+async function proporCenario(id, dica, semCenario) {
+  const b = balao('agente', el('span', { class: 'pensando' }, 'Lendo o pedido e a história para propor o cenário')); corpoP(b);
+  try { await api(`/api/projeto/${id}/cenario/propor`, { method: 'POST', body: { dica } }); abrirProjeto(id); }
+  catch (e) { b.replaceWith(balao('erro', e.message, ' ', el('button', { onclick: () => abrirProjeto(id) }, 'Tentar de novo'), ' ', semCenario())); }
+}
+function acompanharCenario(id, c) {
+  const b = balao('agente', el('span', { class: 'pensando' }, `Criando o cenário “${c.proposta?.lugar || ''}” (de 15 a 30 minutos). Pode fechar esta página: o trabalho continua, e o roteiro sai quando ele ficar pronto`), el('pre', { class: 'log' }));
+  corpoP(b); if (c.job) b.querySelector('pre').textContent = textoMontagem(c.job);
+  poll = setInterval(async () => { const s = await api(`/api/projeto/${id}`).catch(() => null); if (!s) return;
+    if (s.cenario?.job) b.querySelector('pre').textContent = textoMontagem(s.cenario.job);
+    if (s.projeto.etapa !== 'cenario' || s.cenario?.estado !== 'criando') { clearInterval(poll); estado(); abrirProjeto(id); } }, 5000);
 }
 async function montarRoteiro(id) {
   const b = balao('agente', el('span', { class: 'pensando' }, 'Transformando a história em cenas para o motor (cenas, textos, elenco, placas e música)'));
@@ -97,7 +140,7 @@ async function montarRoteiro(id) {
   try { const r = await api(`/api/projeto/${id}/roteiro`, { method: 'POST' }); b.remove(); mostraRoteiro(id, r.roteiro, r.cenas); }
   catch (e) {
     if (/sendo montado/.test(e.message)) {   // motor do estilo ainda em montagem: mostra o andamento e tenta de novo sozinho
-      b.replaceChildren(el('span', { class: 'pensando' }, 'O motor deste estilo está sendo montado (só na 1ª vez). O roteiro sai assim que ele ficar pronto'), el('pre', { class: 'log', id: 'log-motor' }));
+      b.replaceChildren(el('span', { class: 'pensando' }, 'O motor deste estilo está sendo montado (só na 1ª vez). O roteiro sai assim que ele ficar pronto'), el('pre', { class: 'log', id: 'log-motor' }), atual?.cenario?.estado === 'pronto' ? '' : linkCenario(id));
       poll = setInterval(async () => { const s = await api(`/api/projeto/${id}`).catch(() => null); const mg = s?.estilo?.montagem;
         if (mg) b.querySelector('#log-motor').textContent = textoMontagem(mg);
         if (mg?.erro) { clearInterval(poll); b.replaceWith(balao('erro', 'A montagem do motor falhou: ' + mg.erro, ' ', el('button', { onclick: async () => { await api(`/api/motor/${s.estilo.slug}/montar`, { method: 'POST' }); abrirProjeto(id); } }, 'Tentar montar de novo'))); }
@@ -125,7 +168,7 @@ function mostraRoteiro(id, r, cenas) {
       const pers = ['voce', 'rival'].map(papel => { const x = r.elenco[papel]; return { papel, cores: { pele: x.pele, camisa: x.camisa, gravata: x.gravata, cabelo: x.cabelo }, estilo: x.estilo, oculos: x.oculos, bigode: x.bigode }; });
       try { await api('/api/elenco', { method: 'PUT', body: { personagens: pers } }); b.textContent = '✓ Elenco salvo para a série'; } catch (e) { b.textContent = e.message; b.disabled = false; } } }, 'Salvar este elenco para a série'),
     el('p', {}, `Música: ${r.musica.dor} (a dor) → ${r.musica.virada} (a virada)`));
-  if (r.naoDaAinda?.length) card.append(el('div', { class: 'aviso' }, el('b', {}, 'O motor ainda não faz (fica de fora): '), r.naoDaAinda.join(' · ')));
+  if (r.naoDaAinda?.length) card.append(el('div', { class: 'aviso' }, el('b', {}, 'O motor ainda não faz (fica de fora): '), r.naoDaAinda.join(' · '), atual?.cenario?.estado === 'pronto' ? '' : [el('br'), linkCenario(id, 'Criar um cenário próprio para esta história, que mostre isto')]));
   const gerar = el('button', { class: 'primario' }, 'Aprovar roteiro'), refazer = el('button', {}, 'Refazer roteiro');
   const semTempos = () => ({ ...r, cenas: Object.fromEntries(Object.entries(boxes).map(([k, cb]) => [k, cb.checked])), textos: { ...r.textos, whatsapp: zap.length ? zap.map(i => i.value) : undefined, emails: mails.length ? mails.map(i => i.value) : undefined } });
   const mt = tabelaMinutagem(id, r, boxes, semTempos); card.append(mt.caixa);
@@ -338,8 +381,8 @@ function mostraRoteiroGenerico(id, r, card) {
   card.append(el('h5', {}, 'Textos dentro da cena'));
   for (const [k, v] of Object.entries(r.textos || {})) { if (k === 'ordem') continue;
     if (Array.isArray(v)) v.forEach((_, i) => typeof v[i] === 'string' && texto(`${k} ${i + 1}`, v, i)); else if (typeof v === 'string') texto(k, r.textos, k); }
-  card.append(el('p', {}, el('b', {}, 'Frase que o dono digita: '), r.textos?.ordem || ''), el('p', {}, `Música: ${r.musica?.dor} (a dor) → ${r.musica?.virada} (a virada)`));
-  if (r.naoDaAinda?.length) card.append(el('div', { class: 'aviso' }, el('b', {}, 'O motor ainda não faz (fica de fora): '), r.naoDaAinda.join(' · ')));
+  card.append(r.textos?.ordem ? el('p', {}, el('b', {}, 'Frase que o dono digita: '), r.textos.ordem) : '', el('p', {}, `Música: ${r.musica?.dor} (a dor) → ${r.musica?.virada} (a virada)`));
+  if (r.naoDaAinda?.length) card.append(el('div', { class: 'aviso' }, el('b', {}, 'O motor ainda não faz (fica de fora): '), r.naoDaAinda.join(' · '), atual?.cenario?.estado === 'pronto' ? '' : [el('br'), linkCenario(id, 'Criar um cenário próprio para esta história, que mostre isto')]));
   const gerar = el('button', { class: 'primario' }, 'Aprovar roteiro'), refazer = el('button', {}, 'Refazer roteiro');
   const mt = tabelaMinutagem(id, r, boxes, () => { edit.forEach(f => f()); return r; }); card.append(mt.caixa);
   const coleta = () => { edit.forEach(f => f()); r.tempos = mt.tempos(); return r; };

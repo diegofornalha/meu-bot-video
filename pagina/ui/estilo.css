@@ -119,3 +119,7 @@ textarea.coment { resize: vertical; font: inherit; }
 .narracao { margin-top: 12px; max-width: 560px; } .narracao h5 { margin-bottom: 4px; }
 .falas { display: grid; gap: 4px; margin-top: 8px; } .fala { display: grid; grid-template-columns: 150px 1fr 46px; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
 .fala small { text-align: right; font-variant-numeric: tabular-nums; } .fala small.passou { color: #c0353a; font-weight: 600; }
+/* etapa Cenário: proposta editável (rótulos em cima do campo) */
+.cartao.cenario { max-width: 640px; } .cartao.cenario .campo { grid-template-columns: 1fr; gap: 4px; }
+.cartao.cenario textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
+.cartao .onde { font-size: 13px; margin: 0; }

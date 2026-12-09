@@ -73,6 +73,8 @@ const MOTORES = path.join(DADOS, 'motores');
 const catalogo = () => JSON.parse(ler('estilos/catalogo.json', '[]'));
 const motorInfo = slug => { try { return JSON.parse(fs.readFileSync(path.join(MOTORES, slug, 'estilo.json'), 'utf8')); } catch { return null; } };
 const motorPronto = slug => motorInfo(slug)?.pronto === true;
+// O motor de um projeto: a cópia com o cenário criado para ele (etapa Cenário), se estiver pronta; senão o do estilo.
+const motorDe = p => p?.cenario?.estado === 'pronto' && p.cenario.motor && motorPronto(p.cenario.motor) ? p.cenario.motor : (p?.estilo || 'cartoon-3d');
 const estiloDe = slug => catalogo().find(e => e.slug === slug);
 const usosEstilo = () => ler('gostos/estilos-usados.jsonl').trim().split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
 const ultimosEstilos = (n = 3) => [...new Set(usosEstilo().reverse().map(x => x.estilo))].slice(0, n);
@@ -138,8 +140,12 @@ Proponha 3 histórias DIFERENTES entre si para esse pedido. Cada uma tem: um gan
 a dor do dono mostrada em ações físicas concretas (cada ação vira uma cena), a virada com os agentes do meu-bot
 (só funções reais do produto), um final e o porquê de achar que a pessoa vai gostar, citando os gostos dela.
 
+Em "cenario" diga em poucas palavras ONDE a história se passa (ex.: "consultório de dentista", "oficina mecânica", "escritório").
+Se esse lugar não é um dos que o motor deste estilo já mostra (veja acima), marque "precisaDeCenarioNovo": true: a pessoa
+pode pedir que o cenário seja criado antes do roteiro.
+
 Responda SÓ com um bloco \`\`\`json, neste formato:
-{"ideias":[{"titulo":"…","estrutura":"nome da estrutura usada","nicho":"…","gancho":"…","dor":["…","…"],"virada":"…","final":"…","duracao":55,"precisaDeCenarioNovo":false,"porque":"…"}]}`;
+{"ideias":[{"titulo":"…","estrutura":"nome da estrutura usada","nicho":"…","gancho":"…","dor":["…","…"],"virada":"…","final":"…","duracao":55,"cenario":"…","precisaDeCenarioNovo":false,"porque":"…"}]}`;
 }
 
 function promptResumo() {
@@ -184,7 +190,7 @@ const TEXTO_MUSICA = `Se nenhuma faixa livre combinar (ou não sobrar nenhuma), 
 com <clima> entre: ${CLIMAS.join(', ')}.`;
 const lerProjeto = (id, f) => { try { return JSON.parse(fs.readFileSync(path.join(DADOS, 'projetos', id, f), 'utf8')); } catch { return null; } };
 function promptRoteiroGenerico(p) {
-  const info = motorInfo(p.estilo) || {};
+  const info = motorInfo(motorDe(p)) || {};
   return `Você adapta uma história escolhida para o motor do estilo "${estiloDe(p.estilo)?.nome || p.estilo}" do meu-bot-video (só música e
 efeitos, sem narração nem legenda; texto só dentro da cena). Preencha o roteiro no formato exato deste motor. Tudo o que a história
 pede e o motor não sabe fazer vai em "naoDaAinda" (seja honesto e específico).
@@ -204,13 +210,13 @@ ${textoElenco()}
 MÚSICAS DISPONÍVEIS (licença livre): ${JSON.stringify(musicas())}
 JÁ USADAS EM VÍDEOS ANTERIORES (NÃO repita): ${JSON.stringify(usadas(p.id))}
 ${TEXTO_MUSICA}
-A frase que o dono digita (textos.ordem) tem que ser EXATAMENTE uma destas (são do site): ${JSON.stringify(ORDENS)}
+Se o formato abaixo tem textos.ordem (a frase que o dono digita), ela tem que ser EXATAMENTE uma destas (são do site): ${JSON.stringify(ORDENS)}
 
 Responda SÓ com um bloco \`\`\`json no formato deste motor (descrições no lugar dos valores):
 ${JSON.stringify(info.roteiroExemplo || {}, null, 1)}`;
 }
 function promptRoteiro(p) {
-  if (p.estilo && p.estilo !== 'cartoon-3d') return promptRoteiroGenerico(p);
+  if (motorDe(p) !== 'cartoon-3d') return promptRoteiroGenerico(p);
   return `Você adapta uma história escolhida para o motor de vídeo cartoon do meu-bot-video (cenário: escritório; só música e efeitos,
 sem narração nem legenda). O motor tem cenas fixas em ordem; você decide quais cenas OPCIONAIS da dor entram, escreve os textos
 que aparecem dentro da cena, escolhe as cores do elenco, as placas e a música. Tudo o que a história pede e o motor não sabe
@@ -248,7 +254,7 @@ Responda SÓ com um bloco \`\`\`json neste formato:
 const hex = (v, d) => /^#[0-9a-f]{6}$/i.test(v || '') ? v : d;
 const txt = (v, n, d) => typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : d;
 // motores novos: mantém só as chaves do roteiroExemplo, corta textos, confere a frase e as músicas
-function validaGenerico(r, ex, id = null) {
+function validaGenerico(r, ex, id = null, semOrdem = false) {
   const limpa = (v, e, fundo = 0) => {
     if (fundo > 4) return undefined;
     if (Array.isArray(e)) return Array.isArray(v) ? v.slice(0, 30).map(x => limpa(x, e[0], fundo + 1)).filter(x => x !== undefined) : undefined;
@@ -258,7 +264,8 @@ function validaGenerico(r, ex, id = null) {
     return typeof v === 'string' ? v.slice(0, 300) : typeof v === 'number' || typeof v === 'boolean' ? v : undefined;
   };
   const o = limpa(r, ex || {}) || {};
-  o.textos = { ...(o.textos || {}), ordem: ORDENS.includes(r.textos?.ordem) ? r.textos.ordem : ORDENS[0] };
+  const pedeOrdem = !semOrdem || !ex || !!(ex.textos && 'ordem' in ex.textos);      // motor com cenário próprio pode não ter frase digitada
+  if (pedeOrdem) o.textos = { ...(o.textos || {}), ordem: ORDENS.includes(r.textos?.ordem) ? r.textos.ordem : ORDENS[0] };
   o.musica = escolheMusica(r.musica, id);
   o.resumo = (r.resumo || []).slice(0, 30).map(x => txt(x, 200, '')); o.naoDaAinda = (r.naoDaAinda || []).slice(0, 12).map(x => txt(x, 240, ''));
   return o;
@@ -511,6 +518,126 @@ function adotarMontagens() {
   }
 }
 
+// ——— etapa Cenário (opcional, antes do roteiro): um cenário criado para a história deste vídeo ———
+// O motor do estilo é montado uma vez, com o cenário dele. Quando a história se passa em outro lugar, o agente propõe o
+// cenário a partir do contexto (pedido, história, o que o motor já mostra), a pessoa ajusta e confirma, e o agente o constrói
+// numa CÓPIA do motor (motores/cenario-<id do projeto>), que só este vídeo usa: o motor do estilo não muda.
+const CENARIOS = {};
+const motorDoCenario = id => `cenario-${id}`;
+const gravaProjeto = p => fs.writeFileSync(path.join(DADOS, 'projetos', p.id, 'projeto.json'), JSON.stringify(p, null, 2));
+const cenarioAtivo = id => !!(CENARIOS[id] && !CENARIOS[id].fim);
+function limpaProposta(r = {}) {
+  const lista = (a, n, max) => (Array.isArray(a) ? a : String(a || '').split('\n')).map(x => String(x).trim()).filter(Boolean).slice(0, n).map(x => x.slice(0, max));
+  return { lugar: txt(r.lugar, 60, ''), descricao: txt(r.descricao, 900, ''), elementos: lista(r.elementos, 12, 260), mantem: lista(r.mantem, 8, 160), porque: txt(r.porque, 300, '') };
+}
+function promptProporCenario(p, dica = '') {
+  const e = estiloDe(p.estilo) || { nome: p.estilo };
+  return `Você prepara o CENÁRIO de um vídeo de divulgação do meu-bot no estilo "${e.nome}" (vertical, só música e efeitos, sem narração
+nem legenda). A história escolhida se passa num lugar que o motor deste estilo ainda não mostra. Proponha esse cenário A PARTIR DO
+CONTEXTO: o lugar tem de ser o da história, e cada ação da dor e da virada precisa de um objeto ou canto do cenário para acontecer.
+
+O PEDIDO DA PESSOA: "${p.frase || ''}"
+
+HISTÓRIA ESCOLHIDA:
+${JSON.stringify(p.ideia, null, 1)}
+
+${capacidadesDe(p.estilo)}
+
+O QUE A PESSOA CONSIDERA BOM:
+${ler('gostos/GOSTOS.md').slice(0, 2500)}
+${dica ? `\nA PESSOA PEDIU NESTA PROPOSTA: "${dica}"\n` : ''}
+Regras: a HISTÓRIA e os GOSTOS mandam. Se a história tem os agentes do meu-bot, a frase digitada e os cartões, eles continuam;
+se a história ou os gostos dizem que o vídeo não tem produto, marca, texto na tela ou cartão final, o cenário também não tem, e
+"mantem" não os lista. Não invente fatos do produto; nada de marcas nem pessoas reais; as regras fixas dos gostos (paleta, o que
+não pode aparecer) valem para o cenário inteiro; a técnica do estilo continua (materiais, traço, luz), sem virar desenho realista.
+
+Responda SÓ com um bloco \`\`\`json:
+{"lugar":"nome curto do lugar","descricao":"2 a 4 frases: o que se vê no quadro, a hora do dia, o clima","elementos":["5 a 9 objetos ou cantos do cenário, cada um com a ação da história que acontece ali"],"mantem":["o que continua igual ao motor de hoje (só o que a história usa)"],"porque":"uma frase: por que este cenário serve a esta história"}`;
+}
+function promptCenario(estilo, motor, p) {
+  const e = estiloDe(estilo) || { nome: estilo }, c = p.cenario.proposta, dir = path.join(MOTORES, motor);
+  return `Você vai criar um CENÁRIO NOVO num motor de estilo do meu-bot-video. A pasta atual (${dir}) é uma CÓPIA do motor do estilo
+"${e.nome}" (${estilo}), feita só para um vídeo. Trabalhe SÓ nesta pasta: o motor original (${path.join(MOTORES, estilo)}) não pode mudar.
+
+O CENÁRIO A CRIAR (aprovado pela pessoa; também em ./cenario.json, com o pedido e a história):
+- lugar: ${c.lugar}
+- o que se vê: ${c.descricao}
+- objetos e cantos (e a ação que acontece em cada um):\n${c.elementos.map(x => '  · ' + x).join('\n')}
+${c.mantem.length ? `- continua igual ao motor de hoje:\n${c.mantem.map(x => '  · ' + x).join('\n')}\n` : ''}
+A HISTÓRIA DESTE VÍDEO:
+${JSON.stringify(p.ideia, null, 1)}
+
+Leia antes:
+1. ${path.join(RAIZ, 'estilos', 'CONTRATO.md')} — o contrato do motor (arquivos, roteiro, minutagem, regras fixas, conferência). Continua valendo inteiro.
+2. Os arquivos desta pasta: estilo.json (capacidades, roteiroExemplo, minutagem), tempos.json, main.js e os módulos que ele importa, mix.py.
+3. ${path.join(LEMO, 'styles', estilo, 'STYLE.md')} — a identidade do estilo (fixa): o cenário novo usa os mesmos materiais, traço, paleta e luz.
+4. ${path.join(RAIZ, 'docs', 'produto.md')} — os fatos do produto (não invente nada além disto).
+
+O que fazer:
+- Troque o cenário do motor pelo lugar acima: o fundo, os móveis e os objetos de cena. As cenas da dor passam a acontecer nos
+  objetos deste lugar (reescreva as que dependiam do cenário antigo; cena que continua fazendo sentido pode ficar).
+- As cenas seguem A HISTÓRIA DESTE VÍDEO, batida por batida (gancho, cada ação da dor, virada, final). O que a história usa do
+  motor de hoje (personagens, agentes do meu-bot, frase digitada, cartão "Aguardando você", cartão final) fica como está; o que
+  a história ou os gostos da pessoa dizem que NÃO entra (produto, marca, texto na tela, cartão final, endereço de site) sai das
+  cenas deste motor. Nesse ponto a história e os gostos valem mais que a parte "história do meu-bot" do contrato; as regras
+  técnicas do contrato (arquivos, roteiro, minutagem, tamanho, movimento, tudo local) continuam inteiras.
+- As regras fixas dos gostos da pessoa (paleta, o que nunca aparece) valem para tudo o que você desenhar:
+${ler('gostos/GOSTOS.md').slice(0, 2500).split('\n').map(l => '  > ' + l).join('\n')}
+- Mantenha o motor guiado pelo roteiro.json e funcionando sem ele. Se mudar, tirar ou criar cenas, deixe coerentes entre si:
+  tempos.json (cenas e marcas), a minutagem do estilo.json (mesmos ids e durações), o main.js e o mix.py (os efeitos seguem as cenas).
+- Atualize no estilo.json: "capacidades" (descreva ESTE cenário e as cenas de agora, concreto: entra no prompt de quem escreve o
+  roteiro) e "roteiroExemplo" (o formato exato do roteiro deste motor; campo que as cenas não usam mais, como "textos.ordem"
+  quando ninguém digita frase, sai do exemplo). Deixe "pronto": false: o servidor marca depois de conferir.
+- Refaça o poster.jpg com um quadro do cenário novo.
+
+No fim faça a conferência completa, a MESMA que o servidor faz depois: ${CONFERIR(motor)}
+Se o estilo.json tem "minutagem", rode também: node ${JSON.stringify(path.join(RAIZ, 'ferramentas', 'conferir-minutagem.mjs'))} ${motor}
+Só termine quando sair "RESULT: PASS"; se reprovar, corrija e rode de novo. Abra os quadros (Read) e confira que o lugar se reconhece
+sem legenda e que nada do cenário antigo sobrou em cena.
+Termine respondendo só com o JSON {"ok": true, "resumo": "o que o cenário mostra e o que mudou nas cenas"}.`;
+}
+async function criarCenario(id) {
+  const p = lerProjeto(id, 'projeto.json'); if (!p?.cenario?.proposta) return;
+  const estilo = p.estilo || 'cartoon-3d', motor = motorDoCenario(id), dir = path.join(MOTORES, motor);
+  const job = CENARIOS[id] = { fase: 'preparando', log: [], inicio: Date.now(), tentativa: 1 }; log('CENÁRIO começou', id, '·', p.cenario.proposta.lugar);
+  const marca = c => { const q = lerProjeto(id, 'projeto.json'); if (!q) return; q.cenario = { ...(q.cenario || {}), ...c }; if (c.estado === 'pronto') { q.etapa = 'roteiro'; fs.rmSync(path.join(DADOS, 'projetos', id, 'roteiro.json'), { force: true }); } gravaProjeto(q); };
+  try {
+    while (!motorPronto(estilo)) {   // o cenário nasce de uma cópia do motor do estilo: espera a montagem dele
+      const m = MONTAGENS[estilo]; if (!m) montarMotor(estilo); else if (m.erro) throw new Error('a montagem do motor do estilo falhou: ' + m.erro);
+      job.fase = 'esperando o motor do estilo ficar pronto'; await new Promise(r => setTimeout(r, 5000));
+      if (!lerProjeto(id, 'projeto.json')) throw new Error('o projeto foi excluído');
+    }
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.cpSync(path.join(MOTORES, estilo), dir, { recursive: true, filter: f => !/\/(out|conferencia[^/]*|montagem\.log)(\/|$)/.test(f.slice(MOTORES.length)) });
+    const info = motorInfo(motor) || {}; delete info.montadoEm;
+    fs.writeFileSync(path.join(dir, 'estilo.json'), JSON.stringify({ ...info, pronto: false, baseDe: estilo, cenario: p.cenario.proposta.lugar }, null, 1));
+    fs.writeFileSync(path.join(dir, 'cenario.json'), JSON.stringify({ pedido: p.frase || '', historia: p.ideia, cenario: p.cenario.proposta }, null, 1));
+    job.fase = 'o agente está criando o cenário';
+    await cronometrar(job, dir, 'agente', () => agenteLongo(promptCenario(estilo, motor, p), dir, job));
+    await concluirMontagem(motor, job, dir);      // a mesma conferência de um motor novo (quadros, som, render de teste, movimento)
+    marca({ estado: 'pronto', motor, erro: null }); log('CENÁRIO pronto', id);
+  } catch (e) { Object.assign(job, { fase: 'erro', fim: true, erro: e.message }); marca({ estado: 'erro', erro: e.message }); log('CENÁRIO ERRO', id, e.message); }
+}
+// O que a página vê da etapa. Criação que ficou para trás num reinício do servidor: o agente segue vivo e a montagem é
+// adotada (adotarMontagens) pelo nome da pasta; aqui o projeto acompanha essa adoção e fecha a etapa quando ela termina.
+function vistaCenario(p) {
+  if (!p.cenario) return null;
+  const id = p.id, motor = motorDoCenario(id); let job = CENARIOS[id] || null;
+  if (p.cenario.estado === 'criando' && !cenarioAtivo(id)) {
+    const adotada = MONTAGENS[motor];
+    if (motorPronto(motor)) { p.cenario = { ...p.cenario, estado: 'pronto', motor, erro: null }; p.etapa = 'roteiro'; gravaProjeto(p); }
+    else if (adotada && !adotada.fim) job = adotada;
+    else { p.cenario = { ...p.cenario, estado: 'erro', erro: adotada?.erro || job?.erro || 'a criação do cenário parou antes de terminar' }; gravaProjeto(p); }
+  }
+  return { ...p.cenario, job: job ? vistaMontagem(job, 8) : null };
+}
+// Apaga a cópia do motor de um projeto, se nenhum outro projeto (um clone) a usa.
+function soltaCenario(p, excetoId = p.id) {
+  const motor = p?.cenario?.motor || motorDoCenario(p.id); if (!/^cenario-[a-z0-9-]+$/.test(motor)) return;
+  if (projetos().some(q => q.id !== excetoId && q.cenario?.motor === motor)) return;
+  fs.rmSync(path.join(MOTORES, motor), { recursive: true, force: true });
+}
+
 // ——— etapas 6–8: render, verificação, entrega (um render por vez neste Mac; os outros pedidos esperam na fila) ———
 const JOBS = {};
 // O render usa a máquina inteira (4 trabalhadores): dois juntos ficam mais lentos que um depois do outro. Então o pedido
@@ -582,7 +709,7 @@ Responda SÓ com um bloco \`\`\`json: { "falas": { "<id da cena>": "texto" } }`;
 // pedir e roda o mix.py. É o começo de todo vídeo e, sozinho, a etapa de Áudio (ouvir antes de renderizar).
 async function prepararSom(id, job) {
   const dir = path.join(DADOS, 'projetos', id), build = path.join(dir, 'build'), out = path.join(dir, 'out');
-  const estilo = lerProjeto(id, 'projeto.json')?.estilo || 'cartoon-3d';
+  const estilo = motorDe(lerProjeto(id, 'projeto.json'));      // o motor do estilo ou a cópia com o cenário deste vídeo
   while (!motorPronto(estilo)) {   // o motor ainda está sendo montado: espera
     const m = MONTAGENS[estilo]; if (!m) montarMotor(estilo); else if (m.erro) throw new Error('a montagem do motor do estilo falhou: ' + m.erro);
     job.fase = 'esperando o motor do estilo'; await new Promise(r => setTimeout(r, 5000));
@@ -690,11 +817,14 @@ http.createServer(async (req, res) => {
       return json(res, 200, { ok: true });
     }
     if (u.pathname === '/api/escolher' && req.method === 'POST') {
-      const { frase, ideia, projeto } = await corpo(req); if (!ideia?.titulo) return json(res, 400, { erro: 'ideia sem título' });
+      const { frase, ideia, projeto, cenario } = await corpo(req); if (!ideia?.titulo) return json(res, 400, { erro: 'ideia sem título' });
       let p = projeto ? lerProjeto(projeto, 'projeto.json') : null;
       if (!p) p = novoProjeto('cartoon-3d', 'escolha');   // pedido sem projeto (versão antiga da página)
       const dir = path.join(DADOS, 'projetos', p.id);
-      Object.assign(p, { titulo: ideia.titulo, frase, etapa: 'roteiro', ideia }); delete p.video; delete p.qa;
+      if (cenarioAtivo(p.id)) return json(res, 409, { erro: 'o cenário deste vídeo ainda está sendo criado' });
+      if (p.cenario) soltaCenario(p);      // história trocada: o cenário da anterior não serve mais
+      Object.assign(p, { titulo: ideia.titulo, frase, etapa: cenario ? 'cenario' : 'roteiro', ideia }); delete p.video; delete p.qa; delete p.cenario;
+      if (cenario) p.cenario = { estado: 'proposta' };
       fs.rmSync(path.join(dir, 'roteiro.json'), { force: true });
       fs.writeFileSync(path.join(dir, 'projeto.json'), JSON.stringify(p, null, 2));
       const id = p.id;
@@ -713,7 +843,7 @@ http.createServer(async (req, res) => {
     if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)\/clonar$/)) && req.method === 'POST') {
       const o = lerProjeto(m[1], 'projeto.json'); if (!o) return json(res, 404, { erro: 'projeto não existe' });
       const agora = new Date(), estilo = o.estilo || 'cartoon-3d', id = `${agora.toISOString().slice(0, 10)}-${estilo}-${agora.getTime().toString(36).slice(-5)}`;
-      const p = { id, titulo: o.titulo, estilo, estrutura: o.estrutura, modo: o.modo, frase: o.frase, ideia: o.ideia, criado: agora.toISOString(), etapa: 'editar', clonadoDe: o.id };
+      const p = { id, titulo: o.titulo, estilo, estrutura: o.estrutura, modo: o.modo, frase: o.frase, ideia: o.ideia, criado: agora.toISOString(), etapa: 'editar', clonadoDe: o.id, ...(o.cenario?.estado === 'pronto' ? { cenario: o.cenario } : {}) };
       const dir = path.join(DADOS, 'projetos', id); fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(path.join(dir, 'projeto.json'), JSON.stringify(p, null, 2));
       const rt = lerProjeto(o.id, 'roteiro.json'); if (rt) fs.writeFileSync(path.join(dir, 'roteiro-original.json'), JSON.stringify(rt, null, 2));
@@ -790,32 +920,56 @@ Responda SÓ com um bloco \`\`\`json: {"sugestoes":[{"slug":"…","porque":"uma 
     if ((m = u.pathname.match(/^\/api\/motor\/([a-z0-9-]+)\/montar$/)) && req.method === 'POST') { if (!estiloDe(m[1])) return json(res, 404, { erro: 'estilo desconhecido' }); delete MONTAGENS[m[1]]; montarMotor(m[1]); return json(res, 200, { ok: true }); }
     if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)$/)) && req.method === 'GET') {
       const id = m[1]; const p = lerProjeto(id, 'projeto.json'); if (!p) return json(res, 404, { erro: 'projeto não existe' });
-      const est = p.estilo || 'cartoon-3d';
-      return json(res, 200, { estrutura: estruturaDe(p.estrutura) || null, projeto: p, roteiro: lerProjeto(id, 'roteiro.json'), job: JOBS[id] || null, cenas: est === 'cartoon-3d' ? CENAS : null,
-        minutagem: minutagemDe(minutagemDoMotor(est), lerProjeto(id, 'roteiro.json') || {}), alvo: Number(opcao('DURACAO', 55)) || 55, duracaoTipica: motorInfo(est)?.duracaoTipica || null,
+      const est = p.estilo || 'cartoon-3d', cenario = vistaCenario(p), mot = motorDe(p);      // vistaCenario pode fechar a etapa: vem antes de motorDe
+      return json(res, 200, { estrutura: estruturaDe(p.estrutura) || null, projeto: p, cenario, roteiro: lerProjeto(id, 'roteiro.json'), job: JOBS[id] || null, cenas: mot === 'cartoon-3d' ? CENAS : null,
+        minutagem: minutagemDe(minutagemDoMotor(mot), lerProjeto(id, 'roteiro.json') || {}), alvo: Number(opcao('DURACAO', 55)) || 55, duracaoTipica: motorInfo(mot)?.duracaoTipica || null,
         trilhas: { livres: musicas().filter(x => !usadas(id).includes(x.id)), climas: CLIMAS }, voz: estadoDaVoz(id),
         estilo: { ...(estiloDe(est) || { slug: est }), pronto: motorPronto(est), montagem: MONTAGENS[est] ? vistaMontagem(MONTAGENS[est], 8) : null } });
     }
     if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)$/)) && req.method === 'DELETE') {
       const id = m[1], dir = path.join(DADOS, 'projetos', id);
       if (JOBS[id] && !JOBS[id].pronto && !JOBS[id].erro) return json(res, 409, { erro: 'este vídeo ainda está sendo gerado' });
-      if (!fs.existsSync(path.join(dir, 'projeto.json'))) return json(res, 404, { erro: 'projeto não existe' });
-      fs.rmSync(dir, { recursive: true, force: true }); delete JOBS[id]; return json(res, 200, { ok: true });
+      if (cenarioAtivo(id)) return json(res, 409, { erro: 'o cenário deste vídeo ainda está sendo criado' });
+      const pd = lerProjeto(id, 'projeto.json'); if (!pd) return json(res, 404, { erro: 'projeto não existe' });
+      if (pd.cenario) soltaCenario(pd);
+      fs.rmSync(dir, { recursive: true, force: true }); delete JOBS[id]; delete CENARIOS[id]; return json(res, 200, { ok: true });
     }
     if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)\/roteiro$/))) {
       const id = m[1], dir = path.join(DADOS, 'projetos', id); const p = lerProjeto(id, 'projeto.json'); if (!p) return json(res, 404, { erro: 'projeto não existe' });
-      const est = p.estilo || 'cartoon-3d', marca = etapa => { if (p.etapa !== etapa) { p.etapa = etapa; fs.writeFileSync(path.join(dir, 'projeto.json'), JSON.stringify(p, null, 2)); } };
-      const valida = r => comMinutagem(est, r, est !== 'cartoon-3d' ? validaGenerico(r, motorInfo(est)?.roteiroExemplo, p.id) : validaRoteiro(r, p.id));
+      const est = motorDe(p), marca = etapa => { if (p.etapa !== etapa) { p.etapa = etapa; fs.writeFileSync(path.join(dir, 'projeto.json'), JSON.stringify(p, null, 2)); } };
+      const valida = r => comMinutagem(est, r, est !== 'cartoon-3d' ? validaGenerico(r, motorInfo(est)?.roteiroExemplo, p.id, est.startsWith('cenario-')) : validaRoteiro(r, p.id));
       if (req.method === 'POST') {
+        if (p.etapa === 'cenario') return json(res, 409, { erro: 'termine a etapa Cenário antes do roteiro' });
         if (p.estilo && p.estilo !== 'cartoon-3d' && !motorPronto(p.estilo)) return json(res, 409, { erro: 'o motor deste estilo ainda está sendo montado; o roteiro sai assim que ele ficar pronto', esperando: true });
         const r = valida(extrairJSON(await agente(promptRoteiro(p)))); fs.writeFileSync(path.join(dir, 'roteiro.json'), JSON.stringify(r, null, 2)); if (p.etapa === 'audio') marca('roteiro'); return json(res, 200, { roteiro: r, cenas: est === 'cartoon-3d' ? CENAS : null, minutagem: minutagemDe(minutagemDoMotor(est), r) }); }
       if (req.method === 'PUT') { const r = valida(await corpo(req)); fs.writeFileSync(path.join(dir, 'roteiro.json'), JSON.stringify(r, null, 2));
         if (u.searchParams.get('aprovar') === '1') marca('audio'); else if (u.searchParams.get('aprovar') === '0') marca('roteiro');   // roteiro aprovado → etapa de Áudio; "mudar o roteiro" volta
         return json(res, 200, { roteiro: r, minutagem: minutagemDe(minutagemDoMotor(est), r) }); }
     }
+    if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)\/cenario\/(propor|criar|pular)$/)) && req.method === 'POST') {
+      const id = m[1], p = lerProjeto(id, 'projeto.json'); if (!p) return json(res, 404, { erro: 'projeto não existe' });
+      if (!p.ideia) return json(res, 400, { erro: 'escolha a história antes do cenário' });
+      if (cenarioAtivo(id) || jobAtivo(id)) return json(res, 409, { erro: cenarioAtivo(id) ? 'o cenário deste vídeo já está sendo criado' : 'este vídeo está sendo gerado' });
+      const b = await corpo(req);
+      if (m[2] === 'pular') {      // segue com o cenário que o motor do estilo já tem
+        soltaCenario(p); delete p.cenario; p.etapa = 'roteiro'; gravaProjeto(p); return json(res, 200, { projeto: p });
+      }
+      if (m[2] === 'propor') {     // o agente lê o contexto (pedido, história, o que o motor mostra) e propõe; nada é construído ainda
+        const proposta = limpaProposta(extrairJSON(await agente(promptProporCenario(p, txt(b.dica, 300, '')))));
+        if (!proposta.lugar || !proposta.descricao) return json(res, 502, { erro: 'o agente não devolveu uma proposta de cenário; peça de novo' });
+        const q = lerProjeto(id, 'projeto.json') || p; q.cenario = { estado: 'proposta', proposta }; q.etapa = 'cenario'; delete q.video; delete q.qa; gravaProjeto(q);
+        return json(res, 200, { cenario: q.cenario });
+      }
+      const proposta = limpaProposta(b.proposta || p.cenario?.proposta);
+      if (!proposta.lugar || !proposta.descricao) return json(res, 400, { erro: 'diga o lugar e o que se vê nele' });
+      if (Object.keys(CENARIOS).some(cenarioAtivo)) return json(res, 409, { erro: 'outro cenário está sendo criado agora; este entra assim que ele terminar. Tente de novo em alguns minutos.' });
+      p.cenario = { estado: 'criando', proposta, pedidoEm: new Date().toISOString() }; p.etapa = 'cenario'; delete p.video; delete p.qa; gravaProjeto(p);
+      fs.appendFileSync(path.join(DADOS, 'gostos/avaliacoes.jsonl'), JSON.stringify({ em: new Date().toISOString(), alvo: 'cenario-aprovado', nota: 1, comentario: `pediu o cenário "${proposta.lugar}" para a história "${p.ideia.titulo}"`, ref: id }) + '\n');
+      criarCenario(id); return json(res, 200, { cenario: vistaCenario(p) });
+    }
     if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)\/ajustar$/)) && req.method === 'POST') {   // tempos que levam o total do roteiro enviado até a duração alvo
       const p = lerProjeto(m[1], 'projeto.json'); if (!p) return json(res, 404, { erro: 'projeto não existe' });
-      const mt = minutagemDoMotor(p.estilo || 'cartoon-3d'); if (!mt) return json(res, 400, { erro: 'este estilo ainda não deixa mudar os tempos das cenas' });
+      const mt = minutagemDoMotor(motorDe(p)); if (!mt) return json(res, 400, { erro: 'este estilo ainda não deixa mudar os tempos das cenas' });
       const b = await corpo(req), alvo = Number(b.alvo) > 0 ? Number(b.alvo) : Number(opcao('DURACAO', 55)) || 55, tempos = ajustarAoAlvo(mt, b.roteiro || {}, alvo);
       return json(res, 200, { tempos, minutagem: minutagemDe(mt, { ...(b.roteiro || {}), tempos }) });
     }
@@ -823,7 +977,7 @@ Responda SÓ com um bloco \`\`\`json: {"sugestoes":[{"slug":"…","porque":"uma 
     if (u.pathname === '/api/voz/preparar' && req.method === 'POST') { if (!vozPronta({ lemo: LEMO })) prepararVoz(); return json(res, 200, estadoDaVoz()); }
     if ((m = u.pathname.match(/^\/api\/projeto\/([a-z0-9-]+)\/falas$/)) && req.method === 'POST') {   // o agente escreve uma fala por cena, no tamanho que cabe em cada uma
       const id = m[1], p = lerProjeto(id, 'projeto.json'), rt = lerProjeto(id, 'roteiro.json'); if (!p || !rt) return json(res, 400, { erro: 'aprove o roteiro antes' });
-      const est = p.estilo || 'cartoon-3d', mt = minutagemDoMotor(est); if (!mt) return json(res, 400, { erro: 'a narração só existe nos estilos que deixam mudar os tempos das cenas' });
+      const est = motorDe(p), mt = minutagemDoMotor(est); if (!mt) return json(res, 400, { erro: 'a narração só existe nos estilos que deixam mudar os tempos das cenas' });
       const falas = validaFalas(mt, extrairJSON(await agente(promptFalas(p, rt, minutagemDe(mt, rt)))).falas);
       rt.falas = falas; rt.voz = validaVoz({ ...(rt.voz || {}), ligada: true }); fs.writeFileSync(path.join(DADOS, 'projetos', id, 'roteiro.json'), JSON.stringify(rt, null, 2));
       return json(res, 200, { roteiro: rt, minutagem: minutagemDe(mt, rt) });
