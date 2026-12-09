@@ -1,0 +1,22 @@
+# Changelog do Vídeo de cinema
+
+Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
+`video-cinema`) e na marca `video-cinema-v<versão>` do git.
+
+## 0.1.0 — 2026-12-08
+
+### Novo
+- **Estúdio de cinema**: um plano de cinema de 3 a 8 segundos, feito no Blender a partir de uma frase. O Blender roda
+  sem janela; você não precisa abri-lo nem saber usá-lo.
+- O plano passa por duas paradas em que você decide. Primeiro a **ficha do plano**: o agente escolhe a receita mais
+  próxima do pedido e descreve o que se vê, o que se mexe, a luz, o acabamento e os textos da tela; você edita, pede
+  outra ou confirma. Depois o **quadro de teste**: um quadro na qualidade do clipe, com o tempo que o render vai
+  levar; você aprova ou pede um ajuste em uma frase.
+- Três receitas: **gráfico de barras**, **dominó** e **fundo em laço**. Todas funcionam sem texto na tela.
+- **Teto de render** (30 minutos, muda nas opções do módulo): se o clipe for levar mais que o teto, o Estúdio baixa
+  a qualidade antes de pedir o seu OK, e o quadro de teste já mostra como fica.
+- O render guarda os quadros em disco: se você interromper, ou se o Estúdio reiniciar, ele continua dos quadros
+  que faltam.
+- O Estúdio lê a mesma memória de gostos dos outros Estúdios (`GOSTOS.md`): regras como "sem texto" ou "só estas
+  cores" valem aqui sem configurar nada.
+- Entrega em MP4 (1080p, 30 quadros por segundo, sem som), com a folha de quadros, "Baixar" e "Salvar em uma pasta…".

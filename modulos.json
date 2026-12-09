@@ -292,6 +292,76 @@
         "Internet na primeira vez: o instalador baixa three 0.187 e Spark 2.4 (MIT), os mesmos do Vídeo generativo",
         "Só para o motor Sprite stacking: Python 3.9 ou mais novo (a primeira folha cria um ambiente com Pillow e NumPy, ~60 MB)"
       ]
+    },
+    {
+      "id": "video-cinema",
+      "rotulo": "Vídeo de cinema",
+      "descricao": "Um plano de cinema de poucos segundos, feito no Blender a partir de uma frase: gráfico de barras, dominó ou fundo em laço. O agente escreve a ficha do plano, você confirma; ele constrói a cena olhando fotos dela, você aprova um quadro de teste, e só então o Estúdio renderiza e entrega o MP4.",
+      "versao": "0.1.0",
+      "pasta": "modulo-cinema",
+      "instalar": "instalar.sh",
+      "desinstalar": "desinstalar.sh",
+      "testar": "testar.sh",
+      "categoria": "Marketing",
+      "exemplos": [
+        "Faça um plano de cinema com cinco barras que crescem, 12, 18, 31, 47 e 82, a última em azul.",
+        "Crie um plano de dominó em que a última peça, vermelha, é bem maior que as outras.",
+        "Faça um fundo em laço, calmo, em branco, azul e vermelho, para pôr atrás de um título."
+      ],
+      "opcoes": [
+        {
+          "chave": "FORMATO",
+          "rotulo": "Formato padrão",
+          "tipo": "texto",
+          "padrao": "horizontal",
+          "ajuda": "horizontal (16:9, 1920 × 1080), vertical (9:16, 1080 × 1920) ou quadrado (1080 × 1080). Dá para trocar em cada plano."
+        },
+        {
+          "chave": "DURACAO",
+          "rotulo": "Duração padrão (s)",
+          "tipo": "numero",
+          "padrao": 5,
+          "ajuda": "De 3 a 8 segundos."
+        },
+        {
+          "chave": "TETO_RENDER",
+          "rotulo": "Teto de render (min)",
+          "tipo": "numero",
+          "padrao": 30,
+          "ajuda": "De 5 a 180 minutos. Se o clipe for levar mais que isto, o Estúdio baixa a qualidade antes de pedir o seu OK."
+        }
+      ],
+      "pagina": {
+        "rotulo": "Estúdio de cinema",
+        "porta": 8873,
+        "caminho": "/"
+      },
+      "guia": {
+        "paraQue": "Fazer planos curtos com cara de cinema (luz, lente, profundidade) para abrir, fechar ou pontuar um vídeo: um número que cresce, uma causa que derruba outra, um fundo que se repete sem emenda.",
+        "cuidados": [
+          "Cada plano usa o Claude deste computador por alguns minutos e o Blender por até o teto de render (30 minutos, se você não mudar).",
+          "Enquanto renderiza, o computador fica mais lento.",
+          "Os clipes saem sem som.",
+          "Nada sobre o meu-bot é inventado: preços, números e funções vêm de agentesgrok.com.",
+          "Nada é publicado: o clipe fica na pasta de entregas para você ver e decidir."
+        ],
+        "texto": [
+          "Você escreve o que o plano deve mostrar. O agente devolve a ficha do plano; você ajusta e confirma. Ele constrói a cena no Blender, sem abrir janela, e mostra um quadro de teste com o tempo que o render vai levar. Com o seu OK, o Estúdio renderiza e entrega o MP4."
+        ]
+      },
+      "passos": [
+        {
+          "id": "abrir",
+          "titulo": "Abra o Estúdio de cinema",
+          "texto": "Escreva o que o plano deve mostrar e clique em Escrever a ficha do plano. Confira a ficha, depois o quadro de teste.",
+          "conclui": "manual"
+        }
+      ],
+      "requisitos": [
+        "Blender 4.2 ou mais novo (o Estúdio usa o Blender sem janela; não precisa abrir)",
+        "Claude Code, Node 22 ou mais novo e ffmpeg neste computador",
+        "Placa de vídeo ajuda: sem ela o render usa o processador e demora mais"
+      ]
     }
   ]
 }
