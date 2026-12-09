@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estúdio de fantasia</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <h1>Estúdio de fantasia</h1>
+  <p class="sub">Uma cena curta de animação 3D, sem som, com bonecos atuando num cenário de fantasia, feita no Blender a partir de uma frase. Você confere o roteiro antes da construção e um quadro de cada plano antes do render.</p>
+  <div id="situacao" class="situacao"></div>
+</header>
+<main>
+  <section class="cartao">
+    <h2>Nova cena</h2>
+    <form id="form-novo">
+      <textarea id="pedido" rows="3" placeholder="O que acontece na cena? Ex.: uma aprendiz de bruxa tenta um feitiço no quarto de poções, o caldeirão transborda e a mestra aparece rindo"></textarea>
+      <p id="receitas" class="meta"></p>
+      <div class="linha">
+        <select id="formato" aria-label="Formato"></select>
+        <label class="campo">Duração <input id="duracao" type="number" inputmode="numeric"> s</label>
+        <button type="submit">Escrever o roteiro</button>
+      </div>
+    </form>
+  </section>
+  <section id="lista"></section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
