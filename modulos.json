@@ -221,6 +221,77 @@
         "Internet na primeira vez: o instalador baixa three 0.187, Spark 2.4 e pixelcore 0.2 (MIT, ~30 MB)",
         "Só para o motor Sprite stacking: Python 3.9 ou mais novo (o primeiro vídeo cria um ambiente com Pillow e NumPy, ~60 MB)"
       ]
+    },
+    {
+      "id": "folha-de-quadros",
+      "rotulo": "Folha de quadros",
+      "descricao": "Uma folha de quadros a partir de uma frase: a história em poucos quadros lado a lado, numa imagem só, como um storyboard. O agente escreve a cena por código olhando fotos dela, o Estúdio confere, fotografa cada quadro e monta a imagem. Não renderiza vídeo, então sai em minutos. Quatro motores: Three.js + 3DGS, ASCII, Combinado e Sprite stacking.",
+      "versao": "0.1.0",
+      "pasta": "modulo-folhas",
+      "instalar": "instalar.sh",
+      "desinstalar": "desinstalar.sh",
+      "testar": "testar.sh",
+      "categoria": "Marketing",
+      "exemplos": [
+        "Faça uma folha de 6 quadros em ASCII de uma padaria abrindo de manhã, do forno aceso à fila na porta.",
+        "Crie uma folha em 3DGS com 4 quadros de uma cidade que se forma de pontos de luz.",
+        "Faça uma folha em sprite stacking de um farol visto de 8 ângulos.",
+        "Monte o storyboard em 9 quadros de um dono de clínica que deixa de responder tudo sozinho."
+      ],
+      "opcoes": [
+        {
+          "chave": "MOTOR",
+          "rotulo": "Motor padrão",
+          "tipo": "texto",
+          "padrao": "3dgs",
+          "ajuda": "3dgs (Three.js + gaussian splats), ascii (cena em caracteres), misto (combinado: splats, ASCII e pixels) ou pilha (sprite stacking: pixel art em falso 3D). Dá para trocar em cada folha."
+        },
+        {
+          "chave": "FORMATO",
+          "rotulo": "Formato de cada quadro",
+          "tipo": "texto",
+          "padrao": "vertical",
+          "ajuda": "vertical (9:16, 1080 × 1920), horizontal (16:9, 1920 × 1080) ou quadrado (1080 × 1080)."
+        },
+        {
+          "chave": "QUADROS",
+          "rotulo": "Quadros por folha",
+          "tipo": "numero",
+          "padrao": 6,
+          "ajuda": "De 2 a 12 quadros."
+        }
+      ],
+      "pagina": {
+        "rotulo": "Estúdio de folhas",
+        "porta": 8871,
+        "caminho": "/"
+      },
+      "guia": {
+        "paraQue": "Ver uma história em poucos quadros antes de gastar tempo com vídeo: um storyboard numa imagem só, criado por código a partir do que você escreve.",
+        "cuidados": [
+          "Cada folha usa o Claude deste computador por alguns minutos.",
+          "O motor pixel art do Vídeo generativo não faz folha nesta versão.",
+          "Nada sobre o meu-bot é inventado: preços, números e funções vêm de agentesgrok.com.",
+          "Nada é publicado: a folha fica na pasta de entregas para você ver e decidir."
+        ],
+        "texto": [
+          "Você escreve o que a folha deve contar, escolhe o motor e quantos quadros. O agente escreve a cena, olha fotos dela e corrige; o Estúdio confere, fotografa cada quadro e monta a imagem. Depois é só pedir ajustes em uma frase."
+        ]
+      },
+      "passos": [
+        {
+          "id": "abrir",
+          "titulo": "Abra o Estúdio de folhas",
+          "texto": "Escreva o que a folha deve contar, escolha o motor e o número de quadros e clique em Criar a folha.",
+          "conclui": "manual"
+        }
+      ],
+      "requisitos": [
+        "Google Chrome (as fotos dos quadros usam o Chrome sem janela)",
+        "Claude Code, Node 22 ou mais novo e ffmpeg neste computador",
+        "Internet na primeira vez: o instalador baixa three 0.187 e Spark 2.4 (MIT), os mesmos do Vídeo generativo",
+        "Só para o motor Sprite stacking: Python 3.9 ou mais novo (a primeira folha cria um ambiente com Pillow e NumPy, ~60 MB)"
+      ]
     }
   ]
 }

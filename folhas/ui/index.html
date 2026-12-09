@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estúdio de folhas</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <h1>Estúdio de folhas</h1>
+  <p class="sub">Uma folha de quadros a partir de uma frase: a história em poucos quadros lado a lado, numa imagem só, gerada por código. Sem renderizar vídeo.</p>
+  <div id="situacao" class="situacao"></div>
+</header>
+<main>
+  <section class="cartao">
+    <h2>Nova folha</h2>
+    <form id="form-novo">
+      <textarea id="pedido" rows="3" placeholder="O que a folha deve contar? Ex.: uma padaria abrindo de manhã, do forno aceso à fila na porta"></textarea>
+      <div id="motores" class="motores" role="radiogroup" aria-label="Motor"></div>
+      <div class="linha">
+        <select id="formato" aria-label="Formato de cada quadro"></select>
+        <label class="campo">Quadros <input id="quadros" type="number" inputmode="numeric"></label>
+        <button type="submit">Criar a folha</button>
+      </div>
+    </form>
+  </section>
+  <section id="lista"></section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

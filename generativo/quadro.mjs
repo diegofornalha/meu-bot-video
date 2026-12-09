@@ -20,6 +20,18 @@ export function lerArgs(args, duracao) {
 /** n instantes espalhados pelo vídeo, sem o primeiro nem o último quadro exatos. */
 export const espalhados = (n, duracao) => Array.from({ length: n }, (_, i) => +(duracao * (i + 0.5) / n).toFixed(2));
 
+/**
+ * Junta fotos numa imagem só, lado a lado (da esquerda para a direita e de cima para baixo). `fotos` = caminhos, na ordem.
+ * Devolve { ok, erro, colunas, linhas }. Usada aqui (a folha que o agente olha) e pelo Estúdio de folhas (a folha entregue).
+ */
+export function montarFolha(fotos, saida, { larguraDoQuadro, colunas, margem = 6, qualidade = 3 }) {
+  const lista = `${saida}.txt`, linhas = Math.ceil(fotos.length / colunas);
+  fs.writeFileSync(lista, fotos.map(f => `file '${f.replace(/'/g, "'\\''")}'\nduration 1\n`).join(''));
+  const ff = spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lista, '-vf', `scale=${larguraDoQuadro}:-2,tile=${colunas}x${linhas}:padding=${margem}:color=0x202020`, '-frames:v', '1', '-q:v', String(qualidade), saida], { encoding: 'utf8' });
+  fs.rmSync(lista, { force: true });
+  return { ok: ff.status === 0, erro: ff.status === 0 ? '' : String(ff.stderr || ff.error?.message || '').slice(-200), colunas, linhas };
+}
+
 async function main() {
   const pasta = process.cwd();
   let p; try { p = JSON.parse(fs.readFileSync(path.join(pasta, '..', 'projeto.json'), 'utf8')); } catch { throw new Error('rode na pasta da cena de um projeto do Estúdio generativo (falta ../projeto.json)'); }
@@ -32,12 +44,9 @@ async function main() {
   for (const f of r.fotos) console.log(`${f.t.toFixed(2)} s  luz ${f.luz.toFixed(3)}  contraste ${f.contraste.toFixed(3)}  ${f.pilhas === undefined ? `splats ${f.splats}  triângulos ${f.triangulos}` : `pilhas ${f.pilhas}`}${folha ? '' : `  → fotos/${path.basename(f.arquivo)}`}`);
   if (folha) {
     // junta as fotos numa tira só (o agente lê uma imagem em vez de seis)
-    const lista = path.join(destino, 'folha.txt'), saida = path.join(destino, 'folha.jpg');
-    fs.writeFileSync(lista, r.fotos.map(f => `file '${f.arquivo.replace(/'/g, "'\\''")}'\nduration 1\n`).join(''));
-    const lado = cfg.largura >= cfg.altura ? 3 : Math.min(6, ts.length), linhas = Math.ceil(ts.length / lado);
-    const ff = spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lista, '-vf', `scale=${cfg.largura >= cfg.altura ? 640 : 320}:-2,tile=${lado}x${linhas}:padding=6:color=0x202020`, '-frames:v', '1', '-q:v', '3', saida], { encoding: 'utf8' });
-    for (const f of r.fotos) fs.rmSync(f.arquivo, { force: true }); fs.rmSync(lista, { force: true });
-    console.log(ff.status === 0 ? `→ fotos/folha.jpg (${ts.length} instantes, da esquerda para a direita${linhas > 1 ? ' e de cima para baixo' : ''}: ${ts.map(x => `${x} s`).join(', ')})` : `ERRO ao montar a folha: ${(ff.stderr || '').slice(-200)}`);
+    const ff = montarFolha(r.fotos.map(f => f.arquivo), path.join(destino, 'folha.jpg'), { larguraDoQuadro: cfg.largura >= cfg.altura ? 640 : 320, colunas: cfg.largura >= cfg.altura ? 3 : Math.min(6, ts.length) });
+    for (const f of r.fotos) fs.rmSync(f.arquivo, { force: true });
+    console.log(ff.ok ? `→ fotos/folha.jpg (${ts.length} instantes, da esquerda para a direita${ff.linhas > 1 ? ' e de cima para baixo' : ''}: ${ts.map(x => `${x} s`).join(', ')})` : `ERRO ao montar a folha: ${ff.erro}`);
   }
   const problemas = problemasDasFotos(r.fotos, r.erros);
   for (const x of problemas) console.log(`PROBLEMA: ${x}`);
