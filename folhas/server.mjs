@@ -130,6 +130,7 @@ async function conversa(id, promptDaVez, promptNovo, extra) {
 
 async function produzir(id, { ajuste = null } = {}) {
   let p = ler(id); if (!p || cortado(id)) return;
+  muda(id, x => { x.desde = new Date().toISOString(); x.andamento = null; });   // o relógio do andamento conta daqui
   const pasta = pastaDoProjeto(id), registro = l => { vivo(id); anota(id, l); };
   try {
     // bibliotecas do motor: baixa o que faltar (uma vez)

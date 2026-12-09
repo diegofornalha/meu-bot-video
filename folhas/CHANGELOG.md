@@ -3,6 +3,12 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `folha-de-quadros`) e na marca `folha-de-quadros-v<versão>` do git.
 
+## 0.2.0 — 2026-12-09
+
+### Novo
+- **Barra de andamento e tempo decorrido** em cada folha em produção: a barra corre enquanto o agente e a
+  conferência trabalham, e o relógio conta desde que o trabalho da vez começou.
+
 ## 0.1.0 — 2026-12-08
 
 ### Novo

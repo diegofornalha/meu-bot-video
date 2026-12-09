@@ -41,3 +41,7 @@ a.botao { font: inherit; text-decoration: none; border: 1px solid var(--linha); 
 a.folha { display: block; margin-top: 10px; } a.folha img { display: block; width: 100%; border-radius: 8px; border: 1px solid var(--linha); background: #202020; }
 .quadros { margin: 8px 0; padding-left: 0; list-style: none; font-size: 14px; }
 .quadros li { border-top: 1px solid var(--linha); padding: 5px 0; display: flex; gap: 10px; } .quadros .tempo { color: var(--azul); font: 12px ui-monospace, Menlo, monospace; white-space: nowrap; padding-top: 2px; min-width: 6.5em; text-decoration: none; }
+.barra { height: 8px; border-radius: 999px; background: var(--fundo); border: 1px solid var(--linha); overflow: hidden; margin: 8px 0 2px; } .barra i { display: block; height: 100%; background: var(--azul); }
+.barra.correndo i { width: 28%; animation: corre 1.6s ease-in-out infinite alternate; } @keyframes corre { from { margin-left: 0; } to { margin-left: 72%; } }
+@media (prefers-reduced-motion: reduce) { .barra.correndo i { animation: none; width: 100%; opacity: .35; } }
+.andamento .meta { margin: 2px 0 6px; } .relogio { font-variant-numeric: tabular-nums; }

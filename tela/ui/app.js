@@ -44,6 +44,19 @@ function tabelaPassos(rt) {
     rt.passos.map((p, i) => el('tr', {}, el('td', { class: 'n' }, i + 1), el('td', {}, p.legenda), el('td', { class: 'acoes' }, p.acoes.map(fmt).join(' → '))))));
 }
 
+// ——— andamento: a barra e o tempo decorrido desde que o trabalho começou (os relógios andam sozinhos, de segundo em segundo) ———
+const decorrido = desde => { const s = Math.max(0, Math.floor((Date.now() - new Date(desde).getTime()) / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h} h ${String(m).padStart(2, '0')} min` : m ? `${m} min ${String(s % 60).padStart(2, '0')} s` : `${s} s`; };
+const relogio = desde => el('span', { class: 'relogio', 'data-desde': desde }, decorrido(desde));
+setInterval(() => { for (const r of document.querySelectorAll('.relogio')) r.textContent = decorrido(r.dataset.desde); }, 1000);
+/** A barra do projeto em andamento: com contagem quando o Estúdio sabe quanto falta (render), correndo quando não sabe (agente trabalhando). */
+function andamento(p, contando) {
+  if (!p.desde || p.etapa === 'na-fila') return null;
+  const a = contando && p.andamento?.total ? p.andamento : null;
+  return el('div', { class: 'andamento' },
+    el('div', { class: `barra${a ? '' : ' correndo'}`, role: 'progressbar', 'aria-label': 'Andamento', ...(a ? { 'aria-valuemin': 0, 'aria-valuemax': a.total, 'aria-valuenow': a.feitos } : {}) }, el('i', { style: a ? `width:${Math.round(100 * a.feitos / a.total)}%` : null })),
+    el('p', { class: 'meta' }, a ? `${a.feitos} de ${a.total} quadros · ` : '', 'tempo decorrido: ', relogio(p.desde)));
+}
+
 function cartao(p, e) {
   const [rot, cls] = ETAPAS[p.etapa] || [p.etapa, ''];
   const andando = cls === 'andando';
@@ -69,6 +82,7 @@ function cartao(p, e) {
       !andando ? el('button', { onclick: async () => { await api('DELETE', `/api/projeto/${p.id}`).catch(alerta); atualiza(); } }, 'Apagar') : null));
   }
   if (andando && p.etapa !== 'na-fila' && p.etapa !== 'roteiro') c.append(el('p', { class: 'meta' }, 'O app meu-bot está mexendo sozinho: não use a janela dele até acabar.'));
+  if (andando) { const b = andamento(p, false); if (b) c.append(b); }
   if (p.log?.length && (andando || p.etapa === 'erro')) c.append(el('div', { class: 'log' }, p.log.join('\n')));
   if (p.video) {
     const v = `/projetos/${p.id}/final.mp4?v=${encodeURIComponent(p.atualizado)}`;

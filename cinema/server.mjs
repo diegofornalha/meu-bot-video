@@ -239,6 +239,7 @@ async function renderDoClipe(id) {
 
 async function produzir(id, tarefa) {
   if (!ler(id) || cortado(id)) return;
+  muda(id, x => { x.desde = new Date().toISOString(); x.andamento = null; });   // o relógio do andamento conta daqui
   try {
     if (tarefa.tipo === 'ficha') await fazerFicha(id, tarefa.dica || '');
     else if (tarefa.tipo === 'render') await renderDoClipe(id);

@@ -138,6 +138,7 @@ async function conversa(id, promptDaVez, promptNovo, extra) {
 
 async function produzir(id, { ajuste = null, soRender = false } = {}) {
   let p = ler(id); if (!p || cortado(id)) return;
+  muda(id, x => { x.desde = new Date().toISOString(); x.andamento = null; });   // o relógio do andamento conta daqui
   const pasta = pastaDoProjeto(id), registro = l => { vivo(id); anota(id, l); };
   let portaPx = 0;
   try {
@@ -196,7 +197,8 @@ async function produzir(id, { ajuste = null, soRender = false } = {}) {
       if (g.codigo !== 0 || !fs.existsSync(saida)) throw new Error(`a gravação do filme falhou: ${g.saida.trim().split('\n').slice(-3).join(' · ').slice(0, 400)}`);
     } else {
       registro(`renderizando ${cfg.quadros} quadros em ${cfg.largura} × ${cfg.altura}`);
-      const r = await renderizar({ pasta: cena, cfg, saida, sinal: sinalDe(id), log: registro });
+      let visto = 0;   // a barra do render: no máximo uma gravação do projeto a cada 2 s
+      const r = await renderizar({ pasta: cena, cfg, saida, sinal: sinalDe(id), log: registro, aCada: (feitos, total) => { if (Date.now() - visto > 2000 || feitos === total) { visto = Date.now(); muda(id, x => { x.andamento = { feitos, total }; }); } } });
       registro(`render em ${Math.round(r.segundos)} s`);
     }
     vivo(id);
@@ -209,7 +211,7 @@ async function produzir(id, { ajuste = null, soRender = false } = {}) {
     fs.mkdirSync(ENTREGAS, { recursive: true });
     const entregue = path.join(ENTREGAS, `${id}.mp4`); fs.copyFileSync(saida, entregue);
     const fim = ler(id);
-    muda(id, x => { x.etapa = 'pronto'; x.versao = versao; x.video = arquivo; x.folha = temFolha ? 'folha.jpg' : null; x.entregue = entregue; x.conferencia = c; x.avisos = [...avisos, ...(fim?.faltou ? [`o agente avisa: ${fim.faltou}`] : [])]; });
+    muda(id, x => { x.etapa = 'pronto'; x.andamento = null; x.versao = versao; x.video = arquivo; x.folha = temFolha ? 'folha.jpg' : null; x.entregue = entregue; x.conferencia = c; x.avisos = [...avisos, ...(fim?.faltou ? [`o agente avisa: ${fim.faltou}`] : [])]; });
     registro(`pronto: ${c.segundos} s, ${c.largura} × ${c.altura}, ${c.mb} MB → ${entregue}`);
   } catch (e) {
     if (cortado(id)) return;

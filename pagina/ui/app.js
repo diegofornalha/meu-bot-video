@@ -186,12 +186,19 @@ function mostraRoteiro(id, r, cenas) {
 }
 const cores = p => ['pele', 'camisa', 'gravata', 'cabelo'].map(k => el('span', { class: 'cor', title: k, style: `background:${p[k]}` }));
 const FASES = { 'na fila': 'Na fila: outro vídeo está sendo gerado; este começa sozinho em seguida', 'compondo a trilha': 'Compondo a trilha (gerada em código, sem repetir música)', 'junção com o som': 'Juntando a prévia com o som', 'esperando o motor do estilo': 'Esperando o agente terminar o motor do estilo (só na 1ª vez)', preparando: 'Preparando o motor', 'esperando a vez do render': 'Esperando a vez: a conferência de um motor está renderizando; este começa em seguida', voz: 'Gravando as falas com a voz local', som: 'Fazendo a trilha e os efeitos', render: 'Renderizando os quadros', acabamento: 'Brilho suave e junção com o som', 'verificação': 'Verificando com o kit (movimento, quadros parados, cortes)' };
+// Andamento de um vídeo: a barra anda por etapa (o render é a maior parte) e o relógio conta desde o pedido, de segundo em segundo.
+const AVANCO = { 'na fila': 2, preparando: 5, 'esperando o motor do estilo': 5, voz: 12, 'compondo a trilha': 18, som: 25, 'esperando a vez do render': 32, render: 40, 'junção com o som': 85, acabamento: 85, 'verificação': 93 };
+const decorrido = desde => { const s = Math.max(0, Math.floor((Date.now() - desde) / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h} h ${String(m).padStart(2, '0')} min` : m ? `${m} min ${String(s % 60).padStart(2, '0')} s` : `${s} s`; };
+let inicioDoVideo = null;
+setInterval(() => { const r = document.querySelector('.balao .relogio'); if (r && inicioDoVideo) r.textContent = decorrido(inicioDoVideo); }, 1000);
 function acompanhar(id) {
-  const b = balao('agente', el('span', { class: 'pensando', id: 'fase' }, 'Gerando o vídeo'), el('pre', { id: 'log', class: 'log' }));
+  const barra = el('i', { id: 'barra-i' }), tempo = el('span', { class: 'relogio' }, '');
+  const b = balao('agente', el('span', { class: 'pensando', id: 'fase' }, 'Gerando o vídeo'), el('div', { class: 'barra', role: 'progressbar', 'aria-label': 'Andamento do vídeo' }, barra), el('small', { class: 'andamento-txt' }, 'tempo decorrido: ', tempo), el('pre', { id: 'log', class: 'log' }));
   corpoP(b);
   poll = setInterval(async () => {
     const s = await api(`/api/projeto/${id}`).catch(() => null); if (!s?.job) return;
     const j = s.job; b.querySelector('#fase').textContent = FASES[j.fase] || j.fase; b.querySelector('#log').textContent = j.log.slice(-6).join('\n');
+    barra.style.width = (AVANCO[j.fase] ?? 3) + '%'; if (j.inicio) { inicioDoVideo = j.inicio; tempo.textContent = decorrido(j.inicio); }
     if (j.erro) { clearInterval(poll); b.replaceWith(balao('erro', 'O vídeo não saiu: ' + j.erro, el('pre', { class: 'log' }, j.log.slice(-12).join('\n')))); }
     if (j.pronto) { clearInterval(poll); b.remove(); desenhaEtapas(NA.fim, NA.fim); mostraVideo(id, s.projeto, j); estado(); }
   }, 1500);

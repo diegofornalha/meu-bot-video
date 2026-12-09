@@ -58,6 +58,9 @@ a.botao { font: inherit; text-decoration: none; border: 1px solid var(--linha); 
 .ficha-lida { font-size: 14px; margin: 6px 0; padding: 0; list-style: none; } .ficha-lida li { border-top: 1px solid var(--linha); padding: 4px 0; } .ficha-lida b { color: var(--suave); font-weight: 600; }
 .teste { border: 1px solid var(--amarelo); border-radius: 10px; padding: 12px; margin: 10px 0; }
 .teste img { display: block; max-width: 100%; max-height: 560px; border-radius: 8px; border: 1px solid var(--linha); margin: 8px 0; }
-.barra { height: 8px; border-radius: 999px; background: var(--fundo); border: 1px solid var(--linha); overflow: hidden; margin: 8px 0 2px; } .barra i { display: block; height: 100%; background: var(--azul); }
 details.ficha-lida-caixa { margin: 6px 0; font-size: 14px; } details.ficha-lida-caixa summary { cursor: pointer; color: var(--suave); }
 .teste h4 { margin: 0 0 2px; font-size: 15px; } .teste .nota { font-size: 13px; color: var(--amarelo); margin: 6px 0 0; }
+.barra { height: 8px; border-radius: 999px; background: var(--fundo); border: 1px solid var(--linha); overflow: hidden; margin: 8px 0 2px; } .barra i { display: block; height: 100%; background: var(--azul); }
+.barra.correndo i { width: 28%; animation: corre 1.6s ease-in-out infinite alternate; } @keyframes corre { from { margin-left: 0; } to { margin-left: 72%; } }
+@media (prefers-reduced-motion: reduce) { .barra.correndo i { animation: none; width: 100%; opacity: .35; } }
+.andamento .meta { margin: 2px 0 6px; } .relogio { font-variant-numeric: tabular-nums; }
