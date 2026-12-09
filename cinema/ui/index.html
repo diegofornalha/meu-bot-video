@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estúdio de cinema</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <h1>Estúdio de cinema</h1>
+  <p class="sub">Um plano de cinema de poucos segundos, feito no Blender a partir de uma frase. Você confere a ficha do plano antes da construção e um quadro de teste antes do render.</p>
+  <div id="situacao" class="situacao"></div>
+</header>
+<main>
+  <section class="cartao">
+    <h2>Novo plano</h2>
+    <form id="form-novo">
+      <textarea id="pedido" rows="3" placeholder="O que o plano deve mostrar? Ex.: cinco barras que crescem, 12, 18, 31, 47 e 82, a última em azul; sem texto"></textarea>
+      <p id="receitas" class="meta"></p>
+      <div class="linha">
+        <select id="formato" aria-label="Formato"></select>
+        <label class="campo">Duração <input id="duracao" type="number" inputmode="numeric"> s</label>
+        <button type="submit">Escrever a ficha do plano</button>
+      </div>
+    </form>
+  </section>
+  <section id="lista"></section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

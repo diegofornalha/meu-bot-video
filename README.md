@@ -1,11 +1,12 @@
 # meu-bot-video
 
-Produto de módulos do [meu-bot](https://github.com/diegofornalha/meu-bot) com quatro módulos: **Vídeo cartoon**
+Produto de módulos do [meu-bot](https://github.com/diegofornalha/meu-bot) com cinco módulos: **Vídeo cartoon**
 (vídeos cartoon 3D de divulgação), **Vídeo de tela** (o passo a passo de cada novidade do meu-bot, gravado nas telas
 do próprio app; seção [Vídeo de tela](#vídeo-de-tela)), **Vídeo generativo** (um vídeo a partir de uma frase, gerado
-por código em Three.js + 3DGS, ASCII, pixel art ou os três combinados; seção [Vídeo generativo](#vídeo-generativo)) e
+por código em Three.js + 3DGS, ASCII, pixel art ou os três combinados; seção [Vídeo generativo](#vídeo-generativo)),
 **Folha de quadros** (a história em poucos quadros lado a lado, numa imagem só, sem renderizar vídeo; seção
-[Folha de quadros](#folha-de-quadros)).
+[Folha de quadros](#folha-de-quadros)) e **Vídeo de cinema** (um plano de cinema de poucos segundos, feito no Blender;
+seção [Vídeo de cinema](#vídeo-de-cinema)).
 O app que o abre é o derivado **meu-bot-video-staging** (repositório `meu-bot-video-app`, só ficha e ícone).
 
 O jeito é o do meu-bot: **você escreve uma frase, o agente faz o trabalho**, e nada segue sem o seu OK. Cada avaliação
@@ -16,11 +17,12 @@ Duplo clique em `abrir-estudio.command` (sobe a página em 127.0.0.1:8865 e abre
 
 ## O que tem aqui
 ```
-modulos.json          ficha dos quatro módulos (contrato do meu-bot: cada um com a sua pagina em 127.0.0.1)
+modulos.json          ficha dos cinco módulos (contrato do meu-bot: cada um com a sua pagina em 127.0.0.1)
 modulo/               instalar.sh / desinstalar.sh / testar.sh do Vídeo cartoon (página em 8865)
 modulo-tela/ + tela/               Vídeo de tela (8867)
 modulo-generativo/ + generativo/   Vídeo generativo (8869)
 modulo-folhas/ + folhas/           Folha de quadros (8871); usa a cena e as fotos de generativo/
+modulo-cinema/ + cinema/           Vídeo de cinema (8873); usa o Blender sem janela
 pagina/server.mjs     o Estúdio (Node sem dependências); chama o Claude Code deste Mac em modo não interativo
 pagina/ui/            a interface (tokens de cor do app meu-bot, claro e escuro)
 gostos/GOSTOS.md      o que você considera bom (editável no app); avaliacoes.jsonl = cada 👍/👎 com comentário
@@ -122,6 +124,33 @@ O quarto módulo (`folha-de-quadros`, página "Estúdio de folhas" em 127.0.0.1:
 - Testar à parte: `MEU_BOT_VIDEO_DADOS=/tmp/x PORTA=8872 node folhas/server.mjs`.
   Testes: `node --test folhas/*.test.mjs` (o `ferramentas/checar.sh` roda).
 
+## Vídeo de cinema
+O quinto módulo (`video-cinema`, página "Estúdio de cinema" em 127.0.0.1:8873, pasta `modulo-cinema/` + `cinema/`,
+versão e changelog próprios em `cinema/CHANGELOG.md`, marca `video-cinema-v<x>` no git).
+- **O que faz:** um plano de cinema de 3 a 8 segundos, em 1080p, feito no Blender a partir de uma frase. O caminho é
+  pedido → **ficha do plano** → construção → **quadro de teste** → render → entrega, e para duas vezes para você decidir:
+  na ficha (antes de construir) e no quadro de teste (antes do render, que é a parte cara).
+- **Receitas** (`cinema/receitas.mjs` + `cinema/receitas/<id>.md`): `barras` (gráfico de barras), `domino` e `laco`
+  (fundo em laço perfeito). Cada uma tem uma cena de exemplo que funciona (`cinema/exemplos/<id>.py`), de onde o agente
+  parte. O ofício está em `cinema/MANUAL.md`. Receitas, manual e exemplos são texto e código deste repositório.
+- **Blender sem janela, não o MCP.** O agente escreve `cena.py` (uma função `montar(ctx)` que usa a biblioteca
+  `cinema/base/mbv.py`; contrato em `cinema/CONTRATO.md`) e o Estúdio roda `blender -b --factory-startup` com o palco
+  (`cinema/base/palco.py`). Assim o plano é reproduzível, o "Interromper" mata o processo e o render continua dos quadros
+  que já estão no disco. O único ponto que chama o Blender é `cinema/blender.mjs`; o agente só tem
+  `Bash(node foto.mjs:*)`, nunca `blender` nem `python` soltos.
+- **Como o agente trabalha:** tira fotos da cena (`node foto.mjs --folha 6` monta uma folha de quadros; `--t 1.5,3` tira
+  quadros maiores), olha e corrige. O Estúdio confere por conta própria (erro no Blender, quadro preto ou de uma cor só,
+  cena parada, texto fora do quadro) e pede correção até 3 vezes.
+- **Quadro de teste e teto:** o quadro é renderizado na qualidade do clipe; o tempo dele × o número de quadros dá a
+  estimativa mostrada na aprovação. Se passar do teto (opção `TETO_RENDER`, 30 min), as amostras caem até caber e o
+  quadro é refeito, para você aprovar o que vai sair de verdade (`cinema/render.mjs`, `orcamento`).
+- **Gostos:** lê `<dados>/gostos/GOSTOS.md` (a mesma memória dos outros Estúdios) e `docs/produto.md`.
+- **Entrega:** `<entregas>/cinema/<projeto>.mp4`, sem som. Dados em `<dados>/cinema/projetos/<id>/`.
+- **Blender:** 4.2 ou mais novo. O caminho vem de `MEU_BOT_VIDEO_BLENDER`, do `blender` do `config.json`, dos lugares
+  de costume ou do PATH.
+- Testar à parte: `MEU_BOT_VIDEO_DADOS=/tmp/x PORTA=8874 node cinema/server.mjs`.
+  Testes: `node --test cinema/*.test.mjs` (sem Blender nem agente; o `ferramentas/checar.sh` roda).
+
 ## Onde ficam os dados
 Tudo o que é seu ou é gerado mora **fora do repositório**, em `~/.local/share/meu-bot-video` (ou `MEU_BOT_VIDEO_DADOS`):
 `projetos/`, `gostos/`, `motores/` (os motores de estilo montados) e `.venv` (o Python do render). O app meu-bot baixa
@@ -153,15 +182,13 @@ visuais e um do som, cada um só nos arquivos dele) → **integrador** (junta, c
 conferência completa antes de terminar (`ferramentas/conferir-motor.sh <slug> --video`), e o `montagem.log` e a linha "MOTOR pronto"
 do `server.log` mostram os minutos de cada etapa, para comparar um modo com o outro. Formato da planta: `estilos/CONTRATO.md`.
 
-## Blender (MCP)
-O Estúdio usa o **MCP for Blender** para o agente montar cenários 3D no Blender:
-- add-on `blender_mcp.py` ligado no Blender 4.5 (sobe sozinho em `127.0.0.1:9876` quando o Blender abre);
-- servidor MCP registrado no Claude Code só para esta pasta:
-  `claude mcp add -s local blender -- ~/.local/bin/uv run --directory ~/Desktop/video-mkt-meu-bot/mcp-for-blender mcp-for-blender`;
-- nas chamadas do agente que mexem no Blender: `--allowedTools "mcp__blender__*"`.
-Teste: com o Blender aberto, `claude -p` nesta pasta lê a cena (testado em 25/11/2026).
+## Blender
+Quem usa o Blender é o **Estúdio de cinema**, sempre sem janela (`blender -b`, seção [Vídeo de cinema](#vídeo-de-cinema)).
+O Estúdio de vídeo (cartoon) não usa o Blender.
 
-O render ainda depende do `lemo-opuscar` em `~/Desktop/video-mkt-meu-bot/lemo-opuscar`.
+O **MCP for Blender** (add-on `blender_mcp.py`, servidor em `127.0.0.1:9876` com o Blender aberto) é só uma ferramenta
+de desenvolvimento, para quem quer mexer numa cena à mão pelo Claude Code desta pasta. Nenhum módulo depende dele:
+`claude mcp add -s local blender -- ~/.local/bin/uv run --directory <mcp-for-blender> mcp-for-blender`.
 
 ## Estilos do Grok Bot (Vetor Flat) — adicionados em 25/11/2026
 - `estilos/motores/vetor-flat/` (sem ATO, "Rafael Contra o Relógio") e `estilos/motores/vetor-flat-atos/` (com ATO e barra das 9 etapas,
