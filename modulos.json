@@ -369,6 +369,76 @@
         "Claude Code, Node 22 ou mais novo e ffmpeg neste computador",
         "Placa de vídeo ajuda: sem ela o render usa o processador e demora mais"
       ]
+    },
+    {
+      "id": "video-fantasia",
+      "rotulo": "Vídeo de fantasia",
+      "descricao": "Uma cena curta de animação 3D, de 8 a 20 segundos, feita no Blender a partir de uma frase: bonecos de cabeça grande, montados por peças, atuam num cenário de fantasia com luz de vela, brilho e faíscas, em 3 a 6 planos com corte. Sem voz, sem som e sem texto. O agente escreve o roteiro, você confirma; ele constrói a cena olhando fotos dela, você aprova um quadro de cada plano, e só então o Estúdio renderiza e entrega o MP4.",
+      "versao": "0.1.0",
+      "pasta": "modulo-fantasia",
+      "instalar": "instalar.sh",
+      "desinstalar": "desinstalar.sh",
+      "testar": "testar.sh",
+      "categoria": "Marketing",
+      "exemplos": [
+        "Uma aprendiz de bruxa tenta um feitiço no quarto de poções e um cristal aparece no círculo mágico.",
+        "No pátio do castelo, ao entardecer, um viajante com uma lanterna encontra uma princesa que lhe entrega uma poção.",
+        "Um detetive de chapéu e lupa acha um baú numa biblioteca à luz de velas e leva um susto quando ele brilha."
+      ],
+      "opcoes": [
+        {
+          "chave": "FORMATO",
+          "rotulo": "Formato padrão",
+          "tipo": "texto",
+          "padrao": "horizontal",
+          "ajuda": "horizontal (16:9, 1920 × 1080), vertical (9:16, 1080 × 1920) ou quadrado (1080 × 1080). Dá para trocar em cada cena."
+        },
+        {
+          "chave": "DURACAO",
+          "rotulo": "Duração padrão (s)",
+          "tipo": "numero",
+          "padrao": 12,
+          "ajuda": "De 8 a 20 segundos."
+        },
+        {
+          "chave": "TETO_RENDER",
+          "rotulo": "Teto de render (min)",
+          "tipo": "numero",
+          "padrao": 30,
+          "ajuda": "De 5 a 180 minutos. Se o clipe for levar mais que isto, o Estúdio baixa a qualidade antes de pedir o seu OK."
+        }
+      ],
+      "pagina": {
+        "rotulo": "Estúdio de fantasia",
+        "porta": 8875,
+        "caminho": "/"
+      },
+      "guia": {
+        "paraQue": "Fazer cenas curtas de animação com personagens: uma pequena história de fantasia contada por ação, expressão e corte, para abrir um vídeo, ilustrar uma ideia ou virar um clipe por si só.",
+        "cuidados": [
+          "Cada cena usa o Claude deste computador por 10 a 25 minutos e o Blender por até o teto de render (30 minutos, se você não mudar).",
+          "Enquanto renderiza, o computador fica mais lento.",
+          "Os clipes saem sem voz, sem som e sem texto na tela.",
+          "Os personagens são bonecos montados por peças de um catálogo: não há bichos, monstros nem veículos nesta versão.",
+          "Nada é publicado: o clipe fica na pasta de entregas para você ver e decidir."
+        ],
+        "texto": [
+          "Você escreve o que acontece na cena. O agente devolve o roteiro (história, elenco, cenário e planos); você ajusta e confirma. Ele constrói a cena no Blender, sem abrir janela, e mostra um quadro de cada plano com o tempo que o render vai levar. Com o seu OK, o Estúdio renderiza e entrega o MP4."
+        ]
+      },
+      "passos": [
+        {
+          "id": "abrir",
+          "titulo": "Abra o Estúdio de fantasia",
+          "texto": "Escreva o que acontece na cena e clique em Escrever o roteiro. Confira o roteiro, depois a folha de teste.",
+          "conclui": "manual"
+        }
+      ],
+      "requisitos": [
+        "Blender 4.2 ou mais novo (o Estúdio usa o Blender sem janela; não precisa abrir)",
+        "Claude Code, Node 22 ou mais novo e ffmpeg neste computador",
+        "Placa de vídeo ajuda: sem ela o render usa o processador e demora mais"
+      ]
     }
   ]
 }

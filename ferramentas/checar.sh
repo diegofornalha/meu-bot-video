@@ -1,7 +1,7 @@
 #!/bin/sh
 # Checagem rápida e só de leitura: sintaxe do JS, JSONs, motores e o Estúdio no ar. Não muda nada.
 RAIZ=$(cd "$(dirname "$0")/.." && pwd); cd "$RAIZ"; export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"; ERROS=0
-for f in pagina/server.mjs pagina/minutagem.mjs pagina/voz.mjs pagina/vagas.mjs pagina/vagas.test.mjs ferramentas/*.mjs pagina/ui/app.js tela/*.mjs tela/ui/app.js generativo/*.mjs generativo/ui/app.js generativo/base/*.js generativo/exemplos/*.js cinema/*.mjs cinema/ui/app.js folhas/*.mjs folhas/ui/app.js estilos/catalogo.mjs estilos/motores/*/main.js estilos/motores/*/scene.js; do
+for f in pagina/server.mjs pagina/minutagem.mjs pagina/voz.mjs pagina/vagas.mjs pagina/vagas.test.mjs ferramentas/*.mjs pagina/ui/app.js tela/*.mjs tela/ui/app.js generativo/*.mjs generativo/ui/app.js generativo/base/*.js generativo/exemplos/*.js cinema/*.mjs cinema/ui/app.js fantasia/*.mjs fantasia/ui/app.js folhas/*.mjs folhas/ui/app.js estilos/catalogo.mjs estilos/motores/*/main.js estilos/motores/*/scene.js; do
   [ -f "$f" ] || continue; node --check "$f" 2>/dev/null && echo "ok   js    $f" || { echo "ERRO js    $f"; ERROS=$((ERROS+1)); }; done
 for f in config.json modulos.json estruturas/estruturas.json estilos/catalogo.json estilos/motores/*/estilo.json projetos/*/projeto.json projetos/*/roteiro.json; do
   [ -f "$f" ] || continue; node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))" 2>/dev/null && echo "ok   json  $f" || { echo "ERRO json  $f"; ERROS=$((ERROS+1)); }; done
@@ -54,11 +54,20 @@ OK=""; for i in 1 2 3 4 5 6 7 8 9 10; do curl -fsS -m 1 http://127.0.0.1:8876/ap
 kill $(lsof -tiTCP:8876 -sTCP:LISTEN) 2>/dev/null
 [ -n "$OK" ] && echo "ok   Estúdio de cinema sobe (cópia em pasta com espaço)" || { echo "ERRO Estúdio de cinema não subiu: $(tail -3 "$T/log" | tr '\n' ' ')"; ERROS=$((ERROS+1)); }
 rm -rf "$(dirname "$T")"
+# Estúdio de fantasia: Python da base e dos exemplos (só sintaxe), testes sem Blender nem agente, e a página sobe numa cópia em pasta com espaço
+if command -v python3 >/dev/null 2>&1; then for f in fantasia/base/*.py fantasia/exemplos/*.py; do python3 -c "import ast,sys; ast.parse(open(sys.argv[1], encoding='utf-8').read())" "$f" 2>/dev/null && echo "ok   py    $f" || { echo "ERRO py    $f"; ERROS=$((ERROS+1)); }; done; fi
+T=$(node --test fantasia/*.test.mjs 2>&1); if [ $? -eq 0 ]; then echo "ok   testes do Estúdio de fantasia ($(printf '%s\n' "$T" | sed -n 's/^. pass //p') passaram)"; else printf '%s\n' "$T" | tail -30; echo "ERRO testes do Estúdio de fantasia"; ERROS=$((ERROS+1)); fi
+T=$(mktemp -d)/"com espaco"; mkdir -p "$T" && cp -R fantasia cinema config.json "$T/"
+( cd "$T" && PORTA=8874 MEU_BOT_VIDEO_DADOS="$T/dados" MODULO_OPCOES=/nada node fantasia/server.mjs >"$T/log" 2>&1 & )
+OK=""; for i in 1 2 3 4 5 6 7 8 9 10; do curl -fsS -m 1 http://127.0.0.1:8874/api/estado 2>/dev/null | grep -q '"castelo"' && { OK=1; break; }; sleep 0.5; done
+kill $(lsof -tiTCP:8874 -sTCP:LISTEN) 2>/dev/null
+[ -n "$OK" ] && echo "ok   Estúdio de fantasia sobe (cópia em pasta com espaço)" || { echo "ERRO Estúdio de fantasia não subiu: $(tail -3 "$T/log" | tr '\n' ' ')"; ERROS=$((ERROS+1)); }
+rm -rf "$(dirname "$T")"
 # versão de cada módulo: modulos.json, a seção de cima do changelog dele e (aviso) a marca do git andam juntas.
 # Vídeo cartoon: CHANGELOG.md e marca v<x>; Vídeo de tela: tela/CHANGELOG.md e marca tela-v<x>; Vídeo generativo:
 # generativo/CHANGELOG.md e marca video-generativo-v<x>; Folha de quadros: folhas/CHANGELOG.md e marca folha-de-quadros-v<x>; Vídeo de cinema:
-# cinema/CHANGELOG.md e marca video-cinema-v<x>.
-for par in "video-cartoon CHANGELOG.md v" "video-tela tela/CHANGELOG.md tela-v" "video-generativo generativo/CHANGELOG.md video-generativo-v" "folha-de-quadros folhas/CHANGELOG.md folha-de-quadros-v" "video-cinema cinema/CHANGELOG.md video-cinema-v"; do set -- $par
+# cinema/CHANGELOG.md e marca video-cinema-v<x>; Vídeo de fantasia: fantasia/CHANGELOG.md e marca video-fantasia-v<x>.
+for par in "video-cartoon CHANGELOG.md v" "video-tela tela/CHANGELOG.md tela-v" "video-generativo generativo/CHANGELOG.md video-generativo-v" "folha-de-quadros folhas/CHANGELOG.md folha-de-quadros-v" "video-cinema cinema/CHANGELOG.md video-cinema-v" "video-fantasia fantasia/CHANGELOG.md video-fantasia-v"; do set -- $par
   V=$(node -e "const m=require('$RAIZ/modulos.json').modulos.find(x=>x.id==='$1');console.log(m?m.versao:'')"); [ -n "$V" ] || continue
   C=$(sed -n 's/^## \([0-9][0-9.]*\).*/\1/p' "$2" 2>/dev/null | head -1)
   [ "$V" = "$C" ] && echo "ok   versão $1 $V no modulos.json e no $2" || { echo "ERRO versão $1: modulos.json diz $V e o $2 diz ${C:-nada}"; ERROS=$((ERROS+1)); }

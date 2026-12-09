@@ -1,12 +1,13 @@
 # meu-bot-video
 
-Produto de módulos do [meu-bot](https://github.com/diegofornalha/meu-bot) com cinco módulos: **Vídeo cartoon**
+Produto de módulos do [meu-bot](https://github.com/diegofornalha/meu-bot) com seis módulos: **Vídeo cartoon**
 (vídeos cartoon 3D de divulgação), **Vídeo de tela** (o passo a passo de cada novidade do meu-bot, gravado nas telas
 do próprio app; seção [Vídeo de tela](#vídeo-de-tela)), **Vídeo generativo** (um vídeo a partir de uma frase, gerado
 por código em Three.js + 3DGS, ASCII, pixel art ou os três combinados; seção [Vídeo generativo](#vídeo-generativo)),
 **Folha de quadros** (a história em poucos quadros lado a lado, numa imagem só, sem renderizar vídeo; seção
-[Folha de quadros](#folha-de-quadros)) e **Vídeo de cinema** (um plano de cinema de poucos segundos, feito no Blender;
-seção [Vídeo de cinema](#vídeo-de-cinema)).
+[Folha de quadros](#folha-de-quadros)), **Vídeo de cinema** (um plano de cinema de poucos segundos, feito no Blender;
+seção [Vídeo de cinema](#vídeo-de-cinema)) e **Vídeo de fantasia** (uma cena curta de animação 3D com bonecos, feita
+no Blender; seção [Vídeo de fantasia](#vídeo-de-fantasia)).
 O app que o abre é o derivado **meu-bot-video-staging** (repositório `meu-bot-video-app`, só ficha e ícone).
 
 O jeito é o do meu-bot: **você escreve uma frase, o agente faz o trabalho**, e nada segue sem o seu OK. Cada avaliação
@@ -17,12 +18,13 @@ Duplo clique em `abrir-estudio.command` (sobe a página em 127.0.0.1:8865 e abre
 
 ## O que tem aqui
 ```
-modulos.json          ficha dos cinco módulos (contrato do meu-bot: cada um com a sua pagina em 127.0.0.1)
+modulos.json          ficha dos seis módulos (contrato do meu-bot: cada um com a sua pagina em 127.0.0.1)
 modulo/               instalar.sh / desinstalar.sh / testar.sh do Vídeo cartoon (página em 8865)
 modulo-tela/ + tela/               Vídeo de tela (8867)
 modulo-generativo/ + generativo/   Vídeo generativo (8869)
 modulo-folhas/ + folhas/           Folha de quadros (8871); usa a cena e as fotos de generativo/
 modulo-cinema/ + cinema/           Vídeo de cinema (8873); usa o Blender sem janela
+modulo-fantasia/ + fantasia/       Vídeo de fantasia (8875); usa o Blender sem janela e o que há em cinema/
 pagina/server.mjs     o Estúdio (Node sem dependências); chama o Claude Code deste Mac em modo não interativo
 pagina/ui/            a interface (tokens de cor do app meu-bot, claro e escuro)
 gostos/GOSTOS.md      o que você considera bom (editável no app); avaliacoes.jsonl = cada 👍/👎 com comentário
@@ -150,6 +152,29 @@ versão e changelog próprios em `cinema/CHANGELOG.md`, marca `video-cinema-v<x>
   de costume ou do PATH.
 - Testar à parte: `MEU_BOT_VIDEO_DADOS=/tmp/x PORTA=8874 node cinema/server.mjs`.
   Testes: `node --test cinema/*.test.mjs` (sem Blender nem agente; o `ferramentas/checar.sh` roda).
+
+## Vídeo de fantasia
+O sexto módulo (`video-fantasia`, página "Estúdio de fantasia" em 127.0.0.1:8875, pasta `modulo-fantasia/` +
+`fantasia/`, versão e changelog próprios em `fantasia/CHANGELOG.md`, marca `video-fantasia-v<x>` no git).
+- **O que faz:** uma cena curta de animação 3D, de 8 a 20 segundos, em 1080p, feita no Blender a partir de uma frase:
+  bonecos de cabeça grande, com rosto desenhado, túnica e mãos soltas, atuando num cenário low-poly, em 3 a 6 planos
+  com corte. Sem voz, sem som e sem texto. O caminho é **pedido → roteiro → construção → folha de teste → render →
+  entrega**, com duas paradas suas: o roteiro (antes da construção) e a folha de teste, com um quadro de cada plano
+  (antes do render).
+- **A biblioteca** (`fantasia/base/`): `boneco.py` (bonecos montados por peças e os gestos deles; não há esqueleto,
+  as peças se movem e as mangas acompanham as mãos), `rosto.py` (rostos desenhados por código, com numpy),
+  `cenario.py`, `efeitos.py`, `planos.py` (um plano = um trecho de tempo com a sua câmera) e `pecas.py` (as formas
+  de base). O ofício está em `fantasia/MANUAL.md`, o contrato em `fantasia/CONTRATO.md` e há duas cenas de exemplo
+  que funcionam em `fantasia/exemplos/`. Tudo é texto e código deste repositório.
+- **Em cima do Estúdio de cinema:** quem chama o Blender é o `cinema/blender.mjs`, e o render retomável, o orçamento
+  de tempo e o MP4 são os de `cinema/render.mjs`. Só o palco é outro (`fantasia/base/palco.py`, escolhido por
+  `MBV_PALCO`): ele usa o EEVEE (cerca de 1,5 s por quadro em 1080p) e, em cada quadro, escolhe a câmera do plano,
+  posa os bonecos e chama os efeitos. Nada é quadro-chave nos bonecos: a pose é função do instante.
+- **Conferência:** erro no Blender, planos com buraco ou sobra, quadro preto ou de uma cor só, cena parada e nenhum
+  boneco enquadrado reprovam a cena; o agente tem até duas correções.
+- **Entrega:** `<entregas>/fantasia/<projeto>.mp4`, sem som. Dados em `<dados>/fantasia/projetos/<id>/`.
+- Testar à parte: `MEU_BOT_VIDEO_DADOS=/tmp/x PORTA=8874 node fantasia/server.mjs`.
+  Testes: `node --test fantasia/*.test.mjs` (sem Blender nem agente; o `ferramentas/checar.sh` roda).
 
 ## Onde ficam os dados
 Tudo o que é seu ou é gerado mora **fora do repositório**, em `~/.local/share/meu-bot-video` (ou `MEU_BOT_VIDEO_DADOS`):

@@ -30,9 +30,9 @@ export function blenderDaqui(env = process.env) {
   return { ...vista, serve: versaoServe(vista.versao) };
 }
 
-/** Os argumentos do Blender para rodar o palco. */
+/** Os argumentos do Blender para rodar o palco. MBV_PALCO troca o palco (o Estúdio de fantasia usa o dele, com a mesma conversa). */
 export function argumentosDoPalco({ cena, modo, instantes = null, amostras = null, escala = null, saida = null, de = null, ate = null, prefixo = null }) {
-  const a = ['-b', '--factory-startup', '--python-exit-code', '1', '-P', path.join(AQUI, 'base', 'palco.py'), '--', '--cena', cena, '--modo', modo];
+  const a = ['-b', '--factory-startup', '--python-exit-code', '1', '-P', process.env.MBV_PALCO || path.join(AQUI, 'base', 'palco.py'), '--', '--cena', cena, '--modo', modo];
   if (instantes?.length) a.push('--instantes', instantes.map(t => Number(t).toFixed(3)).join(','));
   for (const [k, v] of Object.entries({ amostras, escala, saida, de, ate, prefixo })) if (v !== null && v !== undefined) a.push(`--${k}`, String(v));
   return a;
