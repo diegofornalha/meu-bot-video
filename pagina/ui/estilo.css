@@ -123,3 +123,5 @@ textarea.coment { resize: vertical; font: inherit; }
 .cartao.cenario { max-width: 640px; } .cartao.cenario .campo { grid-template-columns: 1fr; gap: 4px; }
 .cartao.cenario textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
 .cartao .onde { font-size: 13px; margin: 0; }
+.barra { height: 8px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; margin: 8px 0 4px; } .barra i { display: block; height: 100%; width: 3%; background: var(--accent); transition: width .6s ease; }
+.andamento-txt { color: var(--muted); display: block; } .relogio { font-variant-numeric: tabular-nums; }

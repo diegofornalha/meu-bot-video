@@ -3,6 +3,13 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-generativo`) e na marca `video-generativo-v<versão>` do git.
 
+## 0.5.0 — 2026-12-09
+
+### Novo
+- **Barra de andamento e tempo decorrido** em cada vídeo em produção. No render a barra mostra os quadros prontos
+  ("180 de 360 quadros"); enquanto o agente cria ou corrige a cena ela corre de um lado para o outro. O relógio
+  conta desde que o trabalho da vez começou. O motor pixel art grava o filme por outro caminho e fica sem a contagem.
+
 ## 0.4.0 — 2026-12-06
 
 ### Novo

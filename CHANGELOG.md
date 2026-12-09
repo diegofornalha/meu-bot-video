@@ -3,6 +3,10 @@
 Uma seção por versão, a mais nova em cima, em linguagem de quem usa. A versão é a do `modulos.json` (campo `versao`,
 formato `x.y.z`, como no meu-bot): é por ela que o app mostra o botão **Atualizar** no módulo. Regra em `README.md` › Versões.
 
+## 0.9.0 · 9 dez 2026
+### Novo
+- Ao gerar o vídeo, o balão ganhou uma **barra de andamento** e o **tempo decorrido** desde o pedido. A barra anda por etapa (voz, som, render, acabamento, verificação), não por quadro: o render é o trecho mais longo e ela fica parada nele até terminar.
+
 ## 0.8.0 · 9 dez 2026
 ### Novo
 - O Estúdio monta **dois motores de estilo ao mesmo tempo**. Antes era um por vez: quem criava dois vídeos de estilos novos via o segundo parado "na fila" por cerca de meia hora. O número muda nas opções do módulo ("Motores montados ao mesmo tempo", de 1 a 3); com 1, fica como era.

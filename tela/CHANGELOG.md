@@ -3,6 +3,12 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-tela`) e na marca `tela-v<versão>` do git.
 
+## 0.2.14 — 2026-12-09
+
+### Novo
+- **Barra de andamento e tempo decorrido** enquanto o agente escreve o roteiro e enquanto o passo a passo é gravado,
+  revisado e montado. O relógio conta desde que o trabalho da vez começou.
+
 ## 0.2.13 — 2026-12-06
 
 ### Mudado

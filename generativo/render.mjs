@@ -100,7 +100,7 @@ export function problemasDasFotos(fotos, erros = []) {
 }
 
 /** O vídeo inteiro: cada quadro do palco vai para o ffmpeg. Devolve { quadros, segundos (do render) }. */
-export async function renderizar({ pasta, cfg, saida, sinal = null, log = () => {} }) {
+export async function renderizar({ pasta, cfg, saida, sinal = null, log = () => {}, aCada = null }) {
   const p = await abrirPalco({ pasta, cfg, sinal });
   const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(cfg.fps), '-c:v', 'png', '-i', '-',
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', saida], { stdio: ['pipe', 'ignore', 'pipe'] });
@@ -115,6 +115,7 @@ export async function renderizar({ pasta, cfg, saida, sinal = null, log = () => 
       if (sinal?.aborted) throw new Error('interrompido');
       const q = await p.quadro(i / cfg.fps);
       if (!ff.stdin.write(q.png)) await new Promise(r => ff.stdin.once('drain', r));
+      if (aCada) aCada(i + 1, cfg.quadros);
       if (i && i % (cfg.fps * 2) === 0) log(`render: ${(i / cfg.fps).toFixed(0)} de ${cfg.duracao.toFixed(0)} s`);
       if (p.erros.length) throw new Error(`a cena deu erro no instante ${(i / cfg.fps).toFixed(2)} s: ${p.erros.slice(0, 3).join(' · ')}`);
     }

@@ -35,3 +35,7 @@ button.remover { font-size: 13px; padding: 3px 10px; color: var(--vermelho); } b
 .video img { max-width: 100%; width: 420px; border-radius: 8px; border: 1px solid var(--linha); }
 .caminho { font: 12px ui-monospace, Menlo, monospace; color: var(--suave); word-break: break-all; }
 .vazio { color: var(--suave); text-align: center; padding: 24px; }
+.barra { height: 8px; border-radius: 999px; background: var(--fundo); border: 1px solid var(--linha); overflow: hidden; margin: 8px 0 2px; } .barra i { display: block; height: 100%; background: var(--azul); }
+.barra.correndo i { width: 28%; animation: corre 1.6s ease-in-out infinite alternate; } @keyframes corre { from { margin-left: 0; } to { margin-left: 72%; } }
+@media (prefers-reduced-motion: reduce) { .barra.correndo i { animation: none; width: 100%; opacity: .35; } }
+.andamento .meta { margin: 2px 0 6px; } .relogio { font-variant-numeric: tabular-nums; }

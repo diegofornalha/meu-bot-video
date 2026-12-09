@@ -3,6 +3,14 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-cinema`) e na marca `video-cinema-v<versão>` do git.
 
+## 0.2.0 — 2026-12-09
+
+### Novo
+- **Tempo decorrido** em todo plano em andamento: quanto tempo faz desde que o trabalho da vez começou (a ficha,
+  a construção, o quadro de teste ou o render), contando de segundo em segundo.
+- A barra aparece em todas as etapas em andamento, não só no render: com a contagem de quadros quando o Estúdio
+  sabe quanto falta, e correndo de um lado para o outro enquanto o agente trabalha.
+
 ## 0.1.0 — 2026-12-08
 
 ### Novo

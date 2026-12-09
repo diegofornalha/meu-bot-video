@@ -148,7 +148,7 @@ async function appNoAr(app) { const a = await controle(app).chama('app'); if (a?
 const versaoDe = app => versaoDoApp(app) || noAr[app] || null;
 
 async function escreverRoteiro(id) {
-  const p = muda(id, x => { x.etapa = 'roteiro'; x.erro = null; });
+  const p = muda(id, x => { x.etapa = 'roteiro'; x.erro = null; x.desde = new Date().toISOString(); });
   if (!p) return false;
   anota(id, 'o agente está olhando o app e escrevendo o roteiro');
   entra(id);
@@ -241,6 +241,7 @@ Olhe o app de novo e devolva o roteiro corrigido (mesmo formato), para que cada 
 
 async function produzir(id) {
   const p = ler(id); if (!p?.roteiro || removido(id)) return;
+  muda(id, x => { x.desde = new Date().toISOString(); });   // o relógio do andamento conta daqui
   // cada linha do andamento é também o ponto em que um projeto removido para (a gravação anota a cada passo)
   const pasta = pastaDe(id), registro = l => { vivo(id); anota(id, l); };
   try {
