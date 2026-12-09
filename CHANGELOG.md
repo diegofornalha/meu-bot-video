@@ -3,6 +3,17 @@
 Uma seção por versão, a mais nova em cima, em linguagem de quem usa. A versão é a do `modulos.json` (campo `versao`,
 formato `x.y.z`, como no meu-bot): é por ela que o app mostra o botão **Atualizar** no módulo. Regra em `README.md` › Versões.
 
+## 0.7.0 · 8 dez 2026
+### Novo
+- Etapa nova, **Cenário**, entre a história e o roteiro, para quando a história se passa fora do cenário que o estilo já tem (um consultório, uma loja, uma oficina). No cartão da história, o aviso "precisa de um cenário novo" virou o botão **Criar o cenário desta história**.
+- O agente propõe o cenário a partir do contexto: lê o seu pedido e a história escolhida e diz o lugar, o que se vê e os objetos em que cada cena acontece. Você ajusta o texto, pede outra proposta ou confirma. Nada é construído antes do seu OK.
+- O cenário é construído numa cópia do motor que só aquele vídeo usa: o estilo continua como era para os outros vídeos. O cenário novo passa pela mesma conferência de um motor novo antes de o roteiro sair, e o roteiro já é escrito para o lugar novo.
+- Toda história ganhou também "Criar um cenário próprio para esta história", para trocar o cenário mesmo quando o do estilo serviria. Clonar um vídeo leva o cenário junto.
+### Mudou
+- Cada história proposta diz onde se passa.
+### Saiba antes de usar
+- Criar um cenário usa o Claude deste computador por um bom tempo (estimativa: de 15 a 30 minutos) e só um cenário é criado por vez. Dá para seguir sem ele: "Seguir com o cenário do estilo".
+
 ## 0.6.1 · 3 dez 2026
 ### Corrigido
 - A página do Estúdio volta sozinha se cair: antes ficava fora ("o serviço do módulo parou") até alguém desligar e ligar o módulo.
