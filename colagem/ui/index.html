@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estúdio de colagem</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <h1>Estúdio de colagem</h1>
+  <p class="sub">Uma história real contada num mapa gravado em papel, com recortes, tinta amarela e letras de recorte que caem nas palavras da narração. Você confere o roteiro e as fontes, ouve a narração e aprova uma folha de quadros antes do render.</p>
+  <div id="situacao" class="situacao"></div>
+</header>
+<main>
+  <section class="cartao">
+    <h2>Novo vídeo</h2>
+    <form id="form-novo">
+      <textarea id="pedido" rows="3" placeholder="Que história contar? Ex.: como os Estados Unidos compraram o Alasca da Rússia, em 1867"></textarea>
+      <p class="meta">Serve para histórias reais que andam no mapa: uma compra, uma guerra, uma viagem, uma rota, uma fronteira. O agente pesquisa os fatos e mostra as fontes.</p>
+      <div class="linha">
+        <select id="formato" aria-label="Formato"></select>
+        <select id="narracao" aria-label="Narração">
+          <option value="local">Narrar com a voz local</option>
+          <option value="enviada">Enviar o meu áudio</option>
+        </select>
+        <select id="voz" aria-label="Voz"></select>
+        <label class="campo" id="campo-velocidade">Velocidade <input id="velocidade" type="number" step="0.01" inputmode="decimal"></label>
+        <button type="submit" id="criar">Escrever o roteiro</button>
+      </div>
+      <div class="envio" id="envio">
+        <label>Áudio da narração (mp3, wav, m4a) <input id="audio" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg"></label>
+        <label>Tempo de cada palavra (.json, opcional) <input id="tempos" type="file" accept=".json,application/json"></label>
+      </div>
+    </form>
+  </section>
+  <section id="lista"></section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

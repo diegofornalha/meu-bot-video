@@ -1,13 +1,14 @@
 # meu-bot-video
 
-Produto de módulos do [meu-bot](https://github.com/diegofornalha/meu-bot) com seis módulos: **Vídeo cartoon**
+Produto de módulos do [meu-bot](https://github.com/diegofornalha/meu-bot) com sete módulos: **Vídeo cartoon**
 (vídeos cartoon 3D de divulgação), **Vídeo de tela** (o passo a passo de cada novidade do meu-bot, gravado nas telas
 do próprio app; seção [Vídeo de tela](#vídeo-de-tela)), **Vídeo generativo** (um vídeo a partir de uma frase, gerado
 por código em Three.js + 3DGS, ASCII, pixel art ou os três combinados; seção [Vídeo generativo](#vídeo-generativo)),
 **Folha de quadros** (a história em poucos quadros lado a lado, numa imagem só, sem renderizar vídeo; seção
 [Folha de quadros](#folha-de-quadros)), **Vídeo de cinema** (um plano de cinema de poucos segundos, feito no Blender;
-seção [Vídeo de cinema](#vídeo-de-cinema)) e **Vídeo de fantasia** (uma cena curta de animação 3D com bonecos, feita
-no Blender; seção [Vídeo de fantasia](#vídeo-de-fantasia)).
+seção [Vídeo de cinema](#vídeo-de-cinema)), **Vídeo de fantasia** (uma cena curta de animação 3D com bonecos, feita
+no Blender; seção [Vídeo de fantasia](#vídeo-de-fantasia)) e **Vídeo de colagem** (uma história real contada em cima
+de um mapa, com narração; seção [Vídeo de colagem](#vídeo-de-colagem)).
 O app que o abre é o derivado **meu-bot-video-staging** (repositório `meu-bot-video-app`, só ficha e ícone).
 
 O jeito é o do meu-bot: **você escreve uma frase, o agente faz o trabalho**, e nada segue sem o seu OK. Cada avaliação
@@ -18,13 +19,14 @@ Duplo clique em `abrir-estudio.command` (sobe a página em 127.0.0.1:8865 e abre
 
 ## O que tem aqui
 ```
-modulos.json          ficha dos seis módulos (contrato do meu-bot: cada um com a sua pagina em 127.0.0.1)
+modulos.json          ficha dos sete módulos (contrato do meu-bot: cada um com a sua pagina em 127.0.0.1)
 modulo/               instalar.sh / desinstalar.sh / testar.sh do Vídeo cartoon (página em 8865)
 modulo-tela/ + tela/               Vídeo de tela (8867)
 modulo-generativo/ + generativo/   Vídeo generativo (8869)
 modulo-folhas/ + folhas/           Folha de quadros (8871); usa a cena e as fotos de generativo/
 modulo-cinema/ + cinema/           Vídeo de cinema (8873); usa o Blender sem janela
 modulo-fantasia/ + fantasia/       Vídeo de fantasia (8875); usa o Blender sem janela e o que há em cinema/
+modulo-colagem/ + colagem/         Vídeo de colagem (8881); história no mapa com narração, em Python (sem Blender)
 pagina/server.mjs     o Estúdio (Node sem dependências); chama o Claude Code deste Mac em modo não interativo
 pagina/ui/            a interface (tokens de cor do app meu-bot, claro e escuro)
 gostos/GOSTOS.md      o que você considera bom (editável no app); avaliacoes.jsonl = cada 👍/👎 com comentário
@@ -175,6 +177,35 @@ O sexto módulo (`video-fantasia`, página "Estúdio de fantasia" em 127.0.0.1:8
 - **Entrega:** `<entregas>/fantasia/<projeto>.mp4`, sem som. Dados em `<dados>/fantasia/projetos/<id>/`.
 - Testar à parte: `MEU_BOT_VIDEO_DADOS=/tmp/x PORTA=8874 node fantasia/server.mjs`.
   Testes: `node --test fantasia/*.test.mjs` (sem Blender nem agente; o `ferramentas/checar.sh` roda).
+
+## Vídeo de colagem
+O sétimo módulo (`video-colagem`, página "Estúdio de colagem" em 127.0.0.1:8881, pasta `modulo-colagem/` +
+`colagem/`, versão e changelog próprios em `colagem/CHANGELOG.md`, marca `video-colagem-v<x>` no git).
+- **O que faz:** uma história real contada em cima de um mapa, de 25 a 60 segundos, em 16:9 ou 9:16, com narração: o
+  mapa gravado em papel, a câmera que voa entre lugares de verdade e recortes em retícula, tinta amarela e letras de
+  recorte que caem na palavra em que são ditos. É o único módulo que nasce **da narração**. O caminho é **pedido →
+  roteiro → narração → construção → folha de teste → render → entrega**, com três paradas suas: o roteiro (com as
+  fontes), a narração (você ouve antes de qualquer desenho) e a folha de teste (doze quadros e a tabela das batidas).
+- **Narração:** a voz local (`colagem/voz.py narrar`, o Kokoro do Vídeo cartoon, um trecho por vez com respiros) ou um
+  áudio enviado (`ouvir` transcreve; o agente só divide em batidas, sem reescrever). Nos dois casos o
+  `voz.py alinhar` acha o tempo de cada palavra do roteiro (faster-whisper) e grava o `timing.json`, que é o que a
+  cena lê: `deixa(3, "petróleo")` é o quadro em que a palavra é dita na batida 3.
+- **A base** (`colagem/base/`): `lib.py` (papel, recorte, retícula, tinta, letras de recorte), `atlas.py` (o mapa de
+  qualquer lugar, montado pela configuração `MAPA` da cena com os dados do Natural Earth), `figuras.py` (figuras
+  desenhadas por código), `palco.py` (tempos, câmera, elementos e o desenho de cada quadro) e `rodar.py` (fotos,
+  folha, conferência e render em vários processos, com os efeitos sonoros feitos por código). O agente escreve só a
+  `cena.py` do projeto, a partir de um exemplo que funciona (`colagem/exemplos/alasca`, 16:9, e
+  `colagem/exemplos/acre`, 9:16). O ofício está em `colagem/MANUAL.md` e o contrato em `colagem/CONTRATO.md`.
+- **Quem chama o Python** é só o `colagem/python.mjs`. O agente da cena tem `Read,Write,Edit,Glob,Grep` e
+  `Bash(node foto.mjs:*)`; o do roteiro pesquisa (`WebSearch,WebFetch`) e não roda comando nem escreve arquivo.
+- **Conferência:** erro na cena, `deixa` com palavra que não está na batida, mapa acabando dentro do quadro, texto
+  cortado na borda, quadro vazio e trecho de 2,5 s parado reprovam; o agente tem até duas correções.
+- **O que é baixado** (`colagem/fontes.mjs`, só quando um vídeo precisa): quatro famílias de tipos do Google Fonts
+  (OFL e Apache 2.0) e quatro arquivos do Natural Earth (domínio público), de commit fixo e conferidos por sha256, e
+  um ambiente Python só do módulo (NumPy, OpenCV e Pillow). Tudo em `<dados>/colagem/fontes/`, nada no repositório.
+- **Entrega:** `<entregas>/colagem/<projeto>.mp4`, com som. Dados em `<dados>/colagem/projetos/<id>/`.
+- Testar à parte: `MEU_BOT_VIDEO_DADOS=/tmp/x PORTA=8882 node colagem/server.mjs`.
+  Testes: `node --test colagem/*.test.mjs` (sem Python, voz nem agente; o `ferramentas/checar.sh` roda).
 
 ## Onde ficam os dados
 Tudo o que é seu ou é gerado mora **fora do repositório**, em `~/.local/share/meu-bot-video` (ou `MEU_BOT_VIDEO_DADOS`):
