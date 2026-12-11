@@ -439,6 +439,85 @@
         "Claude Code, Node 22 ou mais novo e ffmpeg neste computador",
         "Placa de vídeo ajuda: sem ela o render usa o processador e demora mais"
       ]
+    },
+    {
+      "id": "video-colagem",
+      "rotulo": "Vídeo de colagem",
+      "descricao": "Uma história real contada em cima de um mapa, de 25 a 60 segundos, com narração: o mapa é gravado em papel, a câmera voa entre os lugares de verdade e recortes, tinta amarela e letras de recorte caem na palavra em que são ditos. O agente pesquisa e escreve o roteiro com as fontes, você confirma; a voz local narra (ou você envia o áudio), você ouve e aprova; ele monta a cena olhando quadros dela, você aprova a folha de teste, e só então o Estúdio renderiza e entrega o MP4 com som.",
+      "versao": "0.1.0",
+      "pasta": "modulo-colagem",
+      "instalar": "instalar.sh",
+      "desinstalar": "desinstalar.sh",
+      "testar": "testar.sh",
+      "categoria": "Marketing",
+      "exemplos": [
+        "Como os Estados Unidos compraram o Alasca da Rússia por uns trocados.",
+        "A primeira volta ao mundo: cinco navios saíram da Espanha em 1519 e só um voltou.",
+        "A viagem de Abraão de Ur até Canaã, seguindo o texto de Gênesis."
+      ],
+      "opcoes": [
+        {
+          "chave": "FORMATO",
+          "rotulo": "Formato padrão",
+          "tipo": "texto",
+          "padrao": "horizontal",
+          "ajuda": "horizontal (16:9, 1920 × 1080) ou vertical (9:16, 1080 × 1920). Dá para trocar em cada vídeo."
+        },
+        {
+          "chave": "VOZ",
+          "rotulo": "Voz padrão",
+          "tipo": "texto",
+          "padrao": "pm_santa",
+          "ajuda": "pm_santa (Santa, masculina e grave), pf_dora (Dora, feminina) ou pm_alex (Alex, masculina). Dá para trocar em cada vídeo."
+        },
+        {
+          "chave": "VELOCIDADE",
+          "rotulo": "Velocidade da voz",
+          "tipo": "numero",
+          "padrao": 0.95,
+          "ajuda": "De 0,8 (mais devagar) a 1,15 (mais depressa)."
+        },
+        {
+          "chave": "PROCESSOS",
+          "rotulo": "Processos do render",
+          "tipo": "numero",
+          "padrao": 0,
+          "ajuda": "De 1 a 6. Com 0, o Estúdio usa metade dos núcleos do computador."
+        }
+      ],
+      "pagina": {
+        "rotulo": "Estúdio de colagem",
+        "porta": 8881,
+        "caminho": "/"
+      },
+      "guia": {
+        "paraQue": "Contar uma história que anda no mapa: uma compra, uma viagem, uma guerra, uma rota, uma fronteira, de história, de geografia ou da Bíblia, em um vídeo curto narrado para Reels, Shorts ou YouTube.",
+        "cuidados": [
+          "Cada vídeo usa o Claude deste computador por 15 a 40 minutos (a pesquisa do roteiro e a montagem da cena).",
+          "Na primeira vez o Estúdio baixa os tipos de letra e os mapas (cerca de 8 MB) e monta um Python só dele (cerca de 180 MB).",
+          "A voz local é a do Vídeo cartoon: sem ela instalada, envie o áudio da narração.",
+          "O agente pesquisa e mostra as fontes, mas pode errar: confira datas, números e nomes no roteiro antes de confirmar.",
+          "Fronteiras e litorais são aproximados (Natural Earth 1:50m); regiões antigas entram como um contorno aproximado.",
+          "Pessoas reais aparecem como figuras genéricas com uma etiqueta de nome, nunca um retrato.",
+          "Nada é publicado: o vídeo fica na pasta de entregas para você ver e decidir."
+        ],
+        "texto": [
+          "Você escreve que história quer contar. O agente pesquisa e devolve o roteiro, com os lugares e as fontes; você ajusta e confirma. A voz narra e você ouve. Ele monta a cena e mostra doze quadros do vídeo. Com o seu OK, o Estúdio renderiza e entrega o MP4 com som."
+        ]
+      },
+      "passos": [
+        {
+          "id": "abrir",
+          "titulo": "Abra o Estúdio de colagem",
+          "texto": "Escreva que história o vídeo deve contar e clique em Escrever o roteiro. Confira o roteiro, ouça a narração, depois olhe a folha de teste.",
+          "conclui": "manual"
+        }
+      ],
+      "requisitos": [
+        "Claude Code, Node 22 ou mais novo e ffmpeg neste computador",
+        "Python 3.9 ou mais novo (o Estúdio monta um ambiente só dele, com NumPy, OpenCV e Pillow)",
+        "Para a voz local: a voz do Vídeo cartoon instalada; sem ela, envie o áudio da narração"
+      ]
     }
   ]
 }
