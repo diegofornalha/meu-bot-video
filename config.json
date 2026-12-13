@@ -1,9 +1,0 @@
-{
-  "lemo": "~/.local/share/meu-bot-video/fontes/lemo-opuscar",
-  "kit": "~/.local/share/meu-bot-video/fontes/ricksclips-style",
-  "entregas": "~/Desktop/video-mkt-meu-bot/entregas",
-  "musicas": "~/.cache/huashu-motion/music/library.json",
-  "viralstick": "~/.local/share/meu-bot-video/fontes/filmes/v15-viralstick",
-  "blender": "~/Applications/Blender.app/Contents/MacOS/Blender",
-  "kokoro": "~/.local/share/meu-bot-video/fontes/lemo-opuscar/core/tts/tts.py"
-}
