@@ -1,0 +1,34 @@
+# A checagem em toda PR, inclusive de fork e em rascunho: só lê o repositório, sem segredo nenhum (o GITHUB_TOKEN é só
+# leitura e não fica no checkout). Roda o ferramentas/checar.sh da própria PR no Linux e no macOS: o manifesto e, pela
+# rede, cada repositório de módulo no commit fixado (todos públicos). Quem mescla é o workflow Entrar.
+name: Testes
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checar:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: ferramentas/checar.sh
+        run: sh ferramentas/checar.sh

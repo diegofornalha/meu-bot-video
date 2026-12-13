@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// PR entra sozinha na main (como no meu-bot). O repositório é privado no plano grátis: não há proteção de branch nem o
-// auto-merge do GitHub, então quem prova e mescla é este script, rodado pelo workflow .github/workflows/entrar.yml.
+// PR entra sozinha na main (como no meu-bot). Aqui não há proteção de branch nem o auto-merge do GitHub ligados,
+// então quem prova e mescla é este script, rodado pelo workflow .github/workflows/entrar.yml.
 // Para cada PR aberta contra a main, na ordem do número, de quem é do repositório, fora de rascunho e sem marca de
 // "não mesclar": espera a Revisão Claude terminar, exige as conversas da revisão resolvidas, junta a PR com a main de
 // agora, roda ferramentas/checar.sh no resultado e, passando, mescla, apaga o branch, aponta para a main as PRs que
-// estavam empilhadas nele e põe a marca v<versão> do modulos.json. Depois olha a fila de novo (a empilhada virou a vez).
+// estavam empilhadas nele e põe a marca <id>-v<versão> de cada módulo que mora numa pasta daqui (entrada `repo` do
+// agregador não ganha marca aqui: a versão e a marca dela são do repositório do módulo). Depois olha a fila de novo.
 //   node ferramentas/entrar.mjs           decide e executa
 //   node ferramentas/entrar.mjs --check   só mostra o que faria (não prova nem mescla)
 // Precisa do gh logado (GH_TOKEN no Actions) e de rodar dentro de um clone com o origin deste repositório.
@@ -13,8 +14,21 @@ import { pathToFileURL } from 'node:url';
 
 export const AUTORES = ['diegofornalha', 'box-grok'];
 export const ROTULO_NAO_MESCLAR = 'nao-mesclar';
-/** O prefixo da marca de versão de cada módulo no git. */
-export const MARCAS = { 'video-cartoon': 'v', 'video-tela': 'tela-v' };
+/** O prefixo da marca de versão de um módulo no git, quando não é o padrão `<id>-v` (ex.: { 'meu-modulo': 'v' }). */
+export const MARCAS = {};
+/**
+ * As marcas de versão que o modulos.json pede neste repositório: uma por módulo que mora numa pasta daqui. Entrada
+ * `repo` (o módulo mora em outro repositório) e entrada sem id ou versão válidos não geram marca.
+ */
+export function marcasDe(modulos) {
+  const out = [];
+  for (const m of Array.isArray(modulos) ? modulos : []) {
+    if (m === null || typeof m !== 'object' || m.repo !== undefined) continue;
+    if (typeof m.id !== 'string' || !/^[a-z][a-z0-9-]{1,40}$/.test(m.id) || typeof m.versao !== 'string' || !/^\d+\.\d+\.\d+$/.test(m.versao)) continue;
+    out.push(`${MARCAS[m.id] ?? `${m.id}-v`}${m.versao}`);
+  }
+  return out;
+}
 const TITULO_NAO_MESCLAR = /n[aã]o\s+mesclar/i;
 
 /** A PR está na fila? `{ entra, motivo }`; `pr` = { autor, deFork, rascunho, rotulos, titulo, base }. */
@@ -50,7 +64,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     git(['checkout', '-q', '--detach', `origin/${PRINCIPAL}`]);
     const m = roda('git', ['-c', 'user.name=entrar', '-c', 'user.email=entrar@users.noreply.github.com', 'merge', '-q', '--no-ff', '--no-edit', pr.sha]);
     if (m.status !== 0) { roda('git', ['merge', '--abort']); return `conflito com a ${PRINCIPAL}: atualize o branch`; }
-    const c = roda('sh', ['ferramentas/checar.sh'], { env: { ...process.env, SEM_MINUTAGEM: '1' } });
+    const c = roda('sh', ['ferramentas/checar.sh']);
     console.log((c.stdout || '').split('\n').filter(l => !l.startsWith('ok ')).join('\n').trim());
     return c.status === 0 ? null : 'a checagem (ferramentas/checar.sh) falhou';
   }
@@ -61,10 +75,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     for (const f of todas.filter(x => x.base === pr.ramo)) { gh(['pr', 'edit', String(f.n), '-R', REPO, '--base', PRINCIPAL]); console.log(`   #${f.n} agora aponta para a ${PRINCIPAL}`); }
     try { gh(['api', '-X', 'DELETE', `repos/${REPO}/git/refs/heads/${pr.ramo}`]); } catch (e) { console.log(`   branch ${pr.ramo} não apagado: ${e.message}`); }
     try {
-      // uma marca por módulo: v<x> do Vídeo cartoon, tela-v<x> do Vídeo de tela
+      // uma marca por módulo em pasta daqui: <id>-v<versão>
       const mods = JSON.parse(Buffer.from(gh(['api', `repos/${REPO}/contents/modulos.json?ref=${sha}`, '--jq', '.content']), 'base64').toString('utf8')).modulos;
-      for (const m of mods) {
-        const marca = `${MARCAS[m.id] ?? `${m.id}-v`}${m.versao}`;
+      for (const marca of marcasDe(mods)) {
         if (roda('gh', ['api', `repos/${REPO}/git/ref/tags/${marca}`]).status !== 0) { gh(['api', '-X', 'POST', `repos/${REPO}/git/refs`, '-f', `ref=refs/tags/${marca}`, '-f', `sha=${sha}`]); console.log(`   marca ${marca} criada`); }
       }
     } catch (e) { console.log(`   marca da versão não criada: ${e.message}`); }

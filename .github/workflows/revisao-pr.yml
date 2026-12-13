@@ -44,12 +44,13 @@ jobs:
             Repositório ${{ github.repository }}, PR #${{ github.event.pull_request.number }}. Responda em português do Brasil.
             Leia a PR com `gh pr view ${{ github.event.pull_request.number }} --comments` e o diff com
             `gh pr diff ${{ github.event.pull_request.number }}`. Checklist:
-            - mudança no módulo sobe a versão no modulos.json e ganha a seção de mesma versão no topo do CHANGELOG.md;
-            - motor de estilo novo ou alterado segue o estilos/CONTRATO.md (arquivos, minutagem, som casado com a imagem)
-              e sobe a `versao` do estilo.json quando o motor muda;
+            Este repositório é um agregador: o modulos.json aponta para o repositório de cada módulo.
+            - entrada `repo` do modulos.json tem URL https de um repositório de módulo, `id` e `commit` de 40 hex, e o
+              commit é o de uma marca de versão (<id>-v<versão>) daquele repositório;
+            - módulo novo ou porta trocada aparece na tabela do README.md (módulo, id, repositório, porta);
+            - código de módulo não entra aqui: a mudança num módulo é PR no repositório dele;
             - nenhum segredo, token, credencial ou caminho pessoal no diff;
-            - erro de comando externo (render, ffmpeg, python, agente) vira texto para a pessoa na tela, não só log;
-            - nada fora do escopo descrito na PR; README e CONTRATO acompanham o que mudou.
+            - nada fora do escopo descrito na PR; o README acompanha o que mudou.
             Publique cada problema como comentário inline na linha certa, curto e com a correção sugerida.
             Se não achar problema, deixe UM comentário na PR dizendo o que conferiu. Não aprove nem peça mudanças
             formalmente (review): só comentários. Não altere arquivos.
