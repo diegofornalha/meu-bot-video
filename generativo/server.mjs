@@ -1,7 +1,7 @@
 // Estúdio generativo do meu-bot-video: a "pagina" do módulo video-generativo (contrato do modulos.json do meu-bot).
-// Um vídeo a partir de uma frase, gerado por código, em dez motores: Three.js + 3DGS (gaussian splats, Spark),
-// ASCII, pixel art (skill pixelcore), Combinado (splats, ASCII e pixels na mesma cena), Sprite stacking (skill sprite-stacking), três de mapa (Mapa animado, Linha do tempo e Mapa em quadrinhos), Corte 3D e Fachada que se abre. O agente escreve a cena olhando fotos dela, o Estúdio confere, renderiza quadro
-// a quadro num Chrome sem janela e entrega o MP4. Contrato da cena em generativo/CONTRATO.md (o do sprite stacking, em CONTRATO-PILHA.md; os de mapa, em CONTRATO-MAPA.md, CONTRATO-LINHA.md e CONTRATO-ILHA.md; o do corte 3D, em CONTRATO-CORTE.md; o da fachada, em CONTRATO-ABRE.md).
+// Um vídeo a partir de uma frase, gerado por código, em onze motores: Three.js + 3DGS (gaussian splats, Spark),
+// ASCII, pixel art (skill pixelcore), Combinado (splats, ASCII e pixels na mesma cena), Sprite stacking (skill sprite-stacking), três de mapa (Mapa animado, Linha do tempo e Mapa em quadrinhos), Corte 3D, Fachada que se abre e Mecanismo desmontado. O agente escreve a cena olhando fotos dela, o Estúdio confere, renderiza quadro
+// a quadro num Chrome sem janela e entrega o MP4. Contrato da cena em generativo/CONTRATO.md (o do sprite stacking, em CONTRATO-PILHA.md; os de mapa, em CONTRATO-MAPA.md, CONTRATO-LINHA.md e CONTRATO-ILHA.md; o do corte 3D, em CONTRATO-CORTE.md; o da fachada, em CONTRATO-ABRE.md; o do mecanismo, em CONTRATO-MECANISMO.md).
 // Só em 127.0.0.1. Com MODULO_PAGINA_TOKEN (arquivo com o token), recusa pedido sem ?token= ou o cookie.
 //   node generativo/server.mjs  →  http://127.0.0.1:8869
 import http from 'node:http'; import net from 'node:net'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import crypto from 'node:crypto';

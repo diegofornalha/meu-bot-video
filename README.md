@@ -79,7 +79,7 @@ changelog próprios em `tela/CHANGELOG.md`, marca `tela-v<x>` no git).
 O terceiro módulo (`video-generativo`, página "Estúdio generativo" em 127.0.0.1:8869, pasta `modulo-generativo/` +
 `generativo/`, versão e changelog próprios em `generativo/CHANGELOG.md`, marca `video-generativo-v<x>` no git).
 
-- **Uma frase vira um vídeo**, em um de dez motores:
+- **Uma frase vira um vídeo**, em um de onze motores:
   - `3dgs`: cena 3D feita de gaussian splats criados por código, com o [Spark](https://sparkjs.dev) 2.4 sobre o three.js 0.187;
   - `ascii`: a cena 3D (malhas ou splats) redesenhada em caracteres, quadro a quadro (`generativo/base/ascii.js`);
   - `pixel`: filme em pixel art pela skill [pixelcore](https://github.com/xikhar/pixelcore) 0.2;
@@ -103,6 +103,9 @@ O terceiro módulo (`video-generativo`, página "Estúdio generativo" em 127.0.0
   - `abre` (Fachada que se abre): algo grande visto do alto abre a fachada em duas metades, a câmera passeia pelos andares e
     tudo se fecha (`CONTRATO-ABRE.md`). Usa o palco e o kit do `corte`, mais torre, móveis, céu, mar e cidade; guia adaptado do
     kit de zeshflow (MIT, mesma licença em arquivo).
+  - `mecanismo` (Mecanismo desmontado): uma máquina se desmonta no ar e se encaixa de volta (`CONTRATO-MECANISMO.md`). Mesmo
+    palco, com as peças de `generativo/base/mecanismo.js`: engrenagens com dente e relação certos, molas, parafusos,
+    rolamentos e a vista explodida; guia adaptado do playbook Mechanical Watch, de Marina (MIT).
 - **O agente olha o que faz:** ele escreve a `cena.js` na pasta do projeto e tira fotos dela (`node foto.mjs --folha 6`)
   até a folha inteira ficar boa. O contrato da cena, com o que do Spark se usa, está em `generativo/CONTRATO.md`.
 - **Conferência e render:** o Estúdio fotografa 5 instantes (erro de página, quadro preto e cena parada reprovam, e o

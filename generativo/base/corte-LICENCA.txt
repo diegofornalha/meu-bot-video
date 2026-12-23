@@ -57,3 +57,9 @@ third-party assets.
 
 The reference videos named in CREDITS.md are not included and belong to their
 owners.
+
+---
+
+As regras de desmontagem e a lista do que olhar nas fotos do motor Mecanismo desmontado (generativo/CONTRATO-MECANISMO.md)
+foram adaptadas do guia "Mechanical exploded view", versão 1.0, de Marina (@itsmarinasid), sob a mesma licença MIT que abre
+este arquivo. O código do motor é próprio.
