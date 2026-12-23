@@ -9,6 +9,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { criarKit, aleatorio } from './corte.js';
 import { pecasDeMecanismo } from './mecanismo.js';
+import { pecasDeBlocos } from './blocos.js';
 
 const cfg = await (await fetch('/palco.json')).json();
 const { largura, altura, fps, duracao } = cfg;
@@ -25,8 +26,9 @@ async function montar() {
   const ceu = new THREE.HemisphereLight('#e6f3ff', '#7a6248', 0.7); scene.add(ceu);
   // o sol acompanha o alvo da câmera: a sombra fica nítida onde se olha
   const sol = new THREE.DirectionalLight('#fff1d8', 2.6); sol.castShadow = true; sol.shadow.mapSize.set(4096, 4096); sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.03; scene.add(sol, sol.target);
-  const avisos = [], kit = criarKit({ THREE, scene, camera, largura, altura, duracao, avisa: a => avisos.includes(a) || avisos.push(a) });
+  const avisos = [], avisa = a => avisos.includes(a) || avisos.push(a), kit = criarKit({ THREE, scene, camera, largura, altura, duracao, avisa });
   const ajuste = { desfoque: 0 }; Object.assign(kit, pecasDeMecanismo({ THREE, kit, scene, ceu, sol, ajuste }));
+  if (cfg.motor === 'blocos') Object.assign(kit, pecasDeBlocos({ THREE, kit, scene, renderer, ceu, sol, largura, altura, duracao, aleatorio, avisa }));
   const mod = await import('/cena.js');
   if (typeof mod.criar !== 'function') throw new Error('a cena.js precisa exportar a função criar(ctx)');
   const cena = await mod.criar({ THREE, scene, camera, renderer, kit, sol, ceu, largura, altura, fps, duracao, aleatorio });

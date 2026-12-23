@@ -3,6 +3,17 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-generativo`) e na marca `video-generativo-v<versão>` do git.
 
+## 0.10.0 — 2026-12-23
+
+### Novo
+- Motor **Cidade de blocos**: um desenho 3D com bonecos e bichos de blocos, no jeito dos vídeos "nesta cidade…". Uma regra
+  maluca, planos rápidos, uma palavra por vez na tela e um final engraçado. Tem 14 bichos, bonecos com poses e caras, um
+  bairro inteiro, comida e moedas.
+
+### Saiba antes de usar
+- Sai sem som: a história vai na legenda. Narração e música ficam para uma próxima versão.
+- Peça de 12 a 40 segundos.
+
 ## 0.9.0 — 2026-12-23
 
 ### Novo
