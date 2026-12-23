@@ -360,3 +360,17 @@ test('mecanismo: engrenagens engatadas não se atravessam em nenhuma posição, 
   for (const [za, zb, fi] of [[8, 8, 0.4], [8, 40, 0], [14, 42, 0], [14, 42, Math.PI], [12, 25, 0.9], [20, 20, -2]]) { const A = perfilDeEngrenagem(za, 0.2), B = perfilDeEngrenagem(zb, 0.2), d = (za + zb) * 0.1; for (let k = 0; k < 12; k++) { const ta = 0.3 + k * Math.PI * 2 / za / 12, a = poe(A, ta, 0, 0), b = poe(B, anguloEngatado(za, zb, fi, ta), Math.cos(fi) * d, Math.sin(fi) * d); assert.ok(!a.some(q => dentro(q, b)) && !b.some(q => dentro(q, a)), `${za}/${zb} em ${fi}, passo ${k}`); } assert.ok(Math.abs(anguloEngatado(za, zb, fi, 1) - anguloEngatado(za, zb, fi, 0) + za / zb) < 1e-9); }
   for (const n of [1, 4, 9]) for (let i = 0; i < n; i++) { assert.equal(naFila(0, i, n), 0); assert.ok(Math.abs(naFila(1, i, n) - 1) < 1e-9); } assert.ok(naFila(0.3, 0, 4) > naFila(0.3, 1, 4));
 });
+
+import { palavrasNoTempo, noArco, planoEm, mola } from './base/blocos.js';
+test('motor cidade de blocos: contrato, prompt e palco; o contrato só promete peça, pose, bicho e coisa que existe', () => {
+  const p = validaPedido({ pedido: 'uma cidade onde o ônibus é um leão', motor: 'blocos', duracao: 20 }), contrato = fs.readFileSync(contratoDe('blocos'), 'utf8'), t = promptDe(p, { contrato });
+  assert.equal(p.motor, 'blocos'); assert.match(contratoDe('blocos'), /CONTRATO-BLOCOS\.md$/); assert.equal(PALCOS.blocos, 'corte.html'); assert.deepEqual(faltando('blocos', { MEU_BOT_VIDEO_DADOS: '/nada' }), ['three']);
+  for (const x of ['o ônibus é um leão', MOTORES.blocos.rotulo, contrato, 'até 46 palavras', 'blocos.js']) assert.ok(t.includes(x), x.slice(0, 40)); assert.ok(!t.includes('undefined'));
+  const l = f => fs.readFileSync(new URL(`./base/${f}`, import.meta.url), 'utf8'), b = l('blocos.js'), kit = l('corte.js').match(/const kit = \{([^}]*)\}/)[1] + b.match(/return \{ (clima[^}]*)\}/)[1]; for (const [, n] of contrato.matchAll(/kit\.(\w+)\(/g)) assert.match(kit, new RegExp(`\\b${n}\\b`), n);
+  // as listas de nomes da tabela, uma a uma, têm de ser chaves do código
+  for (const [, nomes] of contrato.matchAll(/(?:cabelo: |^\| `b\.pose[^|]*\| |caras: |cor \}\)` \| |coisa\(tipo\)` \| |tipo: (?=redonda))([a-z]+(?:, [a-z]+){2,})/gm)) for (const n of nomes.split(', ')) assert.match(b, new RegExp(`\\b${n}(:|')|'${n}'`), n);
+});
+test('cidade de blocos: a legenda reparte a frase sem perder palavra e sem buraco no tempo', () => {
+  const f = 'Nesta cidade, o ônibus é um leão.', q = palavrasNoTempo(f, 1, 4); assert.equal(q.map(x => x.texto).join(' '), f); assert.equal(q[0].de, 1); assert.ok(Math.abs(q.at(-1).ate - 4) < 1e-9); q.slice(1).forEach((x, i) => assert.equal(x.de, q[i].ate)); assert.ok(q.some(x => x.texto === 'o ônibus')); for (const x of ['a', 'é um', 'ele é']) assert.equal(palavrasNoTempo(x, 0, 1).map(y => y.texto).join(' '), x);
+  assert.deepEqual(noArco([0, 1, 0], [4, 0, 2], 3, 0), [0, 1, 0]); assert.deepEqual(noArco([0, 1, 0], [4, 0, 2], 3, 1), [4, 0, 2]); assert.equal(noArco([0, 0, 0], [4, 0, 2], 3, 0.5)[1], 3); assert.deepEqual([0, 1.9, 2, 9].map(t => planoEm([{ t: 0 }, { t: 2 }, { t: 5 }], t)), [0, 0, 1, 2]); assert.equal(mola(0), 0); assert.equal(mola(1), 1);
+});

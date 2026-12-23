@@ -45,7 +45,7 @@ export const pastaDe = (nome, env = process.env) => path.join(pastaDasFontes(env
 export const tem = (nome, env = process.env) => fs.existsSync(path.join(pastaDe(nome, env), FONTES[nome].prova));
 export const estado = (env = process.env) => Object.fromEntries(Object.entries(FONTES).map(([k, f]) => [k, { rotulo: f.rotulo, versao: f.versao, licenca: f.licenca, instalado: tem(k, env) }]));
 /** Quais fontes cada motor usa. */
-export const DO_MOTOR = { '3dgs': ['three', 'spark'], ascii: ['three', 'spark'], misto: ['three', 'spark'], pixel: ['pixelcore'], pilha: ['sprite-stacking', 'python-pilha'], mapa: [], linha: [], ilha: [], corte: ['three'], abre: ['three'], mecanismo: ['three'] };   // os três de mapa usam só o que vem no repositório (base/mapa)
+export const DO_MOTOR = { '3dgs': ['three', 'spark'], ascii: ['three', 'spark'], misto: ['three', 'spark'], pixel: ['pixelcore'], pilha: ['sprite-stacking', 'python-pilha'], mapa: [], linha: [], ilha: [], corte: ['three'], abre: ['three'], mecanismo: ['three'], blocos: ['three'] };   // os três de mapa usam só o que vem no repositório (base/mapa)
 /** O python do ambiente do fatiador (existe depois de `baixar('python-pilha')`). */
 export const pythonDaPilha = (env = process.env) => path.join(pastaDe('python-pilha', env), process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
 
