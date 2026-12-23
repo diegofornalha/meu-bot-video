@@ -345,3 +345,18 @@ test('motor fachada que se abre: usa o palco e o kit do corte 3D, com contrato e
   const kit = fs.readFileSync(new URL('./base/corte.js', import.meta.url), 'utf8').match(/const kit = \{([^}]*)\}/)[1]; for (const [, n] of contrato.matchAll(/kit\.(\w+)\(/g)) assert.match(kit, new RegExp(`\\b${n}\\b`), n);
   assert.match(fs.readFileSync(new URL('./base/corte-LICENCA.txt', import.meta.url), 'utf8'), /2026 zeshflow/);
 });
+
+import { perfilDeEngrenagem, anguloEngatado, naFila } from './base/mecanismo.js';
+import { DE_DENTRO } from './motores.mjs';
+test('motor mecanismo: contrato, prompt e palco; o contrato só promete peça que existe', () => {
+  const p = validaPedido({ pedido: 'como a chave abre um cadeado', motor: 'mecanismo', duracao: 15 }), contrato = fs.readFileSync(contratoDe('mecanismo'), 'utf8'), t = promptDe(p, { contrato });
+  assert.equal(p.motor, 'mecanismo'); assert.match(contratoDe('mecanismo'), /CONTRATO-MECANISMO\.md$/); for (const m of DE_DENTRO) { assert.equal(PALCOS[m], 'corte.html'); assert.deepEqual(faltando(m, { MEU_BOT_VIDEO_DADOS: '/nada' }), ['three']); }
+  for (const x of ['abre um cadeado', MOTORES.mecanismo.rotulo, contrato, 'CONTRATO-CORTE.md` com Read', 'mecanismo.js']) assert.ok(t.includes(x), x.slice(0, 40)); assert.ok(!t.includes('undefined'));
+  const l = f => fs.readFileSync(new URL(`./base/${f}`, import.meta.url), 'utf8'), kit = l('corte.js').match(/const kit = \{([^}]*)\}/)[1] + l('mecanismo.js').match(/return \{ (estudio[^}]*)\}/)[1]; for (const [, n] of contrato.matchAll(/kit\.(\w+)\(/g)) assert.match(kit, new RegExp(`\\b${n}\\b`), n);
+});
+test('mecanismo: engrenagens engatadas não se atravessam em nenhuma posição, e giram na relação certa', () => {
+  const dentro = ([x, y], p) => { let d = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > y !== p[j][1] > y && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) d = !d; return d; };
+  const poe = (p, a, dx, dy) => p.map(([x, y]) => [x * Math.cos(a) - y * Math.sin(a) + dx, x * Math.sin(a) + y * Math.cos(a) + dy]);
+  for (const [za, zb, fi] of [[8, 8, 0.4], [8, 40, 0], [14, 42, 0], [14, 42, Math.PI], [12, 25, 0.9], [20, 20, -2]]) { const A = perfilDeEngrenagem(za, 0.2), B = perfilDeEngrenagem(zb, 0.2), d = (za + zb) * 0.1; for (let k = 0; k < 12; k++) { const ta = 0.3 + k * Math.PI * 2 / za / 12, a = poe(A, ta, 0, 0), b = poe(B, anguloEngatado(za, zb, fi, ta), Math.cos(fi) * d, Math.sin(fi) * d); assert.ok(!a.some(q => dentro(q, b)) && !b.some(q => dentro(q, a)), `${za}/${zb} em ${fi}, passo ${k}`); } assert.ok(Math.abs(anguloEngatado(za, zb, fi, 1) - anguloEngatado(za, zb, fi, 0) + za / zb) < 1e-9); }
+  for (const n of [1, 4, 9]) for (let i = 0; i < n; i++) { assert.equal(naFila(0, i, n), 0); assert.ok(Math.abs(naFila(1, i, n) - 1) < 1e-9); } assert.ok(naFila(0.3, 0, 4) > naFila(0.3, 1, 4));
+});

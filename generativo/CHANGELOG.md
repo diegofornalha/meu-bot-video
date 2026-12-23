@@ -3,6 +3,17 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-generativo`) e na marca `video-generativo-v<versão>` do git.
 
+## 0.9.0 — 2026-12-23
+
+### Novo
+- Motor **Mecanismo desmontado**: uma máquina (cadeado, motor, caixa de engrenagens) se desmonta no ar peça por peça, a câmera
+  passa entre as peças trabalhando e tudo se encaixa de volta, pronto para repetir em laço. As engrenagens giram na relação e
+  no sentido certos, com os dentes encaixados.
+
+### Saiba antes de usar
+- Sai sem som. A máquina é uma maquete que explica o princípio, não o projeto de um produto real.
+- Peça de 12 a 24 segundos.
+
 ## 0.8.0 — 2026-12-23
 
 ### Novo

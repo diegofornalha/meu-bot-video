@@ -6,7 +6,9 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { criarKit, aleatorio } from './corte.js';
+import { pecasDeMecanismo } from './mecanismo.js';
 
 const cfg = await (await fetch('/palco.json')).json();
 const { largura, altura, fps, duracao } = cfg;
@@ -24,6 +26,7 @@ async function montar() {
   // o sol acompanha o alvo da câmera: a sombra fica nítida onde se olha
   const sol = new THREE.DirectionalLight('#fff1d8', 2.6); sol.castShadow = true; sol.shadow.mapSize.set(4096, 4096); sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.03; scene.add(sol, sol.target);
   const avisos = [], kit = criarKit({ THREE, scene, camera, largura, altura, duracao, avisa: a => avisos.includes(a) || avisos.push(a) });
+  const ajuste = { desfoque: 0 }; Object.assign(kit, pecasDeMecanismo({ THREE, kit, scene, ceu, sol, ajuste }));
   const mod = await import('/cena.js');
   if (typeof mod.criar !== 'function') throw new Error('a cena.js precisa exportar a função criar(ctx)');
   const cena = await mod.criar({ THREE, scene, camera, renderer, kit, sol, ceu, largura, altura, fps, duracao, aleatorio });
@@ -35,6 +38,8 @@ async function montar() {
   const comp = new EffectComposer(renderer, alvo); comp.setPixelRatio(1); comp.setSize(largura, altura);
   comp.addPass(new RenderPass(scene, camera));
   const ao = new GTAOPass(scene, camera, largura, altura); ao.updateGtaoMaterial({ radius: 0.7, distanceExponent: 1.4, thickness: 1, scale: 1.1, samples: 16 }); ao.blendIntensity = 0.9; comp.addPass(ao);
+  // só o mecanismo pede desfoque de lente: o que está longe do ponto olhado sai de foco
+  const foco = ajuste.desfoque ? new BokehPass(scene, camera, { focus: 10, aperture: 0.0005 * ajuste.desfoque, maxblur: 0.006 }) : null; if (foco) comp.addPass(foco);
   comp.addPass(new OutputPass()); Math.random = acasoDoNavegador;
 
   const sctx = sobre.getContext('2d'), mini = new OffscreenCanvas(32, 32), mctx = mini.getContext('2d', { willReadFrequently: true });
@@ -49,6 +54,7 @@ async function montar() {
     const { alvo: a, distancia } = kit.olhar, r = Math.min(45, Math.max(6, distancia * 0.75));
     sol.target.position.copy(a); sol.position.copy(a).add(kit.direcaoDoSol.clone().multiplyScalar(80));
     Object.assign(sol.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 170 }); sol.shadow.camera.updateProjectionMatrix(); sol.target.updateMatrixWorld(); sol.updateMatrixWorld();
+    if (foco) foco.uniforms.focus.value = distancia;
     renderer.info.autoReset = false; renderer.info.reset(); comp.render(0);
     sctx.clearRect(0, 0, largura, altura); sctx.save(); kit.desenhaTextos(sctx, t); sctx.restore();
     if (cena.sobrepor) { sctx.save(); cena.sobrepor(sctx, t, { largura, altura, duracao }); sctx.restore(); }
