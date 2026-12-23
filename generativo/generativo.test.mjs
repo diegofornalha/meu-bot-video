@@ -4,7 +4,7 @@ import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'
 import { celulas, grade, RAMPA } from './base/ascii.js';
 import { posterizar, gradeDePixels } from './base/pixel.js';
 import { MOTORES, FORMATOS, validaPedido, validaResposta, promptCena, promptPixel, promptAjuste, prepararPasta, ferramentasDe } from './motores.mjs';
-import { arquivoDaRota, acertaCfg, problemasDasFotos } from './render.mjs';
+import { arquivoDaRota, acertaCfg, problemasDasFotos, PALCOS } from './render.mjs';
 import { lerArgs, espalhados } from './quadro.mjs';
 import { FONTES, DO_MOTOR, pastaDe, faltando } from './fontes.mjs';
 import { candidatos } from './navegador.mjs';
@@ -139,7 +139,7 @@ test('fontes: versão fixa, sha256 nos pacotes do npm e pasta por versão dentro
   const env = { MEU_BOT_VIDEO_DADOS: '/tmp/dados-que-nao-existem' };
   assert.equal(pastaDe('spark', env), `/tmp/dados-que-nao-existem/generativo/fontes/spark-${FONTES.spark.versao}`);
   assert.deepEqual(faltando('pixel', env), ['pixelcore']);
-  for (const m of Object.keys(MOTORES)) assert.ok(DO_MOTOR[m]?.length, m);
+  for (const m of Object.keys(MOTORES)) assert.ok(['mapa', 'linha', 'ilha'].includes(m) ? DO_MOTOR[m].length === 0 : DO_MOTOR[m]?.length, m);
 });
 test('salvar: nome legível com a versão, e nunca por cima de um arquivo que já existe', () => {
   const p = { titulo: 'Coração: do ASCII à luz!', pedido: 'x', versao: 3 };
@@ -255,4 +255,70 @@ test('motor pilha: o palco é o pilha.html; a conferência reprova o vídeo sem 
   const foto = (pilhas, igual) => ({ t: 1, luz: 0.3, contraste: 0.1, pilhas, igualAoAnterior: igual });
   assert.match(problemasDasFotos([foto(0, false), foto(0, false)]).join(' '), /nenhuma pilha/);
   assert.deepEqual(problemasDasFotos([foto(3, false), foto(3, false)]), []);
+});
+
+// ——— motor Mapa animado ———
+import { cameraEm, projeta, vaoMaximo, cortarLegendas, acertaFilme, CAMADAS } from './base/mapa.js';
+import { promptMapa, DE_MAPA } from './motores.mjs';
+
+const PAISES = JSON.parse(fs.readFileSync(new URL('./base/mapa/paises.json', import.meta.url), 'utf8')), EM_PE = { largura: 1080, altura: 1920 };
+const filmeMinimo = (extra = {}) => ({ camera: [{ t: 0, lon: -50, lat: -10, vao: 40 }], camadas: [{ tipo: 'pais', nome: 'Brasil', cor: '#39d353', de: 0 }], legendas: [[0, 2, 'O Brasil visto de cima']], ...extra });
+
+test('mapa: a cena de exemplo passa na conferência, e a lista de nomes é a dos contornos', async () => {
+  const { criar } = await import('./exemplos/mapa.js'), f = acertaFilme(await criar({}), { paises: PAISES });
+  assert.ok(f.camera.length > 2 && f.camadas.length > 5);
+  assert.deepEqual(fs.readFileSync(new URL('./base/mapa/paises.txt', import.meta.url), 'utf8').trim().split('\n'), Object.keys(PAISES));
+  for (const n of ['Brasil', 'Estados Unidos', 'Egito', 'Israel', 'República Democrática do Congo']) assert.ok(PAISES[n], n);
+});
+test('mapa: a câmera chega na chave na hora, espera quando há "corre" e nunca mostra a borda do mapa', () => {
+  const chaves = [{ t: 0, lon: 0, lat: 0, vao: 40 }, { t: 10, lon: 60, lat: 20, vao: 40, corre: 2 }];
+  assert.ok(Math.abs(cameraEm(chaves, 7.9, EM_PE).lon) < 0.5); assert.ok(Math.abs(cameraEm(chaves, 10, EM_PE).lon - 60) < 0.5);
+  for (const c of [{ lat: 89, vao: 30 }, { lat: -89, vao: 60 }, { lat: 40, vao: 300 }]) for (const giro of [-4, 0, 4]) {
+    const cam = cameraEm([{ t: 0, lon: 0, giro, ...c }], 1, EM_PE), norte = projeta(cam, cam.lon, 90, EM_PE), sul = projeta(cam, cam.lon, -90, EM_PE), em = ([x0, y0], x) => y0 + (x - x0) * Math.tan(cam.giro);   // a altura da borda inclinada em cada lado do quadro
+    assert.ok([0, 1080].every(x => em(norte, x) <= 1 && em(sul, x) >= 1919), JSON.stringify([c, giro, norte, sul]));
+  }
+  assert.equal(vaoMaximo(1080, 1920), 90);
+});
+test('mapa: a projeção põe o lugar da câmera no meio e resolve a volta dos 180 graus', () => {
+  const cam = { lon: 190, lat: 0, giro: 0, k: 10 };
+  assert.deepEqual(projeta(cam, 190, 0, EM_PE), [540, 960]); assert.deepEqual(projeta(cam, -170, 0, EM_PE), [540, 960]);
+  assert.deepEqual(projeta(cam, 180, 10, EM_PE), [440, 860]);
+});
+test('mapa: legendas em pedaços curtos, sem palavra solta no fim, do começo ao fim da frase', () => {
+  const l = cortarLegendas([[1, 5, 'Treze navios saem de Lisboa rumo às'], [6, 7, 'Fim']]);
+  assert.deepEqual(l.map(x => x.texto), ['Treze navios saem', 'de Lisboa rumo às', 'Fim']);
+  assert.equal(l[0].de, 1); assert.ok(Math.abs(l[1].ate - 5) < 1e-9);
+});
+test('mapa: o filme com erro é recusado dizendo tudo o que falta de uma vez', () => {
+  assert.doesNotThrow(() => acertaFilme(filmeMinimo(), { paises: PAISES }));
+  const ruim = filmeMinimo({ camera: [{ t: 0, lon: 170, lat: 0, vao: 40 }, { t: 2, lon: -170, lat: 0, vao: 5 }], camadas: [{ tipo: 'pais', nome: 'Brazil', cor: 'verde', de: 0 }, { tipo: 'nuvem', de: 0 }, { tipo: 'rota', pontos: [[0, 0]], de: 1, ate: 1 }], legendas: [[0, 2, 'a'], [1, 3, 'b']] });
+  assert.throws(() => acertaFilme(ruim, { paises: PAISES }), e => { for (const x of ['volta no mundo', 'borra', '"Brazil"', '#rrggbb', 'tipo desconhecido', 'pontos', '"ate"', 'legendas[1]']) assert.ok(e.message.includes(x), x); return true; });
+});
+test('motor mapa: pasta, palco, contrato e prompt; pesquisa só pela busca e não precisa baixar nada', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mbv-mapa-'));
+  try {
+    const p = validaPedido({ pedido: 'por que o canal de Suez importa', motor: 'mapa', duracao: 20 }), cena = prepararPasta(p, tmp);
+    assert.match(fs.readFileSync(path.join(cena, 'cena.js'), 'utf8'), /camadas/); assert.deepEqual(faltando('mapa', { MEU_BOT_VIDEO_DADOS: '/nada' }), []);
+    assert.match(arquivoDaRota('/', { pasta: '/p', three: '/t', spark: '/s', inicio: PALCOS.mapa }), /base\/mapa\.html$/);
+    const contrato = fs.readFileSync(contratoDe('mapa'), 'utf8'), t = promptDe(p, { contrato });
+    assert.match(contratoDe('mapa'), /CONTRATO-MAPA\.md$/); assert.equal(t, promptMapa(p, { contrato }));
+    for (const x of ['canal de Suez', 'até 50 palavras', 'paises.txt', 'node foto.mjs --folha 10']) assert.ok(t.includes(x), x);
+    for (const k of Object.keys(CAMADAS)) assert.ok(contrato.includes('| `' + k + '` |'), k);
+    assert.match(ferramentasDe('mapa'), /WebSearch/); assert.doesNotMatch(ferramentasDe('mapa'), /WebFetch/); assert.doesNotMatch(ferramentasDe('3dgs'), /WebSearch/);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  const foto = camadas => ({ t: 1, luz: 0.3, contraste: 0.1, camadas, avisos: [], igualAoAnterior: false });
+  assert.match(problemasDasFotos([foto(0), foto(0)]).join(' '), /nenhuma camada/); assert.deepEqual(problemasDasFotos([foto(2), foto(0)]), []);
+});
+test('motores linha e ilha: palco, contrato, exemplo e prompt de cada um; nada para baixar', async () => {
+  const { criar: linha } = await import('./exemplos/linha.js'), { criar: ilha } = await import('./exemplos/ilha.js'), l = await linha(), i = await ilha();
+  assert.ok(PAISES[l.pais] && l.anos.length >= 2 && typeof l.bandeira === 'function'); assert.ok(i.cenas[0].de === 0 && i.elenco.length <= 5);
+  for (const [m, pede] of [['linha', 'foto.legenda'], ['ilha', 'virada engraçada']]) {
+    const p = validaPedido({ pedido: 'a história do Paraguai', motor: m, duracao: 20 }), contrato = fs.readFileSync(contratoDe(m), 'utf8'), t = promptDe(p, { contrato });
+    assert.equal(p.motor, m); assert.deepEqual(faltando(m, { MEU_BOT_VIDEO_DADOS: '/nada' }), []); assert.ok(t.includes(pede) && t.includes(MOTORES[m].rotulo) && t.includes(contrato), m);
+    assert.ok(!t.includes('undefined'), m); assert.ok(fs.existsSync(new URL(`./base/${PALCOS[m]}`, import.meta.url))); assert.match(ferramentasDe(m), /WebSearch/);
+  }
+  for (const m of Object.keys(DE_MAPA)) assert.ok(MOTORES[m] && PALCOS[m], m);
+});
+test('mapa em quadrinhos: a legenda sai uma palavra por vez', () => {
+  assert.deepEqual(cortarLegendas([[0, 2, 'E ninguém acha']], 1).map(x => x.texto), ['E', 'ninguém', 'acha']);
 });

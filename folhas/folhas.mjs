@@ -7,8 +7,9 @@ import { espalhados } from '../generativo/quadro.mjs';
 import { slug } from '../generativo/salvar.mjs';
 
 export { FORMATOS };
-/** Os motores que fazem folha: os que têm fotos da cena. O pixel art (pixelcore) grava o filme inteiro e fica de fora. */
-export const MOTORES = Object.fromEntries(Object.entries(TODOS).filter(([k]) => k !== 'pixel'));
+/** Os motores que fazem folha: os que têm fotos da cena. O pixel art (pixelcore) grava o filme inteiro
+ *  e os de mapa contam a história ao longo do tempo: ficam de fora. */
+export const MOTORES = Object.fromEntries(Object.entries(TODOS).filter(([k]) => !['pixel', 'mapa', 'linha', 'ilha'].includes(k)));
 export const QUADROS = { min: 2, max: 12, padrao: 6 };
 /** Cada quadro é um instante da cena; a cena dura este tanto por quadro. */
 export const SEGUNDOS_POR_QUADRO = 2;

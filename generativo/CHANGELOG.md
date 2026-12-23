@@ -3,6 +3,23 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-generativo`) e na marca `video-generativo-v<versão>` do git.
 
+## 0.6.0 — 2026-12-22
+
+### Novo
+- Três motores que contam histórias com mapa. **Mapa animado**: uma história contada em cima de um mapa de satélite. A câmera voa entre lugares de verdade, e
+  países, rotas de viagem, ventos, manchas, setas, ícones, títulos e números que sobem entram na hora de cada frase, com
+  legendas curtas. Serve para história, geografia, clima, comércio e viagens, nos três formatos.
+- **Linha do tempo**: um avião chega ao país, a bandeira se abre dentro do contorno dele, recortes saltam do mapa, a cena vira
+  uma foto colada num papel e o papel desce até a linha dos anos. Serve para qualquer país.
+- **Mapa em quadrinhos**: um lugar desenhado no meio do mar (inventado ou com o contorno de um país), números que rolam,
+  bonecos que conversam numa sala, balões e um final engraçado, com a palavra da vez em amarelo.
+- Nos três o agente pesquisa na internet antes de escrever, e o número que vai para a tela leva a fonte no rodapé.
+- Os países são chamados pelo nome em português. Não precisa baixar nada: o mapa vem com o módulo.
+
+### Saiba antes de usar
+- Sai sem som, como os outros motores: legendas, balões e datas contam a história. Para narração, há o Vídeo de colagem.
+- Para uma história inteira, peça de 30 a 60 segundos; o padrão do módulo é 12.
+
 ## 0.5.0 — 2026-12-09
 
 ### Novo
