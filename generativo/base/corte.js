@@ -19,7 +19,9 @@ export function naCurva(ts, vs, t) {
 }
 
 export function criarKit({ THREE, scene, camera, largura, altura, duracao, avisa = () => {} }) {
-  const U = Math.min(largura, altura) / 1080, guardados = new Map(), textos = [], fluxos = [], cortes = [];
+  const U = Math.min(largura, altura) / 1080, guardados = new Map(), textos = [], fluxos = [], cortes = [], seguidores = [], relogio = { value: 0 };
+  // ruído de valor em GLSL, para nuvem e onda
+  const RUIDO = 'float acaso2(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float ruido(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(acaso2(i), acaso2(i + vec2(1.0, 0.0)), f.x), mix(acaso2(i + vec2(0.0, 1.0)), acaso2(i + vec2(1.0, 1.0)), f.x), f.y); }';
   const olhar = { alvo: new THREE.Vector3(), distancia: 10 };
   const direcaoDoSol = new THREE.Vector3(-0.45, 0.75, 0.6).normalize();
   let chaves = null;
@@ -204,12 +206,90 @@ export function criarKit({ THREE, scene, camera, largura, altura, duracao, avisa
   /** Uma luz dentro de uma sala ou túnel (sem sombra). No máximo umas oito na cena. */
   function lampada({ x, y, z = -1.5, cor = '#ffd9a0', forca = 12, alcance = 9, em = scene }) { const l = new THREE.PointLight(cor, forca, alcance, 1.6); l.position.set(x, y, z); em.add(l); const b = malha(new THREE.SphereGeometry(0.07, 12, 10), material('#fff2d0', { brilho: 2.5 }), em); b.position.copy(l.position); b.castShadow = false; return l; }
 
+  // ---- o que é do motor Fachada que se abre: ambiente, torre com andares numa grade só, móveis ----
+  /** Céu com sol, nuvens leves e a névoa que dá distância. */
+  function ceu({ alto = '#3f86c9', baixo = '#dcebf2', nevoa = [60, 260] } = {}) {
+    const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { a: { value: new THREE.Color(alto) }, b: { value: new THREE.Color(baixo) }, s: { value: direcaoDoSol }, t: relogio },
+      vertexShader: 'varying vec3 v; void main() { v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `varying vec3 v; uniform vec3 a, b, s; uniform float t; ${RUIDO}
+        void main() { vec3 d = normalize(v); float h = max(d.y, 0.0); vec3 c = mix(b, a, pow(h, 0.55)); vec2 q = d.xz / (h + 0.18) * 1.6 + t * 0.006; float n = ruido(q) * 0.55 + ruido(q * 2.3) * 0.3 + ruido(q * 5.1) * 0.15; c = mix(c, vec3(1.0), smoothstep(0.52, 0.8, n) * smoothstep(0.02, 0.2, h) * 0.75); c += vec3(1.0, 0.85, 0.6) * pow(max(dot(d, normalize(s)), 0.0), 60.0) * 0.4; gl_FragColor = vec4(c, 1.0); }` });
+    const e = new THREE.Mesh(new THREE.SphereGeometry(380, 48, 24), m); e.renderOrder = -1; e.onBeforeRender = () => {}; scene.add(e); seguidores.push(e); scene.fog = new THREE.Fog(baixo, ...nevoa); return e;
+  }
+  /** Mar aberto com ondas, brilho e espuma. y é o nível da água. */
+  function mar({ y = 0, x = [-160, 160], z = [-240, 40], cor = '#0f4f6e', ondas = 0.35, em = scene } = {}) {
+    const m = new THREE.MeshStandardMaterial({ color: cor, roughness: 0.16, metalness: 0.1 }), ALTURA = `${RUIDO}\nuniform float tempo; float altura(vec2 p) { return ${ondas.toFixed(3)} * (0.5 * sin(p.x * 0.31 + tempo * 1.1) * cos(p.y * 0.27 - tempo * 0.8) + 0.35 * sin(p.x * 0.73 - p.y * 0.52 + tempo * 1.7) + 0.9 * (ruido(p * 0.55 + tempo * 0.35) - 0.5) + 0.35 * (ruido(p * 1.9 - tempo * 0.6) - 0.5)); }`;
+    m.onBeforeCompile = s => { s.uniforms.tempo = relogio; s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec2 vMar;\n${ALTURA}`).replace('#include <begin_vertex>', 'vec3 transformed = position; vMar = (modelMatrix * vec4(position, 1.0)).xz; transformed.y += altura(vMar);');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vMar;\n${ALTURA}`).replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>\n{ float e = 0.12, h0 = altura(vMar), perto = 1.0 / (1.0 + length(vViewPosition) * 0.012); vec3 nm = normalize(vec3(-(altura(vMar + vec2(e, 0.0)) - h0) / e * perto, 1.0, -(altura(vMar + vec2(0.0, e)) - h0) / e * perto)); normal = normalize((viewMatrix * vec4(nm, 0.0)).xyz); }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>\n{ float h = altura(vMar) / ${Math.max(0.01, ondas).toFixed(3)}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.5, 0.58), smoothstep(0.1, 0.9, h) * 0.5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92), smoothstep(0.62, 0.85, h + 0.4 * (ruido(vMar * 3.0) - 0.5)) * 0.7); }`); };
+    const g = new THREE.PlaneGeometry(x[1] - x[0], z[1] - z[0], 260, 260); g.rotateX(-Math.PI / 2); g.translate((x[0] + x[1]) / 2, y, (z[0] + z[1]) / 2); const o = malha(g, m, em); o.castShadow = false; return o;
+  }
+  /** Prédios ao longe, para dar escala; livre: a faixa de x que fica vazia (onde está o assunto). */
+  function cidade({ x = [-90, 90], z = [-110, -28], livre = [-14, 14], quantos = 70, semente = 4, altura: h = [8, 34], em = scene } = {}) {
+    const acaso = aleatorio(semente), c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#d9d6cf'; g.fillRect(0, 0, 128, 128); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = ['#4d6577', '#5d788b', '#3f5564'][(i * 3 + j * 5) % 3]; g.fillRect(i * 32 + 6, j * 32 + 7, 20, 18); }
+    const tx = new THREE.CanvasTexture(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const cores = ['#f0e4d2', '#d7dde2', '#e6cfbb', '#c9d2d0', '#f5f1ea'].map(q => { const m = new THREE.MeshStandardMaterial({ map: tx, color: q, roughness: 0.7 }); m.userData.lado = 12; return m; }), grupo = new THREE.Group(); em.add(grupo);
+    for (let i = 0, vezes = 0; i < quantos && vezes < quantos * 8; vezes++) { const px = x[0] + acaso() * (x[1] - x[0]), pz = z[0] + acaso() * (z[1] - z[0]), l = 6 + acaso() * 8, a = h[0] + acaso() ** 2 * (h[1] - h[0]); if (px + l / 2 > livre[0] && px - l / 2 < livre[1] && pz > z[1] - 30) continue; bloco({ x: [px - l / 2, px + l / 2], y: [0, a], z: [pz - l / 2, pz + l / 2], mat: cores[i % cores.length], em: grupo }); bloco({ x: [px - l / 2 - 0.2, px + l / 2 + 0.2], y: [a, a + 0.5], z: [pz - l / 2 - 0.2, pz + l / 2 + 0.2], mat: 'concreto', em: grupo }); i++; }
+    return grupo;
+  }
+  /**
+   * Um prédio inteiro cuja fachada se abre em duas metades. andares: de baixo para cima, { altura, parede, piso, luz }.
+   * A frente fica em z = 0; subsolo é andar com y abaixo de 0 (base negativa). abre(k): 0 fechado, 1 aberto.
+   */
+  function torre({ x = 0, base = 0, largura: w = 14, fundo: d = 9, andares, fachada = 'varandas', cor = '#efe9de', vidro = '#5f93ab', em = scene }) {
+    if (!andares?.length) throw new Error('torre: faltam os andares, de baixo para cima: [{ altura: 4, parede: "#f1e6d2" }, …]');
+    const g = new THREE.Group(); g.position.x = x; em.add(g); const e = 0.32, lista = []; let y = base; const topo = base + andares.reduce((s, a) => s + (a.altura || 3.4), 0);
+    for (const s of [-1, 1]) bloco({ x: [s * w / 2, s * (w / 2 - e)], y: [base, topo], z: [-d, 0], mat: cor, em: g });
+    bloco({ x: [-w / 2, w / 2], y: [base, topo], z: [-d - 0.3, -d], mat: cor, em: g });
+    andares.forEach((a, i) => {
+      const h = a.altura || 3.4, l = new THREE.Color(a.luz || '#ffdfae'); bloco({ x: [-w / 2 + 0.02, w / 2 - 0.02], y: [y - e / 2, y + e / 2], z: [-d, 0], mat: 'concreto', em: g }); bloco({ x: [-w / 2 + e, w / 2 - e], y: [y + e / 2, y + e / 2 + 0.03], z: [-d, -0.03], mat: a.piso || 'madeira', em: g }); bloco({ x: [-w / 2 + e, w / 2 - e], y: [y + e / 2, y + h - e / 2], z: [-d, -d + 0.05], mat: a.parede || '#f1e6d2', em: g });
+      for (const s of [-1, 1]) bloco({ x: [s * (w / 2 - e), s * (w / 2 - e - 0.04)], y: [y + e / 2, y + h - e / 2], z: [-d, -0.03], mat: a.parede || '#f1e6d2', em: g });
+      // a borda do corte: uma moldura escura com um fio de luz, para contar os andares
+      bloco({ x: [-w / 2, w / 2], y: [y - e / 2, y + e / 2], z: [0, 0.04], mat: '#2a2a2c', em: g }); malha(new THREE.BoxGeometry(w - 2 * e, 0.06, 0.05), material(`#${l.getHexString()}`, { brilho: 2.2 }), g).position.set(0, y + h - e / 2 - 0.05, 0.03);
+      // luz do andar: faixa acesa no teto e, no kit, uma lâmpada só por andar
+      for (const q of [-0.28, 0.28]) { const f = malha(new THREE.BoxGeometry(w * 0.3, 0.05, 0.5), material(`#${l.getHexString()}`, { brilho: 1.6 }), g); f.position.set(q * w, y + h - e / 2 - 0.03, -d * 0.5); f.castShadow = false; } if (i < 9) { const p = new THREE.PointLight(l, h * w * 0.55, w * 1.1, 1.5); p.position.set(0, y + h - 0.7, -d * 0.35); g.add(p); }
+      lista.push({ y: y + e / 2 + 0.03, altura: h - e, x: [x - w / 2 + e, x + w / 2 - e], z: [-d + 0.05, 0], centro: new THREE.Vector3(x, y + h / 2, -d / 2) }); y += h;
+    });
+    for (const s of [-1, 1]) bloco({ x: [s * w / 2, s * (w / 2 - e)], y: [base, topo], z: [0, 0.04], mat: '#2a2a2c', em: g });
+    bloco({ x: [-w / 2 - 0.2, w / 2 + 0.2], y: [topo - e / 2, topo + 0.25], z: [-d - 0.3, 0.05], mat: 'concreto', em: g });
+    // a fachada: vidro, montantes e varandas, em duas metades que saem para a frente e correm para os lados
+    const metades = [-1, 1].map(s => {
+      const p = new THREE.Group(); g.add(p); const acima = Math.max(0, base), A = s < 0 ? -w / 2 - 0.05 : 0.02, B = s < 0 ? -0.02 : w / 2 + 0.05; let yy = base;
+      const vidros = [0, 0.05, -0.05, 0.1].map((q, i) => new THREE.MeshPhysicalMaterial({ color: new THREE.Color(vidro).offsetHSL(0, 0, q), roughness: 0.08, metalness: 0.55, envMapIntensity: 2.4, emissive: '#ffcf8a', emissiveIntensity: i === 3 ? 0.35 : 0 })), grade = [], posicoes = [];
+      andares.forEach(a => { const h = a.altura || 3.4; if (yy >= acima - 0.01) {
+        const c = Math.max(1, Math.round((B - A) / 2.3)), lp = (B - A) / c; for (let i = 0; i < c; i++) { const v = (i * 7 + Math.round(yy * 10) * 3 + (s > 0 ? 5 : 0)) % 9, x0 = A + lp * i; bloco({ x: [x0, x0 + lp], y: [yy + 0.35, yy + h], z: [0.1, 0.2], mat: vidros[v % 4], em: p }); if (v % 3 === 0) bloco({ x: [x0 + 0.1, x0 + lp * (0.3 + v * 0.05)], y: [yy + 0.4, yy + h - 0.05], z: [0.2, 0.21], mat: '#e9e2d4', em: p }); } bloco({ x: [A, B], y: [yy - 0.05, yy + 0.4], z: [0.08, 0.34], mat: cor, em: p }); for (let i = 0; i <= c; i++) posicoes.push([A + lp * i, yy + h / 2, 0.22, 0.12, h, 0.16]);
+        if (fachada === 'varandas' && yy > acima) { bloco({ x: [A, B], y: [yy - 0.02, yy + 0.16], z: [0.2, 1.35], mat: cor, em: p }); bloco({ x: [A, B], y: [yy + 1.1, yy + 1.17], z: [1.26, 1.33], mat: 'metal', em: p }); bloco({ x: [A, B], y: [yy + 0.2, yy + 1.08], z: [1.28, 1.31], mat: 'vidro', em: p }).castShadow = false; for (let i = 0; i <= c; i++) grade.push([A + lp * i, yy + 0.65, 0.75, 0.08, 1.05, 1.1]); } } yy += h; });
+      for (const [lst, mt] of [[posicoes, material(cor)], [grade, material(cor)]]) if (lst.length) { const I = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mt, lst.length), M = new THREE.Matrix4(); lst.forEach(([a, b, c, l, m, n], i) => I.setMatrixAt(i, M.makeScale(l, m, n).setPosition(a, b, c))); I.castShadow = I.receiveShadow = true; I.frustumCulled = false; p.add(I); }
+      return p;
+    });
+    const abre = k => metades.forEach((p, i) => { const s = i ? 1 : -1; p.position.z = 1.1 * passo(k, 0, 0.3); p.position.x = s * (w / 2 + 0.7) * passo(k, 0.18, 1); });
+    return { grupo: g, andares: lista, topo: topo + 0.25, metades, abre };
+  }
+  const MOVEIS = {
+    mesa: (b, c) => { b(-0.8, 0.8, 0.7, 0.76, -0.45, 0.45, c || 'madeira'); for (const x of [-0.7, 0.7]) for (const z of [-0.36, 0.36]) b(x - 0.03, x + 0.03, 0, 0.7, z - 0.03, z + 0.03, '#3a3026'); },
+    cadeira: (b, c) => { b(-0.22, 0.22, 0.42, 0.48, -0.22, 0.22, c || '#b8584a'); b(-0.22, 0.22, 0.48, 0.95, -0.24, -0.19, c || '#b8584a'); for (const x of [-0.19, 0.19]) for (const z of [-0.19, 0.19]) b(x - 0.02, x + 0.02, 0, 0.42, z - 0.02, z + 0.02, '#3a3026'); },
+    sofa: (b, c) => { const q = c || '#3f6f86'; b(-1.05, 1.05, 0.1, 0.42, -0.42, 0.42, q); b(-1.05, 1.05, 0.42, 0.88, -0.46, -0.24, q); for (const s of [-1, 1]) { b(s * 1.05, s * 1.22, 0.1, 0.62, -0.46, 0.42, q); b(s * 0.03, s * 0.98, 0.42, 0.54, -0.22, 0.38, '#e8e2d6'); } },
+    cama: (b, c) => { b(-0.9, 0.9, 0, 0.35, -1, 1, 'madeira'); b(-0.86, 0.86, 0.35, 0.58, -0.97, 0.98, '#f6f3ec'); b(-0.88, 0.88, 0.52, 0.64, -0.3, 1, c || '#4f79b8'); b(-0.95, 0.95, 0, 1.15, -1.1, -1, 'madeira'); for (const s of [-1, 1]) b(s * 0.1, s * 0.75, 0.58, 0.72, -0.9, -0.5, '#ffffff'); },
+    escrivaninha: (b, c) => { b(-0.7, 0.7, 0.7, 0.75, -0.35, 0.35, c || '#efeae0'); for (const s of [-1, 1]) b(s * 0.64, s * 0.69, 0, 0.7, -0.33, 0.33, 'metal'); b(-0.32, 0.32, 0.88, 1.26, -0.18, -0.14, '#23262b'); b(-0.29, 0.29, 0.91, 1.23, -0.14, -0.135, '#7fc4ea'); b(-0.04, 0.04, 0.75, 0.9, -0.2, -0.15, '#23262b'); },
+    balcao: (b, c) => { b(-1.5, 1.5, 0, 1, -0.35, 0.35, c || 'madeira'); b(-1.58, 1.58, 1, 1.07, -0.42, 0.42, '#f4f1ea'); }, estante: (b, c) => { b(-0.7, 0.7, 0, 2.1, -0.2, -0.16, c || 'madeira'); for (let i = 0; i < 6; i++) b(-0.7, 0.7, i * 0.42, i * 0.42 + 0.04, -0.2, 0.18, c || 'madeira'); const q = ['#b8483c', '#3f6f86', '#d9a441', '#5e8a4e', '#efe6d2']; for (let i = 0; i < 5; i++) for (let j = 0; j < 9; j++) b(-0.64 + j * 0.14, -0.53 + j * 0.14, i * 0.42 + 0.04, i * 0.42 + 0.24 + (i * 3 + j * 5) % 4 * 0.03, -0.14, 0.1, q[(i * 2 + j) % 5]); },
+    espreguicadeira: (b, c) => { b(-0.32, 0.32, 0.28, 0.36, -0.9, 0.5, c || '#f2efe6'); b(-0.32, 0.32, 0.36, 0.8, -1, -0.86, c || '#f2efe6'); for (const x of [-0.28, 0.28]) for (const z of [-0.8, 0.4]) b(x - 0.03, x + 0.03, 0, 0.28, z - 0.03, z + 0.03, 'madeira'); },
+  };
+  /** Um móvel com o pé em y: tipos em nomesDeMovel. `cor` troca a cor principal; `vira` em radianos (0 olha para a câmera). */
+  function movel(tipo, { x = 0, y = 0, z = -3, vira = 0, cor, escala = 1, em = scene } = {}) {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = vira; g.scale.setScalar(escala); em.add(g);
+    if (MOVEIS[tipo]) { MOVEIS[tipo]((x0, x1, y0, y1, z0, z1, mat) => { const [a, b] = x0 < x1 ? [x0, x1] : [x1, x0]; bloco({ x: [a, b], y: [y0, y1], z: [z0, z1], mat, em: g }); }, cor); return g; }
+    const poe = (geo, mat, a, b, c) => { const m = malha(geo, material(mat), g); m.position.set(a, b, c); return m; };
+    if (tipo === 'planta') { poe(new THREE.CylinderGeometry(0.2, 0.15, 0.36, 20), cor || '#c9714a', 0, 0.18, 0); for (let i = 0; i < 13; i++) { const f = poe(new THREE.SphereGeometry(0.3, 12, 8), i % 2 ? '#3f7d3c' : '#5a9a49', 0, 0.75, 0), a = i * 2.4; f.scale.set(0.24, 1.15, 0.08); f.rotation.set(0.6 * Math.cos(a), a, 0.6 * Math.sin(a)); f.position.x = Math.sin(a) * 0.16; f.position.z = Math.cos(a) * 0.16; } return g; }
+    if (tipo === 'mesaRedonda') { poe(new THREE.CylinderGeometry(0.6, 0.6, 0.05, 40), cor || '#fbf8f1', 0, 0.75, 0); poe(new THREE.CylinderGeometry(0.05, 0.05, 0.72, 14), 'metal', 0, 0.36, 0); poe(new THREE.CylinderGeometry(0.3, 0.32, 0.04, 28), 'metal', 0, 0.02, 0); for (let i = 0; i < 3; i++) poe(new THREE.CylinderGeometry(0.13, 0.1, 0.02, 20), '#ffffff', Math.cos(i * 2.1) * 0.36, 0.785, Math.sin(i * 2.1) * 0.36); return g; }
+    if (tipo === 'maquina') { const c = cor || '#3f7f6a', t = poe(new THREE.CylinderGeometry(0.62, 0.62, 2, 36), c, 0, 0.95, 0); t.rotation.z = Math.PI / 2; for (const s of [-1, 1]) { const q = poe(new THREE.CylinderGeometry(0.7, 0.7, 0.12, 36), 'metal', s * 0.95, 0.95, 0); q.rotation.z = Math.PI / 2; poe(new THREE.BoxGeometry(0.2, 0.5, 1.1), '#33363a', s * 0.6, 0.2, 0); for (let i = 0; i < 8; i++) poe(new THREE.SphereGeometry(0.05, 8, 6), '#dfe3e6', s * 1.02, 0.95 + Math.sin(i * 0.785) * 0.56, Math.cos(i * 0.785) * 0.56); } const m = poe(new THREE.CylinderGeometry(0.17, 0.17, 0.1, 24), '#f6f3ec', 0, 1.05, 0.62); m.rotation.x = Math.PI / 2; poe(new THREE.CylinderGeometry(0.12, 0.12, 1.1, 18), 'metal', 0.3, 2, 0); return g; }
+    g.removeFromParent(); throw new Error(`móvel desconhecido: "${tipo}" (há ${nomesDeMovel.join(', ')})`);
+  }
+  const nomesDeMovel = [...Object.keys(MOVEIS), 'planta', 'mesaRedonda', 'maquina'];
+
   // ---- o corte que anda: some com o que passou de um plano ----
-  /** Abre (ou fecha) uma peça com o tempo: corte(objeto, { eixo: 'x' | 'y' | 'z', de, ate, t: [a, b] }). Fica o que está abaixo do valor. */
-  function corte(obj, { eixo = 'z', de, ate, t, inverte = false }) {
+  /** Abre (ou fecha) uma peça com o tempo: corte(objeto, { eixo: 'x' | 'y' | 'z', de, ate, t: [a, b], volta: [c, d] }). Fica o que está abaixo do valor; `volta` desfaz. */
+  function corte(obj, { eixo = 'z', de, ate, t, volta = null, inverte = false }) {
     const n = new THREE.Vector3(); n[eixo] = inverte ? 1 : -1; const pl = new THREE.Plane(n, 0), feito = new Map();
     obj.traverse(o => { if (!o.isMesh) return; let m = feito.get(o.material); if (!m) { m = o.material.clone(); m.onBeforeCompile = o.material.onBeforeCompile; m.customProgramCacheKey = o.material.customProgramCacheKey; m.clippingPlanes = [...(m.clippingPlanes || []), pl]; m.clipShadows = true; m.side = THREE.DoubleSide; feito.set(o.material, m); } o.material = m; });
-    cortes.push(q => { const v = de + (ate - de) * passo(q, ...t); pl.constant = inverte ? -v : v; });
+    cortes.push(q => { const v = de + (ate - de) * (passo(q, ...t) - (volta ? passo(q, ...volta) : 0)); pl.constant = inverte ? -v : v; });
   }
 
   // ---- câmera e textos ----
@@ -250,8 +330,9 @@ export function criarKit({ THREE, scene, camera, largura, altura, duracao, avisa
   function noInstante(t) {
     const ts = chaves.map(k => k.t), v = (campo, i) => naCurva(ts, chaves.map(k => k[campo][i]), t);
     camera.position.set(v('de', 0), v('de', 1), v('de', 2)); olhar.alvo.set(v('para', 0), v('para', 1), v('para', 2)); camera.fov = naCurva(ts, chaves.map(k => k.lente || 35), t); camera.updateProjectionMatrix(); camera.lookAt(olhar.alvo); olhar.distancia = camera.position.distanceTo(olhar.alvo); camera.updateMatrixWorld(true);
+    relogio.value = t; for (const o of seguidores) o.position.copy(camera.position);
     for (const f of fluxos) f.tx.offset.x = -((t * f.velocidade) % 1); for (const c of cortes) c(t);
   }
-  const kit = { material, nomesDeMaterial, malha, bloco, solo, cano, casa, pessoa, carro, arvore, lampada, corte, camera: definirCamera, etiqueta, frase, passo, temCamera: false, olhar, direcaoDoSol, noInstante, desenhaTextos };
+  const kit = { material, nomesDeMaterial, malha, bloco, solo, cano, casa, pessoa, carro, arvore, lampada, ceu, mar, cidade, torre, movel, nomesDeMovel, corte, camera: definirCamera, etiqueta, frase, passo, temCamera: false, olhar, direcaoDoSol, noInstante, desenhaTextos };
   return kit;
 }

@@ -45,7 +45,7 @@ Todas as peças aceitam `em: grupo` (padrão: a cena). `mat` é um nome de mater
 | `kit.carro({ x, z, cor })` | virado para +x: `{ grupo, roda(metros) }` |
 | `kit.arvore({ x, z, altura, raiz, semente })` | `raiz: 2` põe raízes de 2 m na face do corte |
 | `kit.lampada({ x, y, z, forca, alcance })` | luz de sala ou túnel; no máximo 8 |
-| `kit.corte(objeto, { eixo: 'z', de, ate, t: [a, b] })` | abre a peça com o tempo: some o que passa do valor, que anda de `de` a `ate` (`inverte: true` some com o outro lado) |
+| `kit.corte(objeto, { eixo: 'z', de, ate, t: [a, b] })` | abre a peça com o tempo: some o que passa do valor, que anda de `de` a `ate` (`inverte: true` some com o outro lado; `volta: [c, d]` desfaz) |
 | `kit.etiqueta({ t: [entra, sai], em: [x, y, z], texto, lado: 1 })` | nome com fio até o lugar; `em` pode ser função de t; `lado: -1` põe à esquerda |
 | `kit.frase({ t: [entra, sai], texto, onde: 'alto' })` | frase grande, no alto ou `'baixo'` |
 | `kit.passo(t, a, b)` | 0 antes de a, 1 depois de b, suave |

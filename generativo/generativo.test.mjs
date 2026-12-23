@@ -337,3 +337,11 @@ test('corte 3D: a câmera passa por todos os pontos, não passa do ponto e para 
   for (let t = 0; t <= 6; t += 0.05) { const v = naCurva(ts, vs, t); assert.ok(v >= -1e-9 && v <= 10 + 1e-9, `${t}: ${v}`); if (t > 2 && t < 5) assert.ok(Math.abs(v - 10) < 1e-9); }
   assert.equal(naCurva(ts, vs, -1), 0); assert.equal(naCurva(ts, vs, 9), 4); assert.equal(passoDoCorte(1, 1, 2), 0); assert.equal(passoDoCorte(2, 1, 2), 1);
 });
+test('motor fachada que se abre: usa o palco e o kit do corte 3D, com contrato e prompt próprios', () => {
+  const p = validaPedido({ pedido: 'o que há dentro de um hospital', motor: 'abre', duracao: 24 }), contrato = fs.readFileSync(contratoDe('abre'), 'utf8'), t = promptDe(p, { contrato });
+  assert.equal(p.motor, 'abre'); assert.equal(PALCOS.abre, PALCOS.corte); assert.deepEqual(faltando('abre', { MEU_BOT_VIDEO_DADOS: '/nada' }), ['three']); assert.match(ferramentasDe('abre'), /WebSearch/);
+  assert.match(contratoDe('abre'), /CONTRATO-ABRE\.md$/); for (const x of ['dentro de um hospital', MOTORES.abre.rotulo, contrato, 'CONTRATO-CORTE.md` com Read']) assert.ok(t.includes(x), x.slice(0, 40)); assert.ok(!t.includes('undefined'));
+  assert.ok(!promptDe({ ...p, motor: 'corte' }, { contrato: '' }).includes('com Read antes de escrever'));
+  const kit = fs.readFileSync(new URL('./base/corte.js', import.meta.url), 'utf8').match(/const kit = \{([^}]*)\}/)[1]; for (const [, n] of contrato.matchAll(/kit\.(\w+)\(/g)) assert.match(kit, new RegExp(`\\b${n}\\b`), n);
+  assert.match(fs.readFileSync(new URL('./base/corte-LICENCA.txt', import.meta.url), 'utf8'), /2026 zeshflow/);
+});
