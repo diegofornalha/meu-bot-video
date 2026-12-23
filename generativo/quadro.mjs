@@ -41,13 +41,14 @@ async function main() {
   let r;
   try { r = await fotografar({ pasta, cfg, instantes: ts, destino, prefixo: folha ? 'folha' : 'quadro' }); }
   catch (e) { console.log(`ERRO: ${e.message}`); process.exit(3); }
-  for (const f of r.fotos) console.log(`${f.t.toFixed(2)} s  luz ${f.luz.toFixed(3)}  contraste ${f.contraste.toFixed(3)}  ${f.pilhas === undefined ? `splats ${f.splats}  triângulos ${f.triangulos}` : `pilhas ${f.pilhas}`}${folha ? '' : `  → fotos/${path.basename(f.arquivo)}`}`);
+  for (const f of r.fotos) console.log(`${f.t.toFixed(2)} s  luz ${f.luz.toFixed(3)}  contraste ${f.contraste.toFixed(3)}  ${f.camadas !== undefined ? `camadas ${f.camadas}` : f.pilhas === undefined ? `splats ${f.splats}  triângulos ${f.triangulos}` : `pilhas ${f.pilhas}`}${folha ? '' : `  → fotos/${path.basename(f.arquivo)}`}`);
   if (folha) {
     // junta as fotos numa tira só (o agente lê uma imagem em vez de seis)
     const ff = montarFolha(r.fotos.map(f => f.arquivo), path.join(destino, 'folha.jpg'), { larguraDoQuadro: cfg.largura >= cfg.altura ? 640 : 320, colunas: cfg.largura >= cfg.altura ? 3 : Math.min(6, ts.length) });
     for (const f of r.fotos) fs.rmSync(f.arquivo, { force: true });
     console.log(ff.ok ? `→ fotos/folha.jpg (${ts.length} instantes, da esquerda para a direita${ff.linhas > 1 ? ' e de cima para baixo' : ''}: ${ts.map(x => `${x} s`).join(', ')})` : `ERRO ao montar a folha: ${ff.erro}`);
   }
+  for (const f of r.fotos) for (const a of f.avisos) console.log(`aviso em ${f.t.toFixed(2)} s: ${a}`);
   const problemas = problemasDasFotos(r.fotos, r.erros);
   for (const x of problemas) console.log(`PROBLEMA: ${x}`);
   if (!problemas.length) console.log('sem erro na página; agora leia a imagem e olhe o quadro');

@@ -79,7 +79,7 @@ changelog próprios em `tela/CHANGELOG.md`, marca `tela-v<x>` no git).
 O terceiro módulo (`video-generativo`, página "Estúdio generativo" em 127.0.0.1:8869, pasta `modulo-generativo/` +
 `generativo/`, versão e changelog próprios em `generativo/CHANGELOG.md`, marca `video-generativo-v<x>` no git).
 
-- **Uma frase vira um vídeo**, em um de cinco motores:
+- **Uma frase vira um vídeo**, em um de oito motores:
   - `3dgs`: cena 3D feita de gaussian splats criados por código, com o [Spark](https://sparkjs.dev) 2.4 sobre o three.js 0.187;
   - `ascii`: a cena 3D (malhas ou splats) redesenhada em caracteres, quadro a quadro (`generativo/base/ascii.js`);
   - `pixel`: filme em pixel art pela skill [pixelcore](https://github.com/xikhar/pixelcore) 0.2;
@@ -89,6 +89,14 @@ O terceiro módulo (`video-generativo`, página "Estúdio generativo" em 127.0.0
     desenha as quatro vistas em Python (`node py.mjs`), fatia com o `views_to_slices.py` da skill
     [sprite-stacking](https://github.com/danielwh2/sprite-stacking) (`node fatiar.mjs`) e a cena empilha as fatias
     (`generativo/base/pilha.js`, sem three; palco próprio em `palco-pilha.js`; contrato em `generativo/CONTRATO-PILHA.md`).
+  - `mapa` (Mapa animado): uma história contada num mapa de satélite. A câmera voa entre lugares de verdade, com rotas,
+    países, números e legendas; o agente pesquisa antes e põe a fonte na tela. A cena só descreve o
+    filme (`generativo/CONTRATO-MAPA.md`); o palco é `palco-mapa.js`. Os dados (`generativo/base/mapa/`) são da NASA e do
+    Natural Earth, em domínio público.
+  - `linha` (Linha do tempo): a bandeira se abre dentro de um país, recortes saltam do mapa, a cena vira foto num papel e
+    desce até os anos (`CONTRATO-LINHA.md`);
+  - `ilha` (Mapa em quadrinhos): um lugar desenhado, números, bonecos que conversam e um final engraçado
+    (`CONTRATO-ILHA.md`). Os três de mapa têm palco próprio em `generativo/base/`.
 - **O agente olha o que faz:** ele escreve a `cena.js` na pasta do projeto e tira fotos dela (`node foto.mjs --folha 6`)
   até a folha inteira ficar boa. O contrato da cena, com o que do Spark se usa, está em `generativo/CONTRATO.md`.
 - **Conferência e render:** o Estúdio fotografa 5 instantes (erro de página, quadro preto e cena parada reprovam, e o
