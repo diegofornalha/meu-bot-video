@@ -3,6 +3,18 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-generativo`) e na marca `video-generativo-v<versão>` do git.
 
+## 0.7.0 — 2026-12-23
+
+### Novo
+- Motor **Corte 3D**: uma coisa comum (uma rua, uma casa, uma máquina) aberta ao meio. A câmera começa no que todo mundo
+  conhece, desce pelas camadas e termina com tudo no mesmo quadro. O agente tem peças prontas (solo em camadas, túneis,
+  canos com água correndo, casas sem a parede da frente, gente, carros, árvores) e modela as que faltarem.
+- Nele o agente também pesquisa na internet o que existe de verdade dentro do assunto antes de escrever.
+
+### Saiba antes de usar
+- Sai sem som. O arranjo das peças é ilustrativo, não um desenho técnico.
+- Peça de 15 a 30 segundos: com o padrão de 12, cabem poucas camadas.
+
 ## 0.6.0 — 2026-12-22
 
 ### Novo

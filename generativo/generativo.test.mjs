@@ -322,3 +322,18 @@ test('motores linha e ilha: palco, contrato, exemplo e prompt de cada um; nada p
 test('mapa em quadrinhos: a legenda sai uma palavra por vez', () => {
   assert.deepEqual(cortarLegendas([[0, 2, 'E ninguém acha']], 1).map(x => x.texto), ['E', 'ninguém', 'acha']);
 });
+
+import { naCurva, passo as passoDoCorte } from './base/corte.js';
+test('motor corte 3D: só precisa do three, tem palco, contrato, licença do guia e prompt próprios', () => {
+  const p = validaPedido({ pedido: 'o que há embaixo de uma rua', motor: 'corte', duracao: 20 }), contrato = fs.readFileSync(contratoDe('corte'), 'utf8'), t = promptDe(p, { contrato });
+  assert.equal(p.motor, 'corte'); assert.deepEqual(faltando('corte', { MEU_BOT_VIDEO_DADOS: '/nada' }), ['three']); assert.ok(fs.existsSync(new URL(`./base/${PALCOS.corte}`, import.meta.url)));
+  assert.match(contratoDe('corte'), /CONTRATO-CORTE\.md$/); for (const x of ['embaixo de uma rua', contrato, 'node foto.mjs --folha 8', 'corte.js']) assert.ok(t.includes(x), x.slice(0, 40));
+  assert.ok(!t.includes('undefined')); assert.match(ferramentasDe('corte'), /WebSearch/); assert.match(fs.readFileSync(new URL('./base/corte-LICENCA.txt', import.meta.url), 'utf8'), /MIT License[\s\S]*Marina/);
+  // o contrato só promete o que o kit tem
+  const kit = fs.readFileSync(new URL('./base/corte.js', import.meta.url), 'utf8').match(/const kit = \{([^}]*)\}/)[1]; for (const [, n] of contrato.matchAll(/kit\.(\w+)\(/g)) assert.match(kit, new RegExp(`\\b${n}\\b`), n);
+});
+test('corte 3D: a câmera passa por todos os pontos, não passa do ponto e para onde dois são iguais', () => {
+  const ts = [0, 2, 5, 6], vs = [0, 10, 10, 4]; ts.forEach((t, i) => assert.ok(Math.abs(naCurva(ts, vs, t) - vs[i]) < 1e-9));
+  for (let t = 0; t <= 6; t += 0.05) { const v = naCurva(ts, vs, t); assert.ok(v >= -1e-9 && v <= 10 + 1e-9, `${t}: ${v}`); if (t > 2 && t < 5) assert.ok(Math.abs(v - 10) < 1e-9); }
+  assert.equal(naCurva(ts, vs, -1), 0); assert.equal(naCurva(ts, vs, 9), 4); assert.equal(passoDoCorte(1, 1, 2), 0); assert.equal(passoDoCorte(2, 1, 2), 1);
+});
