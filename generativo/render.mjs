@@ -11,7 +11,7 @@ const BASE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'base');
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.glsl': 'text/plain', '.txt': 'text/plain' };
 
 /** A página do palco dos motores que não usam a index.html. */
-export const PALCOS = { pilha: 'pilha.html', mapa: 'mapa.html', linha: 'linha.html', ilha: 'ilha.html', corte: 'corte.html' };
+export const PALCOS = { pilha: 'pilha.html', mapa: 'mapa.html', linha: 'linha.html', ilha: 'ilha.html', corte: 'corte.html', abre: 'corte.html' };
 
 /** De uma rota para o arquivo que a responde (ou null). A cena só enxerga a pasta dela, a base e as bibliotecas. */
 export function arquivoDaRota(rota, { pasta, three, spark, base = BASE, inicio = 'index.html' }) {

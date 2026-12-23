@@ -3,6 +3,17 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-generativo`) e na marca `video-generativo-v<versão>` do git.
 
+## 0.8.0 — 2026-12-23
+
+### Novo
+- Motor **Fachada que se abre**: algo grande visto do alto (um prédio, um navio, uma estação) abre a fachada em duas metades,
+  a câmera passeia pelos andares numa tomada só e tudo se fecha, pronto para repetir em laço. O agente tem prontos o prédio
+  com andares, móveis, céu, mar e cidade ao longe.
+
+### Saiba antes de usar
+- Sai sem som. O arranjo dos ambientes é inventado: não é a planta de um lugar real.
+- Peça de 20 a 30 segundos, com três ou quatro ambientes.
+
 ## 0.7.0 — 2026-12-23
 
 ### Novo
