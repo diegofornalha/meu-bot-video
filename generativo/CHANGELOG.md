@@ -3,6 +3,20 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-generativo`) e na marca `video-generativo-v<versão>` do git.
 
+## 0.11.0 — 2026-12-23
+
+### Novo
+- Motor **Luz no escuro**: um desenho animado em 2D, num mundo violeta e escuro onde só o herói brilha. Ele pode ser uma pedra,
+  uma chama, uma estrela, uma lâmpada, uma gota, um coração. Tem pessoas, bichos, caras de medo a riso, a cena no escuro em
+  que só se veem os olhos e o momento em que tudo se acende.
+
+### Corrigido
+- Com o computador ocupado, um vídeo podia parar com "o palco não carregou". Agora o Estúdio espera a cena abrir.
+
+### Saiba antes de usar
+- Sai sem som: a história vai na legenda. Narração e música ficam para uma próxima versão.
+- Peça de 12 a 40 segundos.
+
 ## 0.10.0 — 2026-12-23
 
 ### Novo

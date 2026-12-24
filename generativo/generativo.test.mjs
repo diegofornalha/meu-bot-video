@@ -139,7 +139,7 @@ test('fontes: versão fixa, sha256 nos pacotes do npm e pasta por versão dentro
   const env = { MEU_BOT_VIDEO_DADOS: '/tmp/dados-que-nao-existem' };
   assert.equal(pastaDe('spark', env), `/tmp/dados-que-nao-existem/generativo/fontes/spark-${FONTES.spark.versao}`);
   assert.deepEqual(faltando('pixel', env), ['pixelcore']);
-  for (const m of Object.keys(MOTORES)) assert.ok(['mapa', 'linha', 'ilha'].includes(m) ? DO_MOTOR[m].length === 0 : DO_MOTOR[m]?.length, m);
+  for (const m of Object.keys(MOTORES)) assert.ok(['mapa', 'linha', 'ilha', 'luz'].includes(m) ? DO_MOTOR[m].length === 0 : DO_MOTOR[m]?.length, m);
 });
 test('salvar: nome legível com a versão, e nunca por cima de um arquivo que já existe', () => {
   const p = { titulo: 'Coração: do ASCII à luz!', pedido: 'x', versao: 3 };
@@ -373,4 +373,23 @@ test('motor cidade de blocos: contrato, prompt e palco; o contrato só promete p
 test('cidade de blocos: a legenda reparte a frase sem perder palavra e sem buraco no tempo', () => {
   const f = 'Nesta cidade, o ônibus é um leão.', q = palavrasNoTempo(f, 1, 4); assert.equal(q.map(x => x.texto).join(' '), f); assert.equal(q[0].de, 1); assert.ok(Math.abs(q.at(-1).ate - 4) < 1e-9); q.slice(1).forEach((x, i) => assert.equal(x.de, q[i].ate)); assert.ok(q.some(x => x.texto === 'o ônibus')); for (const x of ['a', 'é um', 'ele é']) assert.equal(palavrasNoTempo(x, 0, 1).map(y => y.texto).join(' '), x);
   assert.deepEqual(noArco([0, 1, 0], [4, 0, 2], 3, 0), [0, 1, 0]); assert.deepEqual(noArco([0, 1, 0], [4, 0, 2], 3, 1), [4, 0, 2]); assert.equal(noArco([0, 0, 0], [4, 0, 2], 3, 0.5)[1], 3); assert.deepEqual([0, 1.9, 2, 9].map(t => planoEm([{ t: 0 }, { t: 2 }, { t: 5 }], t)), [0, 0, 1, 2]); assert.equal(mola(0), 0); assert.equal(mola(1), 1);
+});
+
+import { pecasDeLuz, errosDoRoteiro, avisosDoRoteiro, cenaEm as cenaDeLuz, rosto, CARAS, FORMAS, PELES, ROUPAS, CABELOS, BICHOS, FUNDOS, pisca, passo as passoDeLuz, mola as molaDeLuz, raioDaTroca, tempoDaTroca } from './base/luz.js';
+test('motor luz no escuro: contrato, prompt e palco; o contrato só promete peça e nome que existe, e não esquece nenhum', () => {
+  const p = validaPedido({ pedido: 'a menor estrela guia um barco', motor: 'luz', duracao: 20 }), contrato = fs.readFileSync(contratoDe('luz'), 'utf8'), t = promptDe(p, { contrato });
+  assert.equal(p.motor, 'luz'); assert.match(contratoDe('luz'), /CONTRATO-LUZ\.md$/); assert.equal(PALCOS.luz, 'luz.html'); assert.deepEqual(faltando('luz', { MEU_BOT_VIDEO_DADOS: '/nada' }), []);
+  for (const x of ['a menor estrela guia um barco', MOTORES.luz.rotulo, contrato, 'até 42 palavras', 'luz.js']) assert.ok(t.includes(x), x.slice(0, 40)); assert.ok(!t.includes('undefined'));
+  const g = new Proxy({}, { get: (o, k) => k === 'canvas' ? { width: 1080, height: 1920 } : k === 'createImageData' ? () => ({ data: new Uint8ClampedArray(4) }) : () => {} }), { kit } = pecasDeLuz({ g, L: 1000, A: 1778, D: 20, novaTela: () => [null, g], avisa() {} });
+  for (const [, n] of contrato.matchAll(/kit\.(\w+)/g)) assert.ok(n in kit, n);
+  const lista = r => contrato.match(r)[1].split(', ').sort();
+  assert.deepEqual(lista(/forma: ([a-z, ]+)\./), Object.keys(FORMAS).sort()); assert.deepEqual(lista(/\| `cara` \| ([a-z, ]+)\./), Object.keys(CARAS).sort()); assert.deepEqual(lista(/pele: ([a-z, ]+)\./), Object.keys(PELES).sort());
+  assert.deepEqual(lista(/roupa: ([a-z, ]+)\./), Object.keys(ROUPAS).sort()); assert.deepEqual(lista(/cabelo: ([a-z, ]+) \|/), [...CABELOS].sort()); assert.deepEqual(lista(/\| (gato, [a-z, ]+)\./), [...BICHOS].sort()); for (const f of Object.keys(FUNDOS)) assert.match(contrato, new RegExp(`\\b${f}\\b`), f);
+});
+test('luz no escuro: roteiro errado é recusado em português, o corrido dá aviso, e as curvas chegam onde dizem', () => {
+  const f = () => {}, ok = [{ t: 0, desenha: f }, { t: 5, troca: 'circulo', desenha: f }]; assert.deepEqual(errosDoRoteiro(ok, [{ t: [0, 3], texto: 'oi' }], [], 10), []); assert.equal(errosDoRoteiro([], [], [], 10).length, 1);
+  const e = errosDoRoteiro([{ t: 1, desenha: f }, { t: 1, troca: 'fusao' }, { t: 12, desenha: f }], [{ t: [3, 2], texto: 'x' }], [{ t: [0, 2] }], 10).join(' '); for (const x of ['começa em t: 0', 'falta desenha', 't tem de crescer', 'depois do fim', 'corte', 'legenda[0]', 'etiqueta[0]']) assert.ok(e.includes(x), x);
+  assert.deepEqual(avisosDoRoteiro(ok, [{ t: [0, 3], texto: 'uma frase curta' }], [], 10), []); assert.equal(avisosDoRoteiro(ok, [{ t: [0, 1], texto: 'uma frase comprida demais para ler' }, { t: [0.5, 3], texto: 'oi' }], [{ t: [0, 0.5], texto: 'A' }], 6).length, 4);
+  assert.deepEqual([0, 4.9, 5, 9].map(t => cenaDeLuz(ok, t)), [0, 0, 1, 1]); assert.throws(() => rosto('zangado'), /não conheço a cara/); assert.equal(rosto(['calmo', 'sono', 0.5]).fecha, 0.5); assert.equal(rosto(['calmo', 'sono', 9]).fecha, 1);
+  assert.equal(pisca(1, 2), 0); assert.equal(pisca(2.08, 2), 1); assert.equal(pisca(3, 2), 0); assert.deepEqual([0, 1, 2].map(t => passoDeLuz(t, 0.5, 1.5)), [0, 0.5, 1]); assert.equal(molaDeLuz(0), 0); assert.ok(Math.abs(molaDeLuz(5) - 1) < 1e-3); for (const r of [707, 1020]) assert.ok(Math.abs(raioDaTroca(tempoDaTroca(r) - 0.13) - r) < 1e-6);
 });
