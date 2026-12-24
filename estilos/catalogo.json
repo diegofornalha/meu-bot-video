@@ -1258,6 +1258,18 @@
   "fonte": "lemo-opuscar"
  },
  {
+  "slug": "colagem-papel",
+  "nome": "Colagem de papel",
+  "categoria": "Impressão e gravura",
+  "linha": "A parede do dia do dono, coberta de papel rasgado, jornal em retícula e letras de bilhete, é rasgada na virada; a câmera mergulha pelo buraco para o lado limpo, onde os agentes de papel azul trabalham.",
+  "usos": [
+   "Antes e depois do dono sobrecarregado",
+   "Anúncio de produto com cara de fanzine",
+   "Histórias de dia a dia de pequenos negócios"
+  ],
+  "fonte": "meu-bot-video"
+ },
+ {
   "slug": "vetor-flat",
   "nome": "Vetor Flat (Grok)",
   "categoria": "Desenho animado",
