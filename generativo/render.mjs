@@ -11,7 +11,7 @@ const BASE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'base');
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.glsl': 'text/plain', '.txt': 'text/plain' };
 
 /** A página do palco dos motores que não usam a index.html. */
-export const PALCOS = { pilha: 'pilha.html', mapa: 'mapa.html', linha: 'linha.html', ilha: 'ilha.html', corte: 'corte.html', abre: 'corte.html', mecanismo: 'corte.html', blocos: 'corte.html' };
+export const PALCOS = { pilha: 'pilha.html', mapa: 'mapa.html', linha: 'linha.html', ilha: 'ilha.html', corte: 'corte.html', abre: 'corte.html', mecanismo: 'corte.html', blocos: 'corte.html', luz: 'luz.html' };
 
 /** De uma rota para o arquivo que a responde (ou null). A cena só enxerga a pasta dela, a base e as bibliotecas. */
 export function arquivoDaRota(rota, { pasta, three, spark, base = BASE, inicio = 'index.html' }) {
@@ -57,7 +57,8 @@ export async function abrirPalco({ pasta, cfg, sinal = null }) {
   try {
     nav = await abrirNavegador({ largura: cfg.largura, altura: cfg.altura, sinal });
     await nav.abre(`${s.url}?render=1`);
-    try { await nav.avalia('window.__palco ? window.__palco.pronto : Promise.reject(new Error("o palco não carregou"))', { prazo: 90000 }); }
+    try { // com o computador ocupado, a página abre antes de o palco dela existir: espera por ele até 15 s
+      await nav.avalia('(async () => { for (let i = 0; i < 300 && !window.__palco; i++) await new Promise(r => setTimeout(r, 50)); if (!window.__palco) throw new Error("o palco não carregou"); return window.__palco.pronto; })()', { prazo: 90000 }); }
     catch (e) { throw new Error(`a cena não abriu: ${[e.message, ...nav.erros].filter((x, i, a) => a.indexOf(x) === i).join(' · ').slice(0, 1500)}`); }
     return {
       erros: nav.erros,

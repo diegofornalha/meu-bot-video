@@ -8,8 +8,8 @@ import { slug } from '../generativo/salvar.mjs';
 
 export { FORMATOS };
 /** Os motores que fazem folha: os que têm fotos da cena. O pixel art (pixelcore) grava o filme inteiro
- *  e os de mapa, o corte 3D, a fachada, o mecanismo e a cidade de blocos contam a história ao longo do tempo: ficam de fora. */
-export const MOTORES = Object.fromEntries(Object.entries(TODOS).filter(([k]) => !['pixel', 'mapa', 'linha', 'ilha', 'corte', 'abre', 'mecanismo', 'blocos'].includes(k)));
+ *  e os de mapa, o corte 3D, a fachada, o mecanismo, a cidade de blocos e a luz no escuro contam a história ao longo do tempo: ficam de fora. */
+export const MOTORES = Object.fromEntries(Object.entries(TODOS).filter(([k]) => !['pixel', 'mapa', 'linha', 'ilha', 'corte', 'abre', 'mecanismo', 'blocos', 'luz'].includes(k)));
 export const QUADROS = { min: 2, max: 12, padrao: 6 };
 /** Cada quadro é um instante da cena; a cena dura este tanto por quadro. */
 export const SEGUNDOS_POR_QUADRO = 2;

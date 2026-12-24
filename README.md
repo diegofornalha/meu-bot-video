@@ -79,7 +79,7 @@ changelog próprios em `tela/CHANGELOG.md`, marca `tela-v<x>` no git).
 O terceiro módulo (`video-generativo`, página "Estúdio generativo" em 127.0.0.1:8869, pasta `modulo-generativo/` +
 `generativo/`, versão e changelog próprios em `generativo/CHANGELOG.md`, marca `video-generativo-v<x>` no git).
 
-- **Uma frase vira um vídeo**, em um de doze motores:
+- **Uma frase vira um vídeo**, em um de treze motores:
   - `3dgs`: cena 3D feita de gaussian splats criados por código, com o [Spark](https://sparkjs.dev) 2.4 sobre o three.js 0.187;
   - `ascii`: a cena 3D (malhas ou splats) redesenhada em caracteres, quadro a quadro (`generativo/base/ascii.js`);
   - `pixel`: filme em pixel art pela skill [pixelcore](https://github.com/xikhar/pixelcore) 0.2;
@@ -109,6 +109,9 @@ O terceiro módulo (`video-generativo`, página "Estúdio generativo" em 127.0.0
   - `blocos` (Cidade de blocos): um desenho 3D com bonecos e bichos de blocos, planos com corte seco e a legenda de uma
     palavra por vez (`CONTRATO-BLOCOS.md`). Mesmo palco, com as peças de `generativo/base/blocos.js`: 14 bichos, bonecos com
     poses e caras, bairro, comida, moedas.
+  - `luz` (Luz no escuro): um desenho animado em 2D, com um herói que brilha num mundo violeta e escuro (`CONTRATO-LUZ.md`).
+    Canvas 2D, sem three: `generativo/base/palco-luz.js`, com as peças de `generativo/base/luz.js` (8 formas de herói, 11 caras,
+    pessoas, 5 bichos, 5 lugares, o escuro em que só se veem os olhos). Tipo de letra Montserrat (OFL).
 - **O agente olha o que faz:** ele escreve a `cena.js` na pasta do projeto e tira fotos dela (`node foto.mjs --folha 6`)
   até a folha inteira ficar boa. O contrato da cena, com o que do Spark se usa, está em `generativo/CONTRATO.md`.
 - **Conferência e render:** o Estúdio fotografa 5 instantes (erro de página, quadro preto e cena parada reprovam, e o
