@@ -1,0 +1,32 @@
+Motor "Colagem de papel" do meu-bot-video — créditos
+
+Código: original deste motor (main.js, papel.js, filme.js, mix.py, tools/prep.py, tools/zona.mjs). A técnica (papel em 3D
+preso numa parede, sombra projetada, desfoque de lente por acumulação, peças em 15 poses por segundo) é a descrita no
+STYLE.md; nenhum código, figura, chapéu ou mão de skill de terceiros foi copiado. Todas as peças que não são foto
+(letras de bilhete, formas vermelhas, relógio, lua, o dono de costas, a mão, os agentes, os jornais) são desenhadas por
+código no tools/prep.py; os textos dos jornais são inventados.
+
+three.js (vendor/three.module.js, vendor/three.core.js) — Copyright © 2010-2026 three.js authors — licença MIT
+  (texto completo em vendor/THREE-LICENSE).
+
+relogio.js / relogio.py: biblioteca do próprio meu-bot-video (estilos/lib).
+
+Fontes (SIL Open Font License 1.1, em fonts/, textos em fonts/OFL-*.txt)
+- Archivo — The Archivo Project Authors (Omnibus-Type)
+- Barlow Condensed — The Barlow Project Authors (Jeremy Tribby)
+- IBM Plex Mono / IBM Plex Serif — IBM Corp.
+- Limelight — Sorkin Type Co.
+
+Fotos (Wikimedia Commons; só domínio público ou CC0; baixadas em 23/12/2026, convertidas em retícula preto e branco,
+recortadas e rasgadas pelo tools/prep.py; nenhuma mostra rosto de pessoa)
+  peça em assets/      | arquivo no Commons                                                               | autor                          | ano  | licença
+  foto-maquina.png     | Een schrijfmachine, typemachine van het merk Underwood, SFA022807560.jpg         | autor desconhecido (Spaarnestad Photo) | 1919 | domínio público
+  foto-telefone.png    | Candlestick phone.JPG                                                            | Nuberger13                     | 2008 | domínio público (cedida pelo autor)
+  foto-escritorio.png  | Büroeinrichtung um 1920.jpg                                                      | Koffeeinist                    | 2019 | CC0 1.0
+  foto-arquivos.png    | Files in the Department of Justice, 1892.jpg (só a parede de arquivos, sem as pessoas) | anônimo (catálogo da Office Specialty Mfg. Co.) | 1892 | domínio público
+  foto-relogio.png     | Antique wall clock.jpg                                                           | Amitbalani                     | 2024 | CC0 1.0
+  foto-caixa.png       | Cash register made by the National Cash Register company, 1913.jpg (só as teclas, sem a placa da marca) | autor não informado (North Dakota State Library) | 1913 | domínio público
+  Endereço de cada uma: https://commons.wikimedia.org/wiki/File:<arquivo>
+
+Música: faixas de licença livre da biblioteca huashu-motion (~/.cache/huashu-motion/music), lidas na hora pelo mix.py
+(não vão na pasta do motor). Efeitos: sintetizados em numpy (mix.py).
