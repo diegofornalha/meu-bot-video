@@ -139,7 +139,7 @@ test('fontes: versão fixa, sha256 nos pacotes do npm e pasta por versão dentro
   const env = { MEU_BOT_VIDEO_DADOS: '/tmp/dados-que-nao-existem' };
   assert.equal(pastaDe('spark', env), `/tmp/dados-que-nao-existem/generativo/fontes/spark-${FONTES.spark.versao}`);
   assert.deepEqual(faltando('pixel', env), ['pixelcore']);
-  for (const m of Object.keys(MOTORES)) assert.ok(['mapa', 'linha', 'ilha'].includes(m) ? DO_MOTOR[m].length === 0 : DO_MOTOR[m]?.length, m);
+  for (const m of Object.keys(MOTORES)) assert.ok(['mapa', 'linha', 'ilha', 'frase'].includes(m) ? DO_MOTOR[m].length === 0 : DO_MOTOR[m]?.length, m);
 });
 test('salvar: nome legível com a versão, e nunca por cima de um arquivo que já existe', () => {
   const p = { titulo: 'Coração: do ASCII à luz!', pedido: 'x', versao: 3 };
@@ -373,4 +373,21 @@ test('motor cidade de blocos: contrato, prompt e palco; o contrato só promete p
 test('cidade de blocos: a legenda reparte a frase sem perder palavra e sem buraco no tempo', () => {
   const f = 'Nesta cidade, o ônibus é um leão.', q = palavrasNoTempo(f, 1, 4); assert.equal(q.map(x => x.texto).join(' '), f); assert.equal(q[0].de, 1); assert.ok(Math.abs(q.at(-1).ate - 4) < 1e-9); q.slice(1).forEach((x, i) => assert.equal(x.de, q[i].ate)); assert.ok(q.some(x => x.texto === 'o ônibus')); for (const x of ['a', 'é um', 'ele é']) assert.equal(palavrasNoTempo(x, 0, 1).map(y => y.texto).join(' '), x);
   assert.deepEqual(noArco([0, 1, 0], [4, 0, 2], 3, 0), [0, 1, 0]); assert.deepEqual(noArco([0, 1, 0], [4, 0, 2], 3, 1), [4, 0, 2]); assert.equal(noArco([0, 0, 0], [4, 0, 2], 3, 0.5)[1], 3); assert.deepEqual([0, 1.9, 2, 9].map(t => planoEm([{ t: 0 }, { t: 2 }, { t: 5 }], t)), [0, 0, 1, 2]); assert.equal(mola(0), 0); assert.equal(mola(1), 1);
+});
+
+import * as FR from './base/frase.js';
+test('motor frase que vira cena: contrato, prompt, palco e exemplo; nada para baixar', async () => {
+  const p = validaPedido({ pedido: 'um dono de oficina que vive no telefone', motor: 'frase', duracao: 18 }), contrato = fs.readFileSync(contratoDe('frase'), 'utf8'), t = promptDe(p, { contrato });
+  assert.equal(p.motor, 'frase'); assert.match(contratoDe('frase'), /CONTRATO-FRASE\.md$/); assert.deepEqual(faltando('frase', { MEU_BOT_VIDEO_DADOS: '/nada' }), []); assert.ok(fs.existsSync(new URL(`./base/${PALCOS.frase}`, import.meta.url)));
+  for (const x of ['vive no telefone', MOTORES.frase.rotulo, contrato, 'node foto.mjs --folha 9', 'frase.js']) assert.ok(t.includes(x), x.slice(0, 40)); assert.ok(!t.includes('undefined'));
+  for (const k of [...FR.PECAS, 'ret', 'oval', 'curva', 'em']) assert.ok(contrato.includes(`p.${k}(`), k); for (const k of Object.keys(FR.PALETA)) assert.ok(contrato.includes('`' + k + '`'), k); for (const k of FR.ESTILOS) assert.ok(contrato.includes('`' + k + '`'), k);
+  const { criar } = await import('./exemplos/frase.js'), c = await criar(); assert.deepEqual(FR.errosDaCena(c), []);
+  assert.match(FR.errosDaCena({ ...c, frase: 'curta' }).join(), /3 a 11/); assert.match(FR.errosDaCena({ ...c, estilos: ['flat', 'flat'] }).join(), /estilos/); assert.match(FR.errosDaCena({ ...c, recados: [[1, 1]] }).join(), /por palavra/); assert.match(FR.errosDaCena({ ...c, historias: [{ nome: 'uma' }] }).join(), /historias/); assert.match(FR.errosDaCena({ ...c, oferta: {} }).join(), /oferta\.valor/); assert.equal(FR.errosDaCena(null).length, 1);
+});
+test('frase que vira cena: tempos em ordem, trocas dentro do trecho, um lugar por palavra e risco que se repete', () => {
+  for (const D of [4, 12, 18, 60]) for (const historias of [true, false]) { const T = FR.temposDe(D, { historias }); assert.deepEqual(FR.errosDosTempos(T, D), [], `${D}`); for (const n of [2, 3, 5, 7]) { const q = FR.trocasDe(n, T); assert.equal(q.length, n - 1); assert.ok(q.every((x, i) => x >= T.estilos && x <= T.ok && (!i || x > q[i - 1])), `${D} ${n}`); } }
+  assert.equal(FR.errosDosTempos({ ...FR.temposDe(18), ok: 2 }, 18).length, 1);
+  const de = [[0, 0], [10, 0], [20, 0]]; assert.deepEqual(FR.destinos(de, [[21, 5], [1, 5], [11, 5]]), [1, 2, 0]); const a = FR.arco(9); assert.equal(a.length, 9); assert.ok(a.every(([x, y]) => x > 350 && x < 1250 && y > 50 && y < 450));
+  const f = FR.ret(0, 0, 200, 100, 20); assert.deepEqual(FR.treme(f, 3), FR.treme(f, 3)); assert.notDeepEqual(FR.treme(f, 3), FR.treme(f, 4)); assert.ok(FR.treme(f, 3).pts.every(([x, y]) => x > -6 && x < 206 && y > -6 && y < 106));
+  assert.equal(FR.neonDa('#ffffff'), '#e8fbff'); assert.match(FR.neonDa('#ef6a4c'), /^#[0-9a-f]{6}$/);
 });
