@@ -79,7 +79,7 @@ changelog próprios em `tela/CHANGELOG.md`, marca `tela-v<x>` no git).
 O terceiro módulo (`video-generativo`, página "Estúdio generativo" em 127.0.0.1:8869, pasta `modulo-generativo/` +
 `generativo/`, versão e changelog próprios em `generativo/CHANGELOG.md`, marca `video-generativo-v<x>` no git).
 
-- **Uma frase vira um vídeo**, em um de doze motores:
+- **Uma frase vira um vídeo**, em um de dezesseis motores:
   - `3dgs`: cena 3D feita de gaussian splats criados por código, com o [Spark](https://sparkjs.dev) 2.4 sobre o three.js 0.187;
   - `ascii`: a cena 3D (malhas ou splats) redesenhada em caracteres, quadro a quadro (`generativo/base/ascii.js`);
   - `pixel`: filme em pixel art pela skill [pixelcore](https://github.com/xikhar/pixelcore) 0.2;
@@ -109,6 +109,16 @@ O terceiro módulo (`video-generativo`, página "Estúdio generativo" em 127.0.0
   - `blocos` (Cidade de blocos): um desenho 3D com bonecos e bichos de blocos, planos com corte seco e a legenda de uma
     palavra por vez (`CONTRATO-BLOCOS.md`). Mesmo palco, com as peças de `generativo/base/blocos.js`: 14 bichos, bonecos com
     poses e caras, bairro, comida, moedas.
+  - `frase` (Frase que vira cena): desenho 2D numa tomada só; as palavras de uma frase viram os recados de uma cena, que troca
+    entre chapado, neon, planta técnica e giz sem parar de se mexer (`CONTRATO-FRASE.md`). O pincel e as peças prontas estão em
+    `generativo/base/frase.js`; não precisa baixar nada.
+  - `traco` (Traço único): uma linha que nunca sai do papel desenha todas as cenas; a câmera segue a caneta, a luz corre pelo
+    cabo e o fim mostra o papel inteiro (`CONTRATO-TRACO.md`). A caneta e as peças estão em `generativo/base/traco.js`. Não é o
+    `linha`, que é um mapa com datas.
+  - `papel` (Teatro de papel): bonecos e cenários de papel recortado numa caixa de luz; a câmera sai pela janela, mostra a rua e
+    volta, numa tomada só (`CONTRATO-PAPEL.md`). O recorte, a luz e as peças estão em `generativo/base/papel.js`.
+  - `palavras` (Palavras e cartões): as palavras da fala entram uma a uma e um cartão ilustra cada frase
+    (`CONTRATO-PALAVRAS.md`). Os onze cartões e os ícones estão em `generativo/base/palavras.js`. Estes três também não baixam nada.
 - **O agente olha o que faz:** ele escreve a `cena.js` na pasta do projeto e tira fotos dela (`node foto.mjs --folha 6`)
   até a folha inteira ficar boa. O contrato da cena, com o que do Spark se usa, está em `generativo/CONTRATO.md`.
 - **Conferência e render:** o Estúdio fotografa 5 instantes (erro de página, quadro preto e cena parada reprovam, e o
@@ -154,8 +164,8 @@ versão e changelog próprios em `cinema/CHANGELOG.md`, marca `video-cinema-v<x>
 - **O que faz:** um plano de cinema de 3 a 8 segundos, em 1080p, feito no Blender a partir de uma frase. O caminho é
   pedido → **ficha do plano** → construção → **quadro de teste** → render → entrega, e para duas vezes para você decidir:
   na ficha (antes de construir) e no quadro de teste (antes do render, que é a parte cara).
-- **Receitas** (`cinema/receitas.mjs` + `cinema/receitas/<id>.md`): `barras` (gráfico de barras), `domino` e `laco`
-  (fundo em laço perfeito). Cada uma tem uma cena de exemplo que funciona (`cinema/exemplos/<id>.py`), de onde o agente
+- **Receitas** (`cinema/receitas.mjs` + `cinema/receitas/<id>.md`): `barras` (gráfico de barras), `domino`, `laco`
+  (fundo em laço perfeito), `cartao` (cartão de oferta) e `equipe` (bonecos montam um mural que revela a frase). Cada uma tem uma cena de exemplo que funciona (`cinema/exemplos/<id>.py`), de onde o agente
   parte. O ofício está em `cinema/MANUAL.md`. Receitas, manual e exemplos são texto e código deste repositório.
 - **Blender sem janela, não o MCP.** O agente escreve `cena.py` (uma função `montar(ctx)` que usa a biblioteca
   `cinema/base/mbv.py`; contrato em `cinema/CONTRATO.md`) e o Estúdio roda `blender -b --factory-startup` com o palco
