@@ -23,6 +23,7 @@ export const MOTORES = {
   frase: { rotulo: 'Frase que vira cena', frase: 'Uma frase é digitada, as palavras viram a cena de alguém no sufoco, a cena troca de estilo sem parar e tudo se resolve no fim.', minutos: 25 },
   traco: { rotulo: 'Traço único', frase: 'Uma linha só, que nunca sai do papel, desenha a história inteira; a câmera segue a caneta, a luz corre pelo cabo e o fim mostra tudo.', minutos: 25 },
   papel: { rotulo: 'Teatro de papel', frase: 'Bonecos e cenários de papel recortado, em camadas, numa caixa de luz; a câmera sai pela janela e a cidade aparece em volta da sala.', minutos: 35 },
+  luz: { rotulo: 'Luz no escuro', frase: 'Um desenho animado em 2D: um mundo violeta e escuro, um herói pequeno que brilha, olhos grandes e um momento em que tudo se acende.', minutos: 25 },
   palavras: { rotulo: 'Palavras e cartões', frase: 'Palavras grandes entram no tempo da fala, uma a uma, e um cartão ilustra cada frase, num fundo escuro com um clarão que muda de cor.', minutos: 20 },
 };
 export const FORMATOS = {
@@ -111,9 +112,9 @@ export const ferramentasDe = motor => DE_MAPA[motor] || DE_DENTRO.includes(motor
     ? 'Read,Write,Edit,Glob,Grep,Bash(node foto.mjs:*),Bash(node py.mjs:*),Bash(node fatiar.mjs:*),Bash(ls:*),Bash(mkdir:*)'
     : 'Read,Write,Edit,Glob,Grep,Bash(node foto.mjs:*),Bash(ls:*)';
 /** Pastas fora da cena que o agente pode ler. */
-export const pastasDeLeitura = motor => motor === 'pixel' ? [pastaDe('pixelcore')] : motor === 'pilha' ? [pastaDe('sprite-stacking'), AQUI] : DE_MAPA[motor] || DE_DESENHO[motor] || motor === 'frase' ? [AQUI] : [pastaDe('three'), AQUI];
+export const pastasDeLeitura = motor => motor === 'pixel' ? [pastaDe('pixelcore')] : motor === 'pilha' ? [pastaDe('sprite-stacking'), AQUI] : DE_MAPA[motor] || DE_DESENHO[motor] || motor === 'frase' || motor === 'luz' ? [AQUI] : [pastaDe('three'), AQUI];
 /** O arquivo do contrato da cena de cada motor (o pixel segue a skill dele). */
-export const contratoDe = motor => path.join(AQUI, motor === 'pilha' ? 'CONTRATO-PILHA.md' : motor === 'corte' ? 'CONTRATO-CORTE.md' : motor === 'abre' ? 'CONTRATO-ABRE.md' : motor === 'mecanismo' ? 'CONTRATO-MECANISMO.md' : motor === 'blocos' ? 'CONTRATO-BLOCOS.md' : motor === 'frase' ? 'CONTRATO-FRASE.md' : (DE_MAPA[motor] || DE_DESENHO[motor])?.contrato || 'CONTRATO.md');
+export const contratoDe = motor => path.join(AQUI, motor === 'pilha' ? 'CONTRATO-PILHA.md' : motor === 'corte' ? 'CONTRATO-CORTE.md' : motor === 'abre' ? 'CONTRATO-ABRE.md' : motor === 'mecanismo' ? 'CONTRATO-MECANISMO.md' : motor === 'blocos' ? 'CONTRATO-BLOCOS.md' : motor === 'frase' ? 'CONTRATO-FRASE.md' : motor === 'luz' ? 'CONTRATO-LUZ.md' : (DE_MAPA[motor] || DE_DESENHO[motor])?.contrato || 'CONTRATO.md');
 
 const formatoEmTexto = p => `${p.largura} × ${p.altura} (${FORMATOS[p.formato].rotulo}), ${p.duracao} s a ${p.fps} quadros por segundo`;
 const RESPOSTA = `## A resposta: só um JSON, neste formato
@@ -281,6 +282,32 @@ ${contrato}
 ${fatos(produto)}
 ${RESPOSTA}`;
 }
+/** O prompt do motor Luz no escuro. `contrato` = texto do CONTRATO-LUZ.md; `produto` = docs/produto.md. */
+export function promptLuz(p, { contrato, produto = '' }) {
+  return `Você cria um desenho animado curto em 2D, a partir do pedido de uma pessoa, no motor "${MOTORES.luz.rotulo}" do Estúdio generativo do meu-bot-video. ${MOTORES.luz.frase}
+Responda em português do Brasil. Texto que aparece no vídeo também é em português do Brasil, com acentos.
+
+## O pedido
+${p.pedido}
+
+## O vídeo
+${formatoEmTexto(p)}. Sem som nesta versão: a história tem de se entender só pela imagem e pela legenda.
+
+## Como trabalhar
+- **Escreva a história primeiro**, até ${Math.floor(p.duracao * 2.1)} palavras no total: quem é o herói que brilha, o que falta a ele, o momento em que tudo se acende e o que muda no fim. Pedido que já traz a história: conte essa, sem trocar.
+- História que tem fonte (um texto sagrado, um fato, uma lei): não mude nem acrescente acontecimento, número ou fala. O que for só do desenho (o rosto numa pedra, um bicho a mais) não pode contradizer a fonte. O que você não souber ao certo, deixe de fora e diga em \`faltou\`.
+- Monte a lista de ${Math.max(3, Math.floor(p.duracao / 4))} a ${Math.max(4, Math.ceil(p.duracao / 2.2))} cenas: para cada pedaço de frase, o que se vê, o que se mexe e o tamanho do herói.
+- Você está na pasta da cena. O vídeo é o arquivo \`cena.js\` daqui. Já existe uma cena de exemplo que funciona: leia para ver o formato e **substitua por inteiro** pela história do pedido (nada do exemplo fica).
+- Escreva a cena e **olhe**: \`node foto.mjs --folha 12\` e leia \`fotos/folha.jpg\` com Read. Depois, no meio de cada cena, \`node foto.mjs --t <s>\` (até oito: \`--t 1,3.5,6\`) e leia a foto em tamanho real.
+- Corrija o que a foto mostrar (a lista está no fim do contrato) e olhe de novo. No mínimo três olhadas; pare quando a folha inteira estiver boa, não quando o código estiver escrito.
+- Linha "ERRO" ou "PROBLEMA" do \`foto.mjs\` tem de sumir antes de terminar. Linha "aviso" é para conferir na foto.
+- Só mexa nos arquivos desta pasta. Pode ler \`${path.join(AQUI, 'base', 'luz.js')}\` (as peças).
+
+## O contrato da cena (siga à risca)
+${contrato}
+${fatos(produto)}
+${RESPOSTA}`;
+}
 /** O prompt dos motores Traço único, Teatro de papel e Palavras e cartões. `contrato` = texto do contrato do motor; `produto` = docs/produto.md. */
 export function promptDesenho(p, { contrato, produto = '' }) {
   const m = DE_DESENHO[p.motor];
@@ -308,7 +335,7 @@ ${fatos(produto)}
 ${RESPOSTA}`;
 }
 /** O prompt de quem cria a cena, pelo motor do projeto. */
-export const promptDe = (p, ctx) => (p.motor === 'pixel' ? promptPixel(p, ctx) : p.motor === 'pilha' ? promptPilha(p, ctx) : DE_MAPA[p.motor] ? promptMapa(p, ctx) : DE_DENTRO.includes(p.motor) ? promptCorte(p, ctx) : p.motor === 'blocos' ? promptBlocos(p, ctx) : p.motor === 'frase' ? promptFrase(p, ctx) : DE_DESENHO[p.motor] ? promptDesenho(p, ctx) : promptCena(p, ctx));
+export const promptDe = (p, ctx) => (p.motor === 'pixel' ? promptPixel(p, ctx) : p.motor === 'pilha' ? promptPilha(p, ctx) : DE_MAPA[p.motor] ? promptMapa(p, ctx) : DE_DENTRO.includes(p.motor) ? promptCorte(p, ctx) : p.motor === 'blocos' ? promptBlocos(p, ctx) : p.motor === 'frase' ? promptFrase(p, ctx) : p.motor === 'luz' ? promptLuz(p, ctx) : DE_DESENHO[p.motor] ? promptDesenho(p, ctx) : promptCena(p, ctx));
 
 /** O prompt do motor pixel: a skill pixelcore faz o filme; aqui vão o pedido, o tamanho, o tempo e a entrega. */
 export function promptPixel(p, { minutos, porta, produto = '' }) {

@@ -29,14 +29,14 @@ function medida() {
   for (let i = 0; i < d.length; i += 4) { const l = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255; s += l; s2 += l * l; }
   const luz = s / n; return { luz: +luz.toFixed(4), contraste: +Math.sqrt(Math.max(0, s2 / n - luz * luz)).toFixed(4) };
 }
-/** Liga o palco ao Estúdio. `montar(cena)` recebe o que criar(ctx) devolveu e entrega desenha(t) → { camadas, avisos }. */
-export function abrir(montar) {
+/** Liga o palco ao Estúdio. `extra` vai junto no ctx da cena. `montar(cena)` recebe o que criar(ctx) devolveu e entrega desenha(t) → { camadas, avisos }. */
+export function abrir(montar, extra = {}) {
   const palco = { cfg, erro: null };
   palco.pronto = (async () => {
     const mod = await import('/cena.js');
     if (typeof mod.criar !== 'function') throw new Error('a cena.js precisa exportar a função criar(ctx)');
     await Promise.all([document.fonts.load('700 80px Caveat'), document.fonts.load('400 80px Caveat')]);
-    const desenha = await montar(await mod.criar({ largura: L, altura: A, duracao: D, fps }));
+    const desenha = await montar(await mod.criar({ ...extra, largura: L, altura: A, duracao: D, fps }));
     palco.quadro = async (t, { medir = false } = {}) => { const r = desenha(t); return { splats: 0, triangulos: 0, camadas: r.camadas, ...(medir ? { ...medida(), avisos: r.avisos || [] } : {}) }; };
     return true;
   })().catch(e => { palco.erro = String(e?.stack || e); throw e; });
