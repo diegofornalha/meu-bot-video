@@ -3,6 +3,14 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-cinema`) e na marca `video-cinema-v<versão>` do git.
 
+## 0.3.0 — 2026-12-26
+
+### Novo
+- Receita **cartão de oferta**: um cartão preto acetinado chega girando num fundo escuro, assenta de frente e uma faixa
+  de luz passa por ele, acendendo as letras prateadas em relevo. Leva até três textos (quem oferece, a oferta e a
+  condição) e um símbolo pequeno de cor viva. Serve para anunciar uma oferta, um passe, um plano ou um convite, nos
+  três formatos.
+
 ## 0.2.0 — 2026-12-09
 
 ### Novo
