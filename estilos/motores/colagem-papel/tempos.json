@@ -1,0 +1,9 @@
+{
+ "_": "Tabela única dos tempos: main.js e mix.py leem este arquivo. cenas = [id, duração-base em s], na ordem; a minutagem do roteiro (roteiro.tempos[id]) entorta o relógio por cena (relogio.js / relogio.py). marcas = instantes com nome [cena, segundos dentro dela, no tempo-base]; marca de cena desligada não é publicada.",
+ "cenas": [["abre", 4.0], ["mensagens", 4.0], ["emails", 3.6], ["papeis", 3.8], ["espera", 4.0], ["ordem", 5.2], ["agentes", 2.4], ["whats", 2.3], ["fin", 2.3], ["crm", 2.3], ["nav", 2.3], ["gmail", 2.1], ["ok", 4.7], ["alivio", 3.9], ["fim", 5.6]],
+ "opcionais": ["mensagens", "emails", "papeis", "espera"],
+ "minimoOpcionais": 1,
+ "marcas": {"abre": ["abre", 0], "mensagens": ["mensagens", 0], "emails": ["emails", 0], "papeis": ["papeis", 0], "venceHoje": ["papeis", 2.3], "espera": ["espera", 0], "xis": ["espera", 2.9],
+  "ordem": ["ordem", 0], "rasgo": ["ordem", 3.3], "mergulho": ["ordem", 4.5], "agentes": ["agentes", 0], "whats": ["whats", 0], "fin": ["fin", 0], "crm": ["crm", 0], "nav": ["nav", 0], "gmail": ["gmail", 0],
+  "ok": ["ok", 0], "okToque": ["ok", 2.6], "alivio": ["alivio", 0], "fim": ["fim", 0], "fimCartao": ["fim", 0.55]}
+}

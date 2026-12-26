@@ -1,0 +1,191 @@
+{
+ "slug": "colagem-papel",
+ "nome": "Colagem de papel",
+ "versao": 1,
+ "pronto": true,
+ "criado": "2026-12-23",
+ "capacidades": "Vertical, filme de papel recortado em 3D, fotografado de frente: tudo é papel (retalhos rasgados, jornal e fotos antigas em retícula, letras de bilhete) preso numa parede quase preta, com sombra projetada, desfoque de lente e peças em 15 poses por segundo. Só creme, preto e UM vermelho; o azul é só dos agentes 'mb', depois da virada. O dono aparece de costas (busto em retícula que leva as mãos à cabeça) e pela mão que aponta; sem rosto, sem outros personagens nem outros cenários. Dor, cenas opcionais (fica pelo menos 1): mensagens (balões chovem, contador), emails (envelopes com assuntos empilham, contador), papeis (conta com valor em R$ e fita 'VENCE HOJE'), espera (relógio, minutos contando, mensagem da cliente riscada em X, 'já fechou com outro'). Sempre: a parede do dia com o título; a ordem palavra por palavra, a folha do dia rasgada e o mergulho pelo buraco; do outro lado, cinco postos fixos (WhatsApp, Financeiro, CRM da Ana, Navegador pedido 1042, Gmail); cartão 'Aguardando você' (R$ 2.400) com Confirmar e Recusar; 18:00 e 'Trabalha enquanto você dorme'; cartão final. Meta própria de área em movimento (20): parede escura e papel parado no ar entre uma pose e outra.",
+ "roteiroExemplo": {
+  "cenas": {
+   "mensagens": true,
+   "emails": true,
+   "papeis": true,
+   "espera": true
+  },
+  "textos": {
+   "ordem": "uma das frases do site (até 90 caracteres; cada palavra vira um retalho datilografado)",
+   "titulo": "título da parede em letras de bilhete, até 10 caracteres (padrão: Seu dia)",
+   "mensagens": [
+    "6 mensagens curtas de clientes, até 18 caracteres cada"
+   ],
+   "emails": [
+    "5 assuntos de e-mail do nicho, até 20 caracteres"
+   ],
+   "conta": "nome da conta que vence, até 16 caracteres (ex.: Conta de luz)",
+   "cliente": "mensagem da cliente que fica esperando, até 44 caracteres"
+  },
+  "numeros": {
+   "mensagens": "inteiro 2–999 (mensagens na fila)",
+   "emails": "inteiro 2–999 (não lidos)",
+   "conta": "valor em reais da conta, inteiro (ex.: 320)",
+   "espera": "minutos que a cliente espera, 2–99"
+  },
+  "musica": {
+   "dor": "id calmo/tenso da biblioteca (padrão focus-minimal)",
+   "virada": "id animado da biblioteca (padrão forward-motion)"
+  },
+  "resumo": [
+   "uma linha por cena, na ordem, dizendo o que o espectador vê"
+  ],
+  "naoDaAinda": [
+   "o que a história pede e o motor ainda não faz"
+  ],
+  "tempos": {
+   "<id da cena>": "segundos, só se for diferente do padrão (veja minutagem)"
+  }
+ },
+ "duracaoTipica": 52.5,
+ "qa": {
+  "avg moving area %": 20
+ },
+ "minutagem": {
+  "passo": 0.1,
+  "minimoOpcionais": 1,
+  "cenas": [
+   {
+    "id": "abre",
+    "rotulo": "A parede do dia",
+    "parte": "dor",
+    "d": 4.0,
+    "min": 3.6,
+    "max": 4.4
+   },
+   {
+    "id": "mensagens",
+    "rotulo": "Mensagens chovendo",
+    "parte": "dor",
+    "d": 4.0,
+    "min": 3.6,
+    "max": 4.4,
+    "opcional": true
+   },
+   {
+    "id": "emails",
+    "rotulo": "E-mails empilhando",
+    "parte": "dor",
+    "d": 3.6,
+    "min": 3.3,
+    "max": 3.9,
+    "opcional": true
+   },
+   {
+    "id": "papeis",
+    "rotulo": "A conta que vence hoje",
+    "parte": "dor",
+    "d": 3.8,
+    "min": 3.5,
+    "max": 4.1,
+    "opcional": true
+   },
+   {
+    "id": "espera",
+    "rotulo": "A cliente desiste de esperar",
+    "parte": "dor",
+    "d": 4.0,
+    "min": 3.6,
+    "max": 4.4,
+    "opcional": true
+   },
+   {
+    "id": "ordem",
+    "rotulo": "A frase, o rasgo e o mergulho",
+    "parte": "virada",
+    "d": 5.2,
+    "min": 4.7,
+    "max": 5.7
+   },
+   {
+    "id": "agentes",
+    "rotulo": "Os agentes chegam",
+    "parte": "virada",
+    "d": 2.4,
+    "min": 2.2,
+    "max": 2.6
+   },
+   {
+    "id": "whats",
+    "rotulo": "Agente no WhatsApp",
+    "parte": "virada",
+    "d": 2.3,
+    "min": 2.1,
+    "max": 2.5
+   },
+   {
+    "id": "fin",
+    "rotulo": "Agente no financeiro",
+    "parte": "virada",
+    "d": 2.3,
+    "min": 2.1,
+    "max": 2.5
+   },
+   {
+    "id": "crm",
+    "rotulo": "Agente no CRM",
+    "parte": "virada",
+    "d": 2.3,
+    "min": 2.1,
+    "max": 2.5
+   },
+   {
+    "id": "nav",
+    "rotulo": "Agente no navegador",
+    "parte": "virada",
+    "d": 2.3,
+    "min": 2.1,
+    "max": 2.5
+   },
+   {
+    "id": "gmail",
+    "rotulo": "Agente no Gmail",
+    "parte": "virada",
+    "d": 2.1,
+    "min": 1.9,
+    "max": 2.3
+   },
+   {
+    "id": "ok",
+    "rotulo": "Aguardando você · Confirmar",
+    "parte": "ok",
+    "d": 4.7,
+    "min": 4.3,
+    "max": 5.1
+   },
+   {
+    "id": "alivio",
+    "rotulo": "18:00, ele vai embora",
+    "parte": "alivio",
+    "d": 3.9,
+    "min": 3.6,
+    "max": 4.2
+   },
+   {
+    "id": "fim",
+    "rotulo": "Cartão final",
+    "parte": "final",
+    "d": 5.6,
+    "min": 5.1,
+    "max": 6.1
+   }
+  ]
+ },
+ "catalogo": {
+  "nome": "Colagem de papel",
+  "categoria": "Impressão e gravura",
+  "linha": "A parede do dia do dono, coberta de papel rasgado, jornal em retícula e letras de bilhete, é rasgada na virada; a câmera mergulha pelo buraco para o lado limpo, onde os agentes de papel azul trabalham.",
+  "usos": [
+   "Antes e depois do dono sobrecarregado",
+   "Anúncio de produto com cara de fanzine",
+   "Histórias de dia a dia de pequenos negócios"
+  ]
+ }
+}
