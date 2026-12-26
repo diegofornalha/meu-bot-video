@@ -79,7 +79,7 @@ changelog próprios em `tela/CHANGELOG.md`, marca `tela-v<x>` no git).
 O terceiro módulo (`video-generativo`, página "Estúdio generativo" em 127.0.0.1:8869, pasta `modulo-generativo/` +
 `generativo/`, versão e changelog próprios em `generativo/CHANGELOG.md`, marca `video-generativo-v<x>` no git).
 
-- **Uma frase vira um vídeo**, em um de treze motores:
+- **Uma frase vira um vídeo**, em um de dezesseis motores:
   - `3dgs`: cena 3D feita de gaussian splats criados por código, com o [Spark](https://sparkjs.dev) 2.4 sobre o three.js 0.187;
   - `ascii`: a cena 3D (malhas ou splats) redesenhada em caracteres, quadro a quadro (`generativo/base/ascii.js`);
   - `pixel`: filme em pixel art pela skill [pixelcore](https://github.com/xikhar/pixelcore) 0.2;
@@ -112,6 +112,13 @@ O terceiro módulo (`video-generativo`, página "Estúdio generativo" em 127.0.0
   - `frase` (Frase que vira cena): desenho 2D numa tomada só; as palavras de uma frase viram os recados de uma cena, que troca
     entre chapado, neon, planta técnica e giz sem parar de se mexer (`CONTRATO-FRASE.md`). O pincel e as peças prontas estão em
     `generativo/base/frase.js`; não precisa baixar nada.
+  - `traco` (Traço único): uma linha que nunca sai do papel desenha todas as cenas; a câmera segue a caneta, a luz corre pelo
+    cabo e o fim mostra o papel inteiro (`CONTRATO-TRACO.md`). A caneta e as peças estão em `generativo/base/traco.js`. Não é o
+    `linha`, que é um mapa com datas.
+  - `papel` (Teatro de papel): bonecos e cenários de papel recortado numa caixa de luz; a câmera sai pela janela, mostra a rua e
+    volta, numa tomada só (`CONTRATO-PAPEL.md`). O recorte, a luz e as peças estão em `generativo/base/papel.js`.
+  - `palavras` (Palavras e cartões): as palavras da fala entram uma a uma e um cartão ilustra cada frase
+    (`CONTRATO-PALAVRAS.md`). Os onze cartões e os ícones estão em `generativo/base/palavras.js`. Estes três também não baixam nada.
 - **O agente olha o que faz:** ele escreve a `cena.js` na pasta do projeto e tira fotos dela (`node foto.mjs --folha 6`)
   até a folha inteira ficar boa. O contrato da cena, com o que do Spark se usa, está em `generativo/CONTRATO.md`.
 - **Conferência e render:** o Estúdio fotografa 5 instantes (erro de página, quadro preto e cena parada reprovam, e o
