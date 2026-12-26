@@ -158,7 +158,7 @@ versão e changelog próprios em `cinema/CHANGELOG.md`, marca `video-cinema-v<x>
   pedido → **ficha do plano** → construção → **quadro de teste** → render → entrega, e para duas vezes para você decidir:
   na ficha (antes de construir) e no quadro de teste (antes do render, que é a parte cara).
 - **Receitas** (`cinema/receitas.mjs` + `cinema/receitas/<id>.md`): `barras` (gráfico de barras), `domino`, `laco`
-  (fundo em laço perfeito) e `cartao` (cartão de oferta). Cada uma tem uma cena de exemplo que funciona (`cinema/exemplos/<id>.py`), de onde o agente
+  (fundo em laço perfeito), `cartao` (cartão de oferta) e `equipe` (bonecos montam um mural que revela a frase). Cada uma tem uma cena de exemplo que funciona (`cinema/exemplos/<id>.py`), de onde o agente
   parte. O ofício está em `cinema/MANUAL.md`. Receitas, manual e exemplos são texto e código deste repositório.
 - **Blender sem janela, não o MCP.** O agente escreve `cena.py` (uma função `montar(ctx)` que usa a biblioteca
   `cinema/base/mbv.py`; contrato em `cinema/CONTRATO.md`) e o Estúdio roda `blender -b --factory-startup` com o palco

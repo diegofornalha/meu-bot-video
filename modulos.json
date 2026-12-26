@@ -304,8 +304,8 @@
     {
       "id": "video-cinema",
       "rotulo": "Vídeo de cinema",
-      "descricao": "Um plano de cinema de poucos segundos, feito no Blender a partir de uma frase: gráfico de barras, dominó, fundo em laço ou cartão de oferta. O agente escreve a ficha do plano, você confirma; ele constrói a cena olhando fotos dela, você aprova um quadro de teste, e só então o Estúdio renderiza e entrega o MP4.",
-      "versao": "0.3.0",
+      "descricao": "Um plano de cinema de poucos segundos, feito no Blender a partir de uma frase: gráfico de barras, dominó, fundo em laço, cartão de oferta ou equipe no mural. O agente escreve a ficha do plano, você confirma; ele constrói a cena olhando fotos dela, você aprova um quadro de teste, e só então o Estúdio renderiza e entrega o MP4.",
+      "versao": "0.4.0",
       "pasta": "modulo-cinema",
       "instalar": "instalar.sh",
       "desinstalar": "desinstalar.sh",
@@ -315,7 +315,8 @@
         "Faça um plano de cinema com cinco barras que crescem, 12, 18, 31, 47 e 82, a última em azul.",
         "Crie um plano de dominó em que a última peça, vermelha, é bem maior que as outras.",
         "Faça um fundo em laço, calmo, em branco, azul e vermelho, para pôr atrás de um título.",
-        "Mostre um cartão preto que chega girando, com 'Passe de 3 dias' em letras prateadas e um símbolo azul."
+        "Mostre um cartão preto que chega girando, com 'Passe de 3 dias' em letras prateadas e um símbolo azul.",
+        "Três bonecos montam um mural de trabalhos prontos, e no fim ele revela 'Tudo pronto antes do almoço'."
       ],
       "opcoes": [
         {
