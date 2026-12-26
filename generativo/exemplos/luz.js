@@ -1,7 +1,7 @@
 // Cena de partida do motor Luz no escuro: a chama que tinha medo do escuro. Troque por inteiro pela história do pedido.
 // Contrato: generativo/CONTRATO-LUZ.md.
 export async function criar({ kit, duracao }) {
-  const k = q => q * duracao, { L, A, passo, mola, pisca } = kit, emPe = A > L, lado = emPe ? 300 : 520;
+  const k = q => q * duracao, { L, A, passo, mola, pisca } = kit, lado = L > A ? 520 : 300; // em pé e quadrado, a família cabe mais perto do centro
   kit.legenda([
     { t: [k(0.02), k(0.2)], texto: 'No escuro, a casa toda tem medo.' }, { t: [k(0.24), k(0.45)], texto: 'A última chama também tinha.' },
     { t: [k(0.62), k(0.74)], texto: 'Então alguém chegou perto.' }, { t: [k(0.8), k(0.97)], texto: 'Medo dividido dá menos medo.' },

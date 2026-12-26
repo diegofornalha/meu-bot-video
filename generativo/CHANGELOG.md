@@ -3,7 +3,7 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-generativo`) e na marca `video-generativo-v<versão>` do git.
 
-## 0.11.0 — 2026-12-23
+## 0.13.0 — 2026-12-26
 
 ### Novo
 - Motor **Luz no escuro**: um desenho animado em 2D, num mundo violeta e escuro onde só o herói brilha. Ele pode ser uma pedra,
@@ -16,6 +16,32 @@ Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui
 ### Saiba antes de usar
 - Sai sem som: a história vai na legenda. Narração e música ficam para uma próxima versão.
 - Peça de 12 a 40 segundos.
+
+## 0.12.0 — 2026-12-26
+
+### Novo
+- Motor **Traço único**: uma linha só, que nunca sai do papel, desenha a história inteira. A câmera segue a caneta, a luz corre
+  pelo cabo e o fim mostra todas as cenas de uma vez. Tem gente, árvore, casa, loja, gato, roda-gigante e outras peças prontas.
+- Motor **Teatro de papel**: bonecos e cenários de papel recortado, com sombra e luz de abajur. A câmera sai pela janela, a
+  cidade aparece em volta e ela volta para dentro, numa tomada só.
+- Motor **Palavras e cartões**: as palavras da fala entram uma a uma, e um cartão ilustra cada frase: conversa, lista, gráfico,
+  número, calendário, aviso, botão e mais.
+- Os três saem em vertical, horizontal e quadrado, e não baixam nada.
+
+### Saiba antes de usar
+- Saem sem som. No Palavras e cartões, dá para casar cada palavra com o tempo de uma gravação sua, que você junta depois.
+- Traço único: peça de 12 a 24 segundos. Teatro de papel: de 12 a 30. Palavras e cartões: de 12 a 40.
+
+## 0.11.0 — 2026-12-26
+
+### Novo
+- Motor **Frase que vira cena**: uma frase é digitada, as palavras saem do campo e viram os recados em volta de alguém no
+  sufoco, a cena fica entre três histórias e depois troca de estilo sem parar de se mexer: chapado, neon, planta técnica e
+  giz. No fim, tudo se resolve e entra a sua chamada. É desenho 2D, numa tomada só, em vertical, horizontal e quadrado.
+
+### Saiba antes de usar
+- Sai sem som: a imagem e os títulos contam a história.
+- Peça de 14 a 24 segundos. Com menos de 12, os textos não dão tempo de ler.
 
 ## 0.10.0 — 2026-12-23
 

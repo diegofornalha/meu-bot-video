@@ -139,7 +139,7 @@ test('fontes: versão fixa, sha256 nos pacotes do npm e pasta por versão dentro
   const env = { MEU_BOT_VIDEO_DADOS: '/tmp/dados-que-nao-existem' };
   assert.equal(pastaDe('spark', env), `/tmp/dados-que-nao-existem/generativo/fontes/spark-${FONTES.spark.versao}`);
   assert.deepEqual(faltando('pixel', env), ['pixelcore']);
-  for (const m of Object.keys(MOTORES)) assert.ok(['mapa', 'linha', 'ilha', 'luz'].includes(m) ? DO_MOTOR[m].length === 0 : DO_MOTOR[m]?.length, m);
+  for (const m of Object.keys(MOTORES)) assert.ok(['mapa', 'linha', 'ilha', 'frase', 'traco', 'papel', 'palavras', 'luz'].includes(m) ? DO_MOTOR[m].length === 0 : DO_MOTOR[m]?.length, m);
 });
 test('salvar: nome legível com a versão, e nunca por cima de um arquivo que já existe', () => {
   const p = { titulo: 'Coração: do ASCII à luz!', pedido: 'x', versao: 3 };
@@ -373,6 +373,84 @@ test('motor cidade de blocos: contrato, prompt e palco; o contrato só promete p
 test('cidade de blocos: a legenda reparte a frase sem perder palavra e sem buraco no tempo', () => {
   const f = 'Nesta cidade, o ônibus é um leão.', q = palavrasNoTempo(f, 1, 4); assert.equal(q.map(x => x.texto).join(' '), f); assert.equal(q[0].de, 1); assert.ok(Math.abs(q.at(-1).ate - 4) < 1e-9); q.slice(1).forEach((x, i) => assert.equal(x.de, q[i].ate)); assert.ok(q.some(x => x.texto === 'o ônibus')); for (const x of ['a', 'é um', 'ele é']) assert.equal(palavrasNoTempo(x, 0, 1).map(y => y.texto).join(' '), x);
   assert.deepEqual(noArco([0, 1, 0], [4, 0, 2], 3, 0), [0, 1, 0]); assert.deepEqual(noArco([0, 1, 0], [4, 0, 2], 3, 1), [4, 0, 2]); assert.equal(noArco([0, 0, 0], [4, 0, 2], 3, 0.5)[1], 3); assert.deepEqual([0, 1.9, 2, 9].map(t => planoEm([{ t: 0 }, { t: 2 }, { t: 5 }], t)), [0, 0, 1, 2]); assert.equal(mola(0), 0); assert.equal(mola(1), 1);
+});
+
+import * as FR from './base/frase.js';
+test('motor frase que vira cena: contrato, prompt, palco e exemplo; nada para baixar', async () => {
+  const p = validaPedido({ pedido: 'um dono de oficina que vive no telefone', motor: 'frase', duracao: 18 }), contrato = fs.readFileSync(contratoDe('frase'), 'utf8'), t = promptDe(p, { contrato });
+  assert.equal(p.motor, 'frase'); assert.match(contratoDe('frase'), /CONTRATO-FRASE\.md$/); assert.deepEqual(faltando('frase', { MEU_BOT_VIDEO_DADOS: '/nada' }), []); assert.ok(fs.existsSync(new URL(`./base/${PALCOS.frase}`, import.meta.url)));
+  for (const x of ['vive no telefone', MOTORES.frase.rotulo, contrato, 'node foto.mjs --folha 9', 'frase.js']) assert.ok(t.includes(x), x.slice(0, 40)); assert.ok(!t.includes('undefined'));
+  for (const k of [...FR.PECAS, 'ret', 'oval', 'curva', 'em']) assert.ok(contrato.includes(`p.${k}(`), k); for (const k of Object.keys(FR.PALETA)) assert.ok(contrato.includes('`' + k + '`'), k); for (const k of FR.ESTILOS) assert.ok(contrato.includes('`' + k + '`'), k);
+  const { criar } = await import('./exemplos/frase.js'), c = await criar(); assert.deepEqual(FR.errosDaCena(c), []);
+  assert.match(FR.errosDaCena({ ...c, frase: 'curta' }).join(), /3 a 11/); assert.match(FR.errosDaCena({ ...c, estilos: ['flat', 'flat'] }).join(), /estilos/); assert.match(FR.errosDaCena({ ...c, recados: [[1, 1]] }).join(), /por palavra/); assert.match(FR.errosDaCena({ ...c, historias: [{ nome: 'uma' }] }).join(), /historias/); assert.match(FR.errosDaCena({ ...c, oferta: {} }).join(), /oferta\.valor/); assert.equal(FR.errosDaCena(null).length, 1);
+});
+test('frase que vira cena: tempos em ordem, trocas dentro do trecho, um lugar por palavra e risco que se repete', () => {
+  for (const D of [4, 12, 18, 60]) for (const historias of [true, false]) { const T = FR.temposDe(D, { historias }); assert.deepEqual(FR.errosDosTempos(T, D), [], `${D}`); for (const n of [2, 3, 5, 7]) { const q = FR.trocasDe(n, T); assert.equal(q.length, n - 1); assert.ok(q.every((x, i) => x >= T.estilos && x <= T.ok && (!i || x > q[i - 1])), `${D} ${n}`); } }
+  assert.equal(FR.errosDosTempos({ ...FR.temposDe(18), ok: 2 }, 18).length, 1);
+  const de = [[0, 0], [10, 0], [20, 0]]; assert.deepEqual(FR.destinos(de, [[21, 5], [1, 5], [11, 5]]), [1, 2, 0]); const a = FR.arco(9); assert.equal(a.length, 9); assert.ok(a.every(([x, y]) => x > 350 && x < 1250 && y > 50 && y < 450));
+  const f = FR.ret(0, 0, 200, 100, 20); assert.deepEqual(FR.treme(f, 3), FR.treme(f, 3)); assert.notDeepEqual(FR.treme(f, 3), FR.treme(f, 4)); assert.ok(FR.treme(f, 3).pts.every(([x, y]) => x > -6 && x < 206 && y > -6 && y < 106));
+  assert.equal(FR.neonDa('#ffffff'), '#e8fbff'); assert.match(FR.neonDa('#ef6a4c'), /^#[0-9a-f]{6}$/);
+});
+
+import * as TR from './base/traco.js'; import * as PP from './base/papel.js'; import * as PL from './base/palavras.js';
+const QUADROS_DE_TESTE = [[1080, 1920], [1920, 1080], [1080, 1080]];
+const ensaia = async (motor, pedido, duracao, base) => {
+  const p = validaPedido({ pedido, motor, duracao }), contrato = fs.readFileSync(contratoDe(motor), 'utf8'), t = promptDe(p, { contrato });
+  assert.equal(p.motor, motor); assert.match(contratoDe(motor), new RegExp(`CONTRATO-${motor.toUpperCase()}\\.md$`)); assert.deepEqual(faltando(motor, { MEU_BOT_VIDEO_DADOS: '/nada' }), []); assert.ok(fs.existsSync(new URL(`./base/${PALCOS[motor]}`, import.meta.url)));
+  for (const x of [pedido, MOTORES[motor].rotulo, contrato, 'node foto.mjs --folha', base]) assert.ok(t.includes(x), x.slice(0, 40)); assert.ok(!t.includes('undefined'));
+  return { contrato, cena: await (await import(`./exemplos/${motor}.js`)).criar() };
+};
+test('motor traço único: contrato, prompt, palco e exemplo; nada para baixar', async () => {
+  const { contrato, cena: c } = await ensaia('traco', 'o caminho do pão, do trigo à mesa', 16, 'traco.js');
+  for (const k of [...TR.NOMES_DAS_PECAS, 'reta', 'curva', 'oval', 'volta', 'em', 'cheio', 'fio', 'vivo', 'lampada']) assert.ok(contrato.includes(`l.${k}(`), k); for (const k of [...TR.CABELOS, ...TR.POSES, ...TR.MODOS]) assert.ok(contrato.includes('`' + k + '`'), k); assert.match(contrato, /motor `linha`/);
+  assert.deepEqual(TR.errosDaCena(c), []); const erro = x => TR.errosDaCena({ ...c, ...x }).join();
+  assert.match(erro({ cenas: [] }), /1 a 8/); assert.match(erro({ cenas: [{ desenho() {} }] }), /quase nada/); assert.match(erro({ cenas: [{ desenho(l) { l.pessoa({ pose: 'voando' }); } }] }), /voando/); assert.match(erro({ cenas: [{ desenho(l) { l.reta([4000, 0]); } }] }), /grande demais/); assert.match(erro({ acende: 9 }), /acende/); assert.match(erro({ cores: { luz: 'azul' } }), /cores\.luz/); assert.equal(TR.errosDaCena(null).length, 1);
+});
+test('traço único: a linha não se parte, a caneta só anda para a frente e a câmera nunca a perde de vista', async () => {
+  const { cenas, fecho } = await (await import('./exemplos/traco.js')).criar(), D = 16;
+  for (const [largura, altura] of QUADROS_DE_TESTE) {
+    const papel = TR.montaPapel(cenas, { largura, altura, fecho }), T = TR.temposDe(D, papel), cam = TR.cameraDe(papel, T, { largura, altura, duracao: D }), n = `${largura}x${altura}`;
+    papel.P.slice(1).forEach((p, i) => assert.ok(Math.hypot(p.x - papel.P[i].x, p.y - papel.P[i].y) < 8, `${n}: a linha pula no ponto ${i}`));
+    T.marcos.forEach((m, i) => assert.ok(m.de < m.ate && m.ate < m.sai && m.sai <= (T.marcos[i + 1]?.de ?? T.abre + 1e-6), `${n} ${i}`));
+    let antes = -1; for (let t = 0; t <= D; t += 0.05) { const q = TR.pontaEm(t, papel, T), p = papel.P[Math.round(q)], [x, y, z] = cam(t); assert.ok(q >= antes - 1e-6, `${n}: a caneta voltou em ${t}`); antes = q; if (t < T.abre) assert.ok(Math.abs(p.x - x) * z < largura / 2 && Math.abs(p.y - y) * z < altura / 2, `${n}: a caneta saiu do quadro em ${t.toFixed(2)}`); }
+    assert.equal(Math.round(antes), papel.P.length - 1);
+    const [x, y, z] = cam(D); for (const c of papel.cenas) assert.ok(Math.abs(c.x - c.larg / 2 - x) * z < largura / 2 && Math.abs(c.x + c.larg / 2 - x) * z < largura / 2 && Math.abs(c.y0 - y) * z < altura / 2 && Math.abs(c.y1 - y) * z < altura / 2, `${n}: cena fora do plano final`);
+  }
+});
+test('traço único: toda peça termina no chão, à direita, também espelhada (a luminária volta para onde saiu)', () => {
+  for (const nome of TR.NOMES_DAS_PECAS.filter(k => k !== 'chao')) for (const vira of [false, true]) { const l = TR.novaCaneta(); l.reta([50, 0]); l[nome]({ vira, escala: 0.8 }); const [x, y] = l.onde; assert.ok(Math.abs(y) < 0.01 && (nome === 'luminaria' ? Math.abs(x - 50) < 0.01 : x > 60), `${nome} ${vira}: ${x}, ${y}`); }
+  const l = TR.novaCaneta(); l.reta([10, 0]); l.volta(() => l.reta([10, -80], [60, -80])); assert.deepEqual(l.onde.map(Math.round), [10, 0]);
+});
+test('motor teatro de papel: contrato, prompt, palco e exemplo; nada para baixar', async () => {
+  const { contrato, cena: c } = await ensaia('papel', 'uma avó que manda bolo para a rua inteira', 18, 'papel.js');
+  for (const k of [...PP.NOMES_DAS_PECAS, ...PP.FERRAMENTAS]) assert.ok(contrato.includes(`p.${k}(`), k); for (const k of [...Object.keys(PP.CORES), ...PP.CABELOS]) assert.ok(contrato.includes('`' + k + '`'), k);
+  assert.deepEqual(PP.errosDaCena(c, 18), []); const erro = (x, D = 18) => PP.errosDaCena({ ...c, ...x }, D).join();
+  assert.match(erro({ sala: {} }), /sala\.desenho/); assert.match(erro({ rua: undefined }), /falta a rua/); assert.match(erro({ saidas: [[5, 6]] }), /1\.7 s/); assert.match(erro({}, 12), /saidas\[0\]/); assert.match(erro({ textos: [[0, 3, 'uma'], [2, 5, 'outra']] }), /textos\[1\]/); assert.match(erro({ cores: { mesa: 'marrom' } }), /cores\.mesa/); assert.equal(PP.errosDaCena(null, 18).length, 1);
+});
+test('teatro de papel: a janela enche o quadro na saída, a rua inteira aparece no fim e o que é da sala cabe em todo formato', () => {
+  for (const [l, a] of QUADROS_DE_TESTE) {
+    const m = PP.medidas(l, a), n = `${l}x${a}`, naTela = (k, [x, y]) => [(m.W / 2 + x * m.rua.s) * k.a + k.e, (m.rua.y + y * m.rua.s) * k.a + k.f], v = m.vidro, dentro = PP.cameraEm(0, m), fora = PP.cameraEm(1, m);
+    const [x0, y0] = naTela(dentro, [-v.w / 2, m.janela - v.h / 2]), [x1, y1] = naTela(dentro, [v.w / 2, m.janela + v.h / 2]);
+    for (const [q, w] of [[x0, 0], [y0, 0], [x1, m.W], [y1, m.H]]) assert.ok(Math.abs(q - w) < 0.01, `${n}: o vidro não encosta na borda (${q}, ${w})`);
+    assert.ok(Math.abs(fora.a - 1) < 1e-9 && Math.abs(fora.e) < 1e-6 && Math.abs(fora.f) < 1e-6, n); assert.ok(naTela(fora, [0, m.rua.topo])[1] < 1);
+    assert.ok(m.sala.dir >= 480 && m.sala.esq <= -480 && m.sala.topo <= -900, n); for (const [x, y, k] of m.lugares) assert.ok(Math.abs(x) + 170 * k <= m.sala.dir && y - 160 * k >= m.sala.topo, `${n}: lugar fora do quadro`);
+  }
+  assert.deepEqual([0, 5, 6.7, 10, 11.7, 15].map(t => PP.foraEm(t, [[5, 10]])), [0, 0, 1, 1, 0, 0]); assert.equal(PP.foraEm(9, [[5]]), 1); assert.equal(PP.foraEm(9, []), 0);
+  assert.equal(PP.mola(0), 0); assert.ok(Math.abs(PP.mola(3) - 1) < 1e-3); assert.equal(PP.pose(0.99), 11 / 12);
+  assert.deepEqual(PP.centroDaLuz([], { x: 1, y: 2 }), { x: 1, y: 2 }); assert.deepEqual(PP.centroDaLuz([[0, 0, 10, '#fff', 1], [10, 0, 10, '#fff', 1]]), { x: 5, y: 0 });
+});
+test('motor palavras e cartões: contrato, prompt, palco e exemplo; nada para baixar', async () => {
+  const { contrato, cena: c } = await ensaia('palavras', 'como começar uma horta na varanda', 20, 'palavras.js');
+  for (const k of [...Object.keys(PL.CARTOES), ...Object.keys(PL.ICONES), ...Object.keys(PL.CORES)]) assert.ok(contrato.includes('`' + k + '`'), k); for (const k of Object.keys(PL.ferramentas({}, PL.CORES)).filter(k => !['c', 'k'].includes(k))) assert.ok(contrato.includes(`d.${k}(`), k);
+  assert.deepEqual(PL.errosDaCena(c, 20), []); const um = x => PL.errosDaCena({ falas: [{ de: 0, texto: 'Oi, *gente*', cartao: null, ...x }] }, 5).join();
+  assert.equal(um({}), ''); assert.match(um({ texto: 'Oi, *gente' }), /asterisco/); assert.match(um({ texto: 'uma duas três quatro cinco seis sete oito nove dez' }), /reparta/); assert.match(um({ cartao: undefined }), /primeira fala/); assert.match(um({ cartao: { tipo: 'pizza' } }), /pizza/); assert.match(um({ cartao: { tipo: 'numero' } }), /numero/); assert.match(um({ cartao: { tipo: 'icones', itens: [{ icone: 'dragao', texto: 'x' }] } }), /icones/); assert.match(um({ tempos: [0.1] }), /por palavra \(2\)/); assert.match(um({ de: 2 }), /0,6 s/); assert.match(PL.errosDaCena(c, 16).join(), /falas\[5\]/); assert.equal(PL.errosDaCena(null, 5).length, 1);
+});
+test('palavras e cartões: a fala se reparte sem perder palavra, os tempos andam para a frente e as linhas cabem', () => {
+  assert.deepEqual(PL.lerFala('Dez páginas *por dia*. | E só.'), [[{ s: 'Dez', forte: false }, { s: 'páginas', forte: false }, { s: 'por', forte: true }, { s: 'dia.', forte: true }], [{ s: 'E', forte: false }, { s: 'só.', forte: false }]]);
+  const F = PL.monta([{ de: 0, texto: 'Quer ler *mais,* | mas falta tempo?' }, { de: 4, texto: 'Dois *tempos*', tempos: [4.5, 5.25] }], 8), T = F.flatMap(f => f.titulos), W = T.flatMap(t => t.palavras);
+  assert.deepEqual(W.map(w => w.s), ['Quer', 'ler', 'mais,', 'mas', 'falta', 'tempo?', 'Dois', 'tempos']); W.slice(1).forEach((w, i) => assert.ok(w.t > W[i].t)); assert.deepEqual(W.slice(-2).map(w => w.t), [4.5, 5.25]); T.slice(1).forEach((t, i) => assert.equal(t.de, T[i].ate)); assert.deepEqual(F.map(f => f.cor), ['coral', 'sol']);
+  const mede = w => w.s.length * 10, q = PL.lerFala('uma frase comprida que *pede quebra* de linha')[0], L = PL.emLinhas(q, 150, mede, 5); assert.deepEqual(L.flat(), q); assert.ok(L.every(l => l.reduce((s, w) => s + mede(w), 0) + 5 * (l.length - 1) <= 150)); assert.ok(L.every(l => l.every(w => w.forte === l[0].forte)));
+  assert.equal(PL.sai(0), 0); assert.equal(PL.sai(1), 1); assert.equal(PL.salta(1), 1); assert.equal(PL.cor('#000000', '#ffffff', 0.5), '#808080');
 });
 
 import { pecasDeLuz, errosDoRoteiro, avisosDoRoteiro, cenaEm as cenaDeLuz, rosto, CARAS, FORMAS, PELES, ROUPAS, CABELOS, BICHOS, FUNDOS, pisca, passo as passoDeLuz, mola as molaDeLuz, raioDaTroca, tempoDaTroca } from './base/luz.js';

@@ -11,6 +11,8 @@ export const RECEITAS = {
   barras: { rotulo: 'Gráfico de barras', serve: 'crescimento, comparação de tamanhos, "olha quanto este é maior"', precisa: 'os números, na ordem, e qual é o ponto do plano', duracao: 5 },
   domino: { rotulo: 'Dominó', serve: 'causa e consequência, uma decisão que leva a outra, "bastou uma"', precisa: 'o que a última peça representa', duracao: 5 },
   laco: { rotulo: 'Fundo em laço', serve: 'fundo calmo atrás de texto, de uma pessoa falando ou de uma tela; aberturas e encerramentos', precisa: 'as cores e quão calmo deve ser', duracao: 6 },
+  cartao: { rotulo: 'Cartão de oferta', serve: 'anunciar uma oferta, um passe, um plano ou um convite; dar cara de produto a algo que não se vê', precisa: 'o nome de quem oferece, a oferta em uma a três palavras e a condição (prazo ou preço), se houver', duracao: 5 },
+  equipe: { rotulo: 'Equipe no mural', serve: 'mostrar que o trabalho saiu: uma equipe (de pessoas, de agentes, de etapas) que faz muita coisa e entrega; apresentar uma promessa curta com simpatia', precisa: 'a frase que o mural revela no fim, em até umas 6 palavras', duracao: 6 },
 };
 export const FORMATOS = {
   horizontal: { rotulo: 'Horizontal 16:9', largura: 1920, altura: 1080 },

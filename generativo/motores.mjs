@@ -20,7 +20,11 @@ export const MOTORES = {
   abre: { rotulo: 'Fachada que se abre', frase: 'Algo grande visto do alto (um prédio, um navio): a fachada se abre em duas metades, a câmera passeia pelos andares e tudo se fecha.', minutos: 35 },
   mecanismo: { rotulo: 'Mecanismo desmontado', frase: 'Uma máquina se desmonta no ar, peça por peça; a câmera passa entre as engrenagens trabalhando e tudo se encaixa de volta.', minutos: 35 },
   blocos: { rotulo: 'Cidade de blocos', frase: 'Um desenho 3D com bonecos e bichos de blocos: uma cidade com uma regra maluca, contada em planos rápidos e uma palavra por vez.', minutos: 30 },
+  frase: { rotulo: 'Frase que vira cena', frase: 'Uma frase é digitada, as palavras viram a cena de alguém no sufoco, a cena troca de estilo sem parar e tudo se resolve no fim.', minutos: 25 },
+  traco: { rotulo: 'Traço único', frase: 'Uma linha só, que nunca sai do papel, desenha a história inteira; a câmera segue a caneta, a luz corre pelo cabo e o fim mostra tudo.', minutos: 25 },
+  papel: { rotulo: 'Teatro de papel', frase: 'Bonecos e cenários de papel recortado, em camadas, numa caixa de luz; a câmera sai pela janela e a cidade aparece em volta da sala.', minutos: 35 },
   luz: { rotulo: 'Luz no escuro', frase: 'Um desenho animado em 2D: um mundo violeta e escuro, um herói pequeno que brilha, olhos grandes e um momento em que tudo se acende.', minutos: 25 },
+  palavras: { rotulo: 'Palavras e cartões', frase: 'Palavras grandes entram no tempo da fala, uma a uma, e um cartão ilustra cada frase, num fundo escuro com um clarão que muda de cor.', minutos: 20 },
 };
 export const FORMATOS = {
   vertical: { rotulo: 'Vertical 9:16 (Reels, Shorts, TikTok)', largura: 1080, altura: 1920, pixel: [270, 480] },
@@ -88,6 +92,16 @@ export const DE_MAPA = {
 /** Os motores que mostram o que há dentro das coisas: mesmo palco (palco-corte.js) e mesmo kit. */
 export const DE_DENTRO = ['corte', 'abre', 'mecanismo'];
 
+/** Os motores de desenho em 2D com peças prontas: o contrato de cada um e o que o agente faz de diferente nele. */
+export const DE_DESENHO = {
+  traco: { contrato: 'CONTRATO-TRACO.md', base: 'traco.js', folha: 9, som: 'o desenho e as frases à mão contam a história', passos: p => `- Escolha de ${Math.min(3, Math.max(1, Math.floor(p.duracao / 5)))} a ${Math.min(8, Math.max(2, Math.floor(p.duracao / 3)))} cenas que se ligam: o que sai de uma chega na outra. Decida em qual delas a luz nasce (\`acende\`).
+- Para cada cena, uma frase de até umas 4 palavras e de duas a três peças. O que faz a cena ser do pedido, e não de qualquer um, você desenha com a caneta.`, defeitos: 'peça em cima de peça, desenho que não se reconhece, risco que atravessa a figura, cena vazia, frase que não cabe' },
+  papel: { contrato: 'CONTRATO-PAPEL.md', base: 'papel.js', folha: 9, som: 'os bonecos, a luz e as tiras de texto contam a história', passos: () => `- Antes de escrever, decida: quem está na sala, o que essa pessoa quer, o que sai pela janela e o que volta. A luz conta junto: diga de onde ela vem em cada momento.
+- Faça a sala, olhe; depois a cidade, olhe; só então os gestos.`, defeitos: 'mão longe do que segura, objeto em cima do rosto, folha cortada na borda, cena escura demais, tira que não cabe' },
+  palavras: { contrato: 'CONTRATO-PALAVRAS.md', base: 'palavras.js', folha: 12, som: 'as palavras na tela são a fala', passos: p => `- **Escreva o texto primeiro**, até ${Math.floor(p.duracao * 2.4)} palavras no total, em frases curtas de quem conversa. A primeira frase prende; a última diz o que fazer.
+- Marque com asteriscos uma ou duas palavras por frase: as que a pessoa lembraria. Depois escolha o cartão que **mostra** cada frase, sem repetir o texto dela.`, defeitos: 'palavra que encolheu demais, cartão que não tem a ver com a frase, dois cartões iguais seguidos, texto miúdo dentro do cartão' },
+};
+
 /** As ferramentas que o agente de cada motor pode usar (lista do --allowedTools). */
 // os motores de mapa e o corte 3D contam fatos: o agente pesquisa (só a busca; abrir páginas soltas, não)
 export const ferramentasDe = motor => DE_MAPA[motor] || DE_DENTRO.includes(motor)
@@ -98,9 +112,9 @@ export const ferramentasDe = motor => DE_MAPA[motor] || DE_DENTRO.includes(motor
     ? 'Read,Write,Edit,Glob,Grep,Bash(node foto.mjs:*),Bash(node py.mjs:*),Bash(node fatiar.mjs:*),Bash(ls:*),Bash(mkdir:*)'
     : 'Read,Write,Edit,Glob,Grep,Bash(node foto.mjs:*),Bash(ls:*)';
 /** Pastas fora da cena que o agente pode ler. */
-export const pastasDeLeitura = motor => motor === 'pixel' ? [pastaDe('pixelcore')] : motor === 'pilha' ? [pastaDe('sprite-stacking'), AQUI] : DE_MAPA[motor] || motor === 'luz' ? [AQUI] : [pastaDe('three'), AQUI];
+export const pastasDeLeitura = motor => motor === 'pixel' ? [pastaDe('pixelcore')] : motor === 'pilha' ? [pastaDe('sprite-stacking'), AQUI] : DE_MAPA[motor] || DE_DESENHO[motor] || motor === 'frase' || motor === 'luz' ? [AQUI] : [pastaDe('three'), AQUI];
 /** O arquivo do contrato da cena de cada motor (o pixel segue a skill dele). */
-export const contratoDe = motor => path.join(AQUI, motor === 'pilha' ? 'CONTRATO-PILHA.md' : motor === 'corte' ? 'CONTRATO-CORTE.md' : motor === 'abre' ? 'CONTRATO-ABRE.md' : motor === 'mecanismo' ? 'CONTRATO-MECANISMO.md' : motor === 'blocos' ? 'CONTRATO-BLOCOS.md' : motor === 'luz' ? 'CONTRATO-LUZ.md' : DE_MAPA[motor]?.contrato || 'CONTRATO.md');
+export const contratoDe = motor => path.join(AQUI, motor === 'pilha' ? 'CONTRATO-PILHA.md' : motor === 'corte' ? 'CONTRATO-CORTE.md' : motor === 'abre' ? 'CONTRATO-ABRE.md' : motor === 'mecanismo' ? 'CONTRATO-MECANISMO.md' : motor === 'blocos' ? 'CONTRATO-BLOCOS.md' : motor === 'frase' ? 'CONTRATO-FRASE.md' : motor === 'luz' ? 'CONTRATO-LUZ.md' : (DE_MAPA[motor] || DE_DESENHO[motor])?.contrato || 'CONTRATO.md');
 
 const formatoEmTexto = p => `${p.largura} × ${p.altura} (${FORMATOS[p.formato].rotulo}), ${p.duracao} s a ${p.fps} quadros por segundo`;
 const RESPOSTA = `## A resposta: só um JSON, neste formato
@@ -243,6 +257,31 @@ ${contrato}
 ${fatos(produto)}
 ${RESPOSTA}`;
 }
+/** O prompt do motor Frase que vira cena. `contrato` = texto do CONTRATO-FRASE.md; `produto` = docs/produto.md. */
+export function promptFrase(p, { contrato, produto = '' }) {
+  return `Você cria um vídeo curto em desenho 2D, a partir do pedido de uma pessoa, no motor "${MOTORES.frase.rotulo}" do Estúdio generativo do meu-bot-video. ${MOTORES.frase.frase}
+Responda em português do Brasil. Texto que aparece no vídeo também é em português do Brasil, com acentos.
+
+## O pedido
+${p.pedido}
+
+## O vídeo
+${formatoEmTexto(p)}. Sem som nesta versão: a imagem e os títulos contam a história.
+
+## Como trabalhar
+- Comece pela frase: quem é a pessoa e qual é o aperto dela, em até 11 palavras. Depois, os dois ou três objetos que dizem onde ela está.
+- Você está na pasta da cena. O vídeo é o arquivo \`cena.js\` daqui. Já existe uma cena de exemplo que funciona: leia para ver o formato e **substitua por inteiro** pela cena do pedido (nada do exemplo fica, nem os textos da oferta).
+- As peças prontas e o pincel estão em \`${path.join(AQUI, 'base', 'frase.js')}\`: leia se o contrato não bastar.
+- Escreva a cena e **olhe**: \`node foto.mjs --folha 9\` e leia \`fotos/folha.jpg\` com Read. Depois, \`node foto.mjs --t <s>\` em um instante de **cada estilo**, em tamanho real: um objeto que funciona no chapado pode sumir no neon.
+- Corrija o que a foto mostrar (recado em cima do rosto, objeto que não se reconhece, texto que não cabe) e olhe de novo. No mínimo três olhadas; pare quando a folha inteira estiver boa, não quando o código estiver escrito.
+- Linha "ERRO" ou "PROBLEMA" do \`foto.mjs\` tem de sumir antes de terminar. Linha "aviso" é para conferir na foto.
+- Só mexa nos arquivos desta pasta.
+
+## O contrato da cena (siga à risca)
+${contrato}
+${fatos(produto)}
+${RESPOSTA}`;
+}
 /** O prompt do motor Luz no escuro. `contrato` = texto do CONTRATO-LUZ.md; `produto` = docs/produto.md. */
 export function promptLuz(p, { contrato, produto = '' }) {
   return `Você cria um desenho animado curto em 2D, a partir do pedido de uma pessoa, no motor "${MOTORES.luz.rotulo}" do Estúdio generativo do meu-bot-video. ${MOTORES.luz.frase}
@@ -269,8 +308,34 @@ ${contrato}
 ${fatos(produto)}
 ${RESPOSTA}`;
 }
+/** O prompt dos motores Traço único, Teatro de papel e Palavras e cartões. `contrato` = texto do contrato do motor; `produto` = docs/produto.md. */
+export function promptDesenho(p, { contrato, produto = '' }) {
+  const m = DE_DESENHO[p.motor];
+  return `Você cria um vídeo curto desenhado por código, a partir do pedido de uma pessoa, no motor "${MOTORES[p.motor].rotulo}" do Estúdio generativo do meu-bot-video. ${MOTORES[p.motor].frase}
+Responda em português do Brasil. Texto que aparece no vídeo também é em português do Brasil, com acentos.
+
+## O pedido
+${p.pedido}
+
+## O vídeo
+${formatoEmTexto(p)}. Sem som nesta versão: ${m.som}.
+
+## Como trabalhar
+${m.passos(p)}
+- Você está na pasta da cena. O vídeo é o arquivo \`cena.js\` daqui. Já existe uma cena de exemplo que funciona: leia para ver o formato e **substitua por inteiro** pela cena do pedido (nada do exemplo fica).
+- As peças prontas estão em \`${path.join(AQUI, 'base', m.base)}\`: leia se o contrato não bastar.
+- Escreva a cena e **olhe**: \`node foto.mjs --folha ${m.folha}\` e leia \`fotos/folha.jpg\` com Read. Depois, nos instantes que importam, \`node foto.mjs --t <s>\` (aceita vários: \`--t 1,3.5,6\`) e leia a foto em tamanho real.
+- Corrija o que a foto mostrar (${m.defeitos}) e olhe de novo. No mínimo três olhadas; pare quando a folha inteira estiver boa, não quando o código estiver escrito.
+- Linha "ERRO" ou "PROBLEMA" do \`foto.mjs\` tem de sumir antes de terminar. Linha "aviso" é para conferir na foto.
+- Só mexa nos arquivos desta pasta.
+
+## O contrato da cena (siga à risca)
+${contrato}
+${fatos(produto)}
+${RESPOSTA}`;
+}
 /** O prompt de quem cria a cena, pelo motor do projeto. */
-export const promptDe = (p, ctx) => (p.motor === 'pixel' ? promptPixel(p, ctx) : p.motor === 'pilha' ? promptPilha(p, ctx) : DE_MAPA[p.motor] ? promptMapa(p, ctx) : DE_DENTRO.includes(p.motor) ? promptCorte(p, ctx) : p.motor === 'blocos' ? promptBlocos(p, ctx) : p.motor === 'luz' ? promptLuz(p, ctx) : promptCena(p, ctx));
+export const promptDe = (p, ctx) => (p.motor === 'pixel' ? promptPixel(p, ctx) : p.motor === 'pilha' ? promptPilha(p, ctx) : DE_MAPA[p.motor] ? promptMapa(p, ctx) : DE_DENTRO.includes(p.motor) ? promptCorte(p, ctx) : p.motor === 'blocos' ? promptBlocos(p, ctx) : p.motor === 'frase' ? promptFrase(p, ctx) : p.motor === 'luz' ? promptLuz(p, ctx) : DE_DESENHO[p.motor] ? promptDesenho(p, ctx) : promptCena(p, ctx));
 
 /** O prompt do motor pixel: a skill pixelcore faz o filme; aqui vão o pedido, o tamanho, o tempo e a entrega. */
 export function promptPixel(p, { minutos, porta, produto = '' }) {
