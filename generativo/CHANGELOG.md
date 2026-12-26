@@ -3,6 +3,17 @@
 Mesmo formato do CHANGELOG.md da raiz (o do Vídeo cartoon). A versão vale aqui, no `modulos.json` (módulo
 `video-generativo`) e na marca `video-generativo-v<versão>` do git.
 
+## 0.11.0 — 2026-12-26
+
+### Novo
+- Motor **Frase que vira cena**: uma frase é digitada, as palavras saem do campo e viram os recados em volta de alguém no
+  sufoco, a cena fica entre três histórias e depois troca de estilo sem parar de se mexer: chapado, neon, planta técnica e
+  giz. No fim, tudo se resolve e entra a sua chamada. É desenho 2D, numa tomada só, em vertical, horizontal e quadrado.
+
+### Saiba antes de usar
+- Sai sem som: a imagem e os títulos contam a história.
+- Peça de 14 a 24 segundos. Com menos de 12, os textos não dão tempo de ler.
+
 ## 0.10.0 — 2026-12-23
 
 ### Novo
