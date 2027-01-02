@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estúdio de melhoria</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <h1>Estúdio de melhoria</h1>
+  <p class="sub">Melhora uma cena de Three.js que já existe, um efeito por vez. A original e a câmera não mudam, e cada efeito liga e desliga para você comparar a imagem e o FPS.</p>
+  <div id="situacao" class="situacao"></div>
+</header>
+<main>
+  <section class="cartao">
+    <h2>Melhorar uma cena</h2>
+    <form id="form-novo">
+      <div class="linha"><select id="cena" aria-label="Cena a melhorar"></select></div>
+      <div class="linha" id="de-arquivo" hidden>
+        <label class="campo larga">Arquivo <input id="arquivo" type="text" placeholder="~/pasta/da/cena/cena.js"></label>
+        <select id="formato" aria-label="Formato"></select>
+        <label class="campo">Duração (s) <input id="duracao" type="number" min="1" max="60" value="12"></label>
+      </div>
+      <div class="linha"><textarea id="pedido" rows="8" aria-label="O que melhorar" placeholder="Cole o pedido inteiro, com um item por efeito. Ex.:&#10;Melhore a cena sem alterar a composição nem a câmera.&#10;① Projete no chão a sombra de galhos balançando ao vento.&#10;② Varie a largura e o desgaste das tábuas.&#10;③ Reflita o céu na água."></textarea></div>
+      <ol id="itens" aria-label="Efeitos, na ordem"></ol>
+      <div class="linha">
+        <label class="campo">Comparar no instante (s) <input id="instante" type="number" min="0" step="0.1"></label>
+        <label class="campo"><input id="sozinho" type="checkbox"> Seguir para o próximo efeito sem me perguntar</label>
+        <button type="submit" id="criar">Separar os efeitos</button>
+      </div>
+    </form>
+  </section>
+  <section id="lista"></section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

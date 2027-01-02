@@ -1,14 +1,15 @@
 # meu-bot-video
 
-Produto de módulos do [meu-bot](https://github.com/diegofornalha/meu-bot) com sete módulos: **Vídeo cartoon**
+Produto de módulos do [meu-bot](https://github.com/diegofornalha/meu-bot) com oito módulos: **Vídeo cartoon**
 (vídeos cartoon 3D de divulgação), **Vídeo de tela** (o passo a passo de cada novidade do meu-bot, gravado nas telas
 do próprio app; seção [Vídeo de tela](#vídeo-de-tela)), **Vídeo generativo** (um vídeo a partir de uma frase, gerado
 por código em Three.js + 3DGS, ASCII, pixel art ou os três combinados; seção [Vídeo generativo](#vídeo-generativo)),
 **Folha de quadros** (a história em poucos quadros lado a lado, numa imagem só, sem renderizar vídeo; seção
 [Folha de quadros](#folha-de-quadros)), **Vídeo de cinema** (um plano de cinema de poucos segundos, feito no Blender;
 seção [Vídeo de cinema](#vídeo-de-cinema)), **Vídeo de fantasia** (uma cena curta de animação 3D com bonecos, feita
-no Blender; seção [Vídeo de fantasia](#vídeo-de-fantasia)) e **Vídeo de colagem** (uma história real contada em cima
-de um mapa, com narração; seção [Vídeo de colagem](#vídeo-de-colagem)).
+no Blender; seção [Vídeo de fantasia](#vídeo-de-fantasia)), **Vídeo de colagem** (uma história real contada em cima
+de um mapa, com narração; seção [Vídeo de colagem](#vídeo-de-colagem)) e **Melhorar cenas**
+(soma efeitos a uma cena de Three.js que já existe, um por vez; seção [Melhorar cenas](#melhorar-cenas)).
 O app que o abre é o derivado **meu-bot-video-staging** (repositório `meu-bot-video-app`, só ficha e ícone).
 
 O jeito é o do meu-bot: **você escreve uma frase, o agente faz o trabalho**, e nada segue sem o seu OK. Cada avaliação
@@ -19,7 +20,7 @@ Duplo clique em `abrir-estudio.command` (sobe a página em 127.0.0.1:8865 e abre
 
 ## O que tem aqui
 ```
-modulos.json          ficha dos sete módulos (contrato do meu-bot: cada um com a sua pagina em 127.0.0.1)
+modulos.json          ficha dos oito módulos (contrato do meu-bot: cada um com a sua pagina em 127.0.0.1)
 modulo/               instalar.sh / desinstalar.sh / testar.sh do Vídeo cartoon (página em 8865)
 modulo-tela/ + tela/               Vídeo de tela (8867)
 modulo-generativo/ + generativo/   Vídeo generativo (8869)
@@ -27,6 +28,7 @@ modulo-folhas/ + folhas/           Folha de quadros (8871); usa a cena e as foto
 modulo-cinema/ + cinema/           Vídeo de cinema (8873); usa o Blender sem janela
 modulo-fantasia/ + fantasia/       Vídeo de fantasia (8875); usa o Blender sem janela e o que há em cinema/
 modulo-colagem/ + colagem/         Vídeo de colagem (8881); história no mapa com narração, em Python (sem Blender)
+modulo-melhoria/ + melhoria/       Melhorar cenas (8883); usa o navegador e as bibliotecas de generativo/
 pagina/server.mjs     o Estúdio (Node sem dependências); chama o Claude Code deste Mac em modo não interativo
 pagina/ui/            a interface (tokens de cor do app meu-bot, claro e escuro)
 gostos/GOSTOS.md      o que você considera bom (editável no app); avaliacoes.jsonl = cada 👍/👎 com comentário
@@ -297,3 +299,19 @@ de desenvolvimento, para quem quer mexer numa cena à mão pelo Claude Code dest
 - `node ferramentas/conferir-minutagem.mjs <slug>` — para motor com minutagem: em 4 roteiros (padrão, mínimo, máximo, opcionais desligadas), a duração do servidor, do desenho e do som tem de ser a mesma, e cada marca tem de cair no mesmo quadro no desenho e no som. `--quadros <pasta>` tira quadros de cada cena.
 - `sh ferramentas/checar.sh` — sintaxe do JS, JSONs (config, catálogo, motores, projetos, gostos), motores completos, Estúdio no ar e `.venv`.
 - `sh ferramentas/conferir-motor.sh <slug> [--video | --qa arquivo.mp4]` — a mesma conferência do servidor, sem marcar `pronto`.
+
+## Melhorar cenas
+O oitavo módulo (`melhorar-cenas`, página "Estúdio de melhoria" em 127.0.0.1:8883, pasta `modulo-melhoria/` + `melhoria/`,
+versão e changelog próprios em `melhoria/CHANGELOG.md`, marca `melhorar-cenas-v<x>` no git).
+- **O que faz:** pega uma `cena.js` do motor `3dgs` (Vídeo generativo ou um arquivo no mesmo contrato) e soma efeitos, um por
+  vez. O texto da pessoa é separado em efeitos (①, `1.`, `-`) e regras gerais (`melhoria/pedido.mjs`), e ela confere a lista.
+- **A original não é tocada:** fica em `cena/original/`; cada efeito é `cena/efeitos/<nn>.js`, que devolve `ligar(sim)` e
+  `atualizar(t)` (contrato em `melhoria/CONTRATO.md`). O que o agente mudar fora do efeito da vez é desfeito (`guarda.mjs`).
+- **Câmera travada:** o palco (`melhoria/base/palco.js`) devolve a câmera ao que a original mandou depois de cada efeito.
+- **Conferência** (`palco.mjs`): erro na página, desligado diferente da captura inicial, efeito que não aparece, mesmo
+  instante com imagens diferentes e câmera mexida reprovam; o agente tem até duas correções.
+- **FPS:** mediana de 40 quadros no mesmo instante, esperando a placa de vídeo terminar cada um, sem o teto da tela.
+- **Ao vivo:** `/vivo/<id>/` toca a cena com os interruptores, a original ao segurar um botão e a tabela de FPS.
+- **Ruído para shader:** `melhoria/base/ruido.js`, da [webgl-noise](https://github.com/ashima/webgl-noise) (MIT).
+- **Entrega:** `<entregas>/melhoria/<projeto>.mp4`. Dados em `<dados>/melhoria/projetos/<id>/`.
+- Testar à parte: `MEU_BOT_VIDEO_DADOS=/tmp/x PORTA=8884 node melhoria/server.mjs`. Testes: `node --test melhoria/*.test.mjs`.

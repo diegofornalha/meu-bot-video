@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cena ao vivo</title>
+<style>
+  html, body { margin: 0; background: #000; overflow: hidden; height: 100%; }
+  #quadro { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  #quadro canvas { position: absolute; left: 0; top: 0; display: block; }
+  #painel { position: fixed; left: 12px; bottom: 12px; max-width: min(440px, calc(100vw - 24px)); box-sizing: border-box; color: #eef1f6; background: rgba(14, 17, 23, .86); border: 1px solid #39404d; border-radius: 12px; padding: 12px; font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+  #painel label { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; cursor: pointer; }
+  #painel .linha { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; } #painel input[type=range] { flex: 1 1 140px; }
+  #painel button { font: inherit; color: inherit; background: #262c37; border: 1px solid #4a5363; border-radius: 8px; padding: 5px 10px; cursor: pointer; }
+  #painel button:disabled { opacity: .5; } #painel .num { font-variant-numeric: tabular-nums; color: #aeb7c6; font-size: 13px; }
+  #painel table { border-collapse: collapse; margin-top: 8px; font-size: 13px; font-variant-numeric: tabular-nums; } #painel td, #painel th { padding: 2px 12px 2px 0; text-align: left; font-weight: 400; }
+  #painel .erro { color: #ff8b8b; white-space: pre-wrap; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./_lib/three/build/three.module.js", "three/addons/": "./_lib/three/examples/jsm/", "@sparkjsdev/spark": "./_lib/spark/dist/spark.module.js" } }
+</script>
+</head>
+<body>
+<div id="quadro"><canvas id="gl"></canvas><canvas id="sobre"></canvas></div>
+<script type="module" src="./_base/palco.js"></script>
+</body>
+</html>
