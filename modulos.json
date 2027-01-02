@@ -522,6 +522,61 @@
         "Python 3.9 ou mais novo (o Estúdio monta um ambiente só dele, com NumPy, OpenCV e Pillow)",
         "Para a voz local: a voz do Vídeo cartoon instalada; sem ela, envie o áudio da narração"
       ]
+    },
+    {
+      "id": "melhorar-cenas",
+      "rotulo": "Melhorar cenas",
+      "descricao": "Melhora uma cena de Three.js que já existe, um efeito por vez, na ordem do seu pedido. Guarda uma captura do estado atual, mantém a composição e a câmera, e cada efeito liga e desliga sozinho. Você compara a imagem e o FPS antes e depois na mesma posição da câmera, pede ajustes e renderiza o vídeo com os efeitos que escolher.",
+      "versao": "0.1.0",
+      "pasta": "modulo-melhoria",
+      "instalar": "instalar.sh",
+      "desinstalar": "desinstalar.sh",
+      "testar": "testar.sh",
+      "categoria": "Marketing",
+      "exemplos": [
+        "Melhore a cena do píer: sombra de galhos balançando no chão, tábuas gastas e úmidas, céu refletido na água e foco que passa do carrilhão para o píer.",
+        "Melhore o último vídeo em 3DGS que fiz: luz de fim de tarde, poeira no ar e neblina ao fundo.",
+        "Na cena que está no Estúdio de melhoria, deixe a sombra do efeito 1 mais suave."
+      ],
+      "opcoes": [
+        {
+          "chave": "REFERENCIAS",
+          "rotulo": "Pasta de repositórios para consulta",
+          "tipo": "texto",
+          "padrao": "~/Movies/meu-bot-video/repos",
+          "ajuda": "Repositórios que o agente pode ler para aprender uma técnica (three.js, postprocessing…). Nada é importado de lá. Se a pasta não existir, ele trabalha sem ela."
+        }
+      ],
+      "pagina": {
+        "rotulo": "Estúdio de melhoria",
+        "porta": 8883,
+        "caminho": "/"
+      },
+      "guia": {
+        "paraQue": "Deixar uma cena feita por código mais rica sem perder o que já está bom: cada melhoria entra separada, para você ver o que ela muda e quanto ela pesa.",
+        "cuidados": [
+          "Cada efeito usa o Claude deste computador por vários minutos.",
+          "Funciona com cenas do motor Three.js + 3DGS do Vídeo generativo e com arquivos no mesmo formato. Não melhora um MP4 pronto.",
+          "O FPS é medido neste computador, na resolução do vídeo: em outro computador o número muda.",
+          "Nada é publicado: o vídeo fica na pasta de entregas."
+        ],
+        "texto": [
+          "Escolha a cena e cole o pedido, com um item por efeito. O Estúdio separa os itens, guarda o estado atual e faz o primeiro. Você compara e decide se segue para o próximo, ajusta ou pula."
+        ]
+      },
+      "passos": [
+        {
+          "id": "abrir",
+          "titulo": "Abra o Estúdio de melhoria",
+          "texto": "Escolha a cena (há um píer de exemplo), cole o pedido, confira os efeitos separados e comece pelo 1.",
+          "conclui": "manual"
+        }
+      ],
+      "requisitos": [
+        "Google Chrome (as fotos, a medida de FPS e o render usam o Chrome sem janela)",
+        "Claude Code, Node 22 ou mais novo e ffmpeg neste computador",
+        "Internet na primeira vez: three 0.187 e Spark 2.4 (MIT), os mesmos do Vídeo generativo"
+      ]
     }
   ]
 }
